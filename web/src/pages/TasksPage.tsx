@@ -120,10 +120,19 @@ export function TasksPage() {
     "tasks:unscheduledOnly",
     false,
   )
+  // S12. A task whose earliest bound has not arrived is not actionable today.
+  // Off by default: hiding work silently is worse than showing it, and the
+  // point of a bound is that the task reappears on its own when the bound
+  // passes — not that it stays hidden until a day you invented.
+  const [availableOnly, setAvailableOnly] = usePersistentState(
+    "tasks:availableOnly",
+    false,
+  )
 
   const { data, isLoading } = tasks.useList({
     queue,
     include_closed: String(includeClosed),
+    ...(availableOnly ? { available: "true" } : {}),
   })
   const create = tasks.useCreate()
   const rows = useMemo(() => data ?? [], [data])
@@ -180,6 +189,17 @@ export function TasksPage() {
               onChange={(e) => setUnscheduledOnly(e.target.checked)}
             />
             Unscheduled
+          </label>
+          <label
+            className="flex items-center gap-1.5 text-sm text-slate-500"
+            title="Hide tasks waiting on something that hasn't happened yet"
+          >
+            <input
+              type="checkbox"
+              checked={availableOnly}
+              onChange={(e) => setAvailableOnly(e.target.checked)}
+            />
+            Available now
           </label>
         </div>
 

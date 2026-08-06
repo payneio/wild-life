@@ -38,6 +38,9 @@ class Identity:
     role: str  # "full" | "worker" | "ingest"
     person_id: uuid.UUID | None
     token_hash: str | None = None
+    # The credential's row id. Carried so a writer can stamp what it wrote
+    # (S41) without a lookup per write — the registry already has it.
+    token_id: uuid.UUID | None = None
 
     @property
     def is_worker(self) -> bool:
@@ -72,7 +75,9 @@ class TokenRegistry:
             select(ApiToken).where(ApiToken.revoked_at.is_(None))
         )
         for tok in rows.scalars():
-            fresh[tok.token_hash] = Identity(tok.role, tok.person_id, tok.token_hash)
+            fresh[tok.token_hash] = Identity(
+                tok.role, tok.person_id, tok.token_hash, tok.id
+            )
         self._by_hash = fresh
 
     def lookup(self, raw_token: str) -> Identity | None:
@@ -91,7 +96,10 @@ _WORKER_WRITE_ALLOW: list[tuple[str | None, re.Pattern[str]]] = [
     ("PATCH", re.compile(r"^/tasks/[^/]+$")),
     ("POST", re.compile(r"^/tasks/[^/]+/claim$")),
     ("POST", re.compile(r"^/tasks/[^/]+/release$")),
-    ("POST", re.compile(r"^/notes$")),
+    # The successor to `POST /notes`, which was still allow-listed months after
+    # the endpoint stopped existing — so a worker could write to nothing and
+    # could not write a moment, which is the one thing S41 says it does.
+    ("POST", re.compile(r"^/moments$")),
     ("POST", re.compile(r"^/requests$")),
     ("PATCH", re.compile(r"^/requests/[^/]+$")),
     ("POST", re.compile(r"^/requests/[^/]+/resolve$")),

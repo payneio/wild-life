@@ -133,6 +133,54 @@ async def complete_routine(
     return instance
 
 
+@extra.post(
+    "/{routine_id}/skip",
+    response_model=RoutineInstanceRead,
+    status_code=status.HTTP_201_CREATED,
+)
+async def skip_routine(
+    routine_id: UUID,
+    on: date | None = None,
+    slot: str = "",
+    reason: str | None = None,
+    session: AsyncSession = Depends(get_session),
+) -> RoutineInstance:
+    """Record that a step was deliberately not taken, and why.
+
+    S27. A skip is a *decision*; not recording anything is a silence. Stored
+    identically, the adherence detector counts them the same and reports a
+    disciplined week off as a compliance failure — which is the number that had
+    been on the review dashboard for as long as it has existed.
+
+    No occurrence is written, deliberately. `record_routine_instance` forgets any
+    moment for an instance with no `completed_at`, so a skip leaves the timeline
+    of what happened alone. The decision lives on the instance, where its reason
+    can sit beside it.
+    """
+    routine = await session.get(Routine, routine_id)
+    if routine is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Routine not found")
+    day = on or date.today()
+    instance = await _instance_for(session, routine_id, day, slot)
+    if instance is None:
+        instance = RoutineInstance(
+            routine_id=routine_id,
+            medication_id=routine.medication_id,
+            scheduled_date=day,
+            slot=slot,
+        )
+        session.add(instance)
+    instance.status = "skipped"
+    # A skip undoes a completion if there was one: you can correct a mis-tap.
+    instance.completed_at = None
+    if reason:
+        instance.context = reason
+    await session.flush()
+    await session.refresh(instance)
+    await record_routine_instance(session, instance, routine)
+    return instance
+
+
 @extra.delete("/{routine_id}/complete", status_code=status.HTTP_204_NO_CONTENT)
 async def uncomplete_routine(
     routine_id: UUID,

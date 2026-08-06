@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react"
-import { ChevronRight, X } from "lucide-react"
+import { Bot, ChevronRight, X } from "lucide-react"
 import { Record, RecordSection } from "@/components/record/Record"
 import { HomePicker } from "@/components/graph/HomePicker"
 import { GuestsPanel } from "@/components/calendar/GuestsPanel"
@@ -7,8 +7,10 @@ import { Series } from "@/components/calendar/Series"
 import { Segmented } from "@/components/detail/kit"
 import { useCalendarRecord, useSetRsvp, useShareMoment } from "@/services/api/hooks"
 import { MentionChip } from "@/components/MentionChip"
-import { useFields } from "@/components/record/context"
+import { useField, useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
+import { MomentDischarges } from "@/components/MomentDischarges"
+import { MomentGenerates } from "@/components/MomentGenerates"
 import { KIND_LABEL } from "@/lib/moments"
 import { REGISTRY } from "@/services/api/registry"
 import { useEntityResolver } from "@/services/api/mentions"
@@ -123,6 +125,28 @@ function Provenance() {
  * The inputs are still below and still the way you change it. This only *says*
  * it, at the top, where the answer belongs.
  */
+/**
+ * Who wrote this, when it was not you — S41.
+ *
+ * Read-only and absent for your own moments, which is nearly all of them: null
+ * means the owner, so a line saying "written by you" on every entry would be
+ * noise on 99% of rows to serve the 1%.
+ *
+ * It says which *credential* wrote it, and deliberately not whose attention it
+ * consumed. `domain.md` has not decided that one, and it should not be settled
+ * by whichever fact was convenient to store.
+ */
+function WrittenBy() {
+  const { value } = useField("actor_token_id")
+  if (!value) return null
+  return (
+    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+      <Bot size={12} />
+      Written by an agent, not by you
+    </div>
+  )
+}
+
 function When() {
   const { row } = useFields([])
   const m = row as unknown as Moment
@@ -366,6 +390,20 @@ export function MomentDetail({ entity, onClose }: { entity: Entity; onClose: () 
 
       <RecordSection title="Involves">
         <Involvement />
+      </RecordSection>
+
+      <WrittenBy />
+
+      {/* The two directions an act relates to commitment: what it finished, and
+          what it started. Both were data with no way in — discharges are the
+          numerator of the audit, generates the denominator, and neither is
+          derivable from the other. */}
+      <RecordSection title="What this finished" columns={false}>
+        <MomentDischarges momentId={entity.id} />
+      </RecordSection>
+
+      <RecordSection title="What came out of this" columns={false}>
+        <MomentGenerates momentId={entity.id} />
       </RecordSection>
 
       {/* Only for an occasion: sharing a reflection with a guest list is not a

@@ -98,6 +98,8 @@ class MomentRead(Entity):
     withdrawn_at: datetime | None
     withdrawal_reason: str | None
     source_ref: str | None
+    # Null is the owner. See `models/moments.py`.
+    actor_token_id: uuid.UUID | None
     rule_id: uuid.UUID | None
     occurrence_at: datetime | None
     links: list[MomentLinkRead] = []

@@ -184,15 +184,35 @@ async def unlink_intention(
 # --- one function per act ---------------------------------------------------
 
 
-async def record_task(session: AsyncSession, task: Any) -> None:
-    """A task's completion, and its intention to work on it.
+async def record_task(
+    session: AsyncSession, task: Any, discharged_by: uuid.UUID | None = None
+) -> None:
+    """A task's completion, and what act discharged it.
 
     One moment, not two. Finishing is an occurrence and belongs here; being
     scheduled for Tuesday is an *intention*, which lives on the task itself and
     needs no shadow moment. Reopening deletes rather than leaving a moment
     asserting a finish that was undone.
+
+    `discharged_by` names an act that already exists — the Saturday errand that
+    met three commitments (S14). Then *that* is the finishing act and no
+    `task:<id>:completion` is written, because two moments claiming to be the
+    same discharge is the one-fact-two-writers defect this module exists to
+    avoid. Absent it, completion is its own act, which is the ordinary case.
     """
-    if task.completed_at is not None:
+    if discharged_by is not None and task.completed_at is not None:
+        await forget(session, f"task:{task.id}:completion")
+        await unlink_intention(
+            session, intention_type="task", intention_id=task.id, role="discharges"
+        )
+        await link_intention(
+            session,
+            intention_type="task",
+            intention_id=task.id,
+            moment_id=discharged_by,
+            role="discharges",
+        )
+    elif task.completed_at is not None:
         mid = await upsert_moment(
             session,
             f"task:{task.id}:completion",
@@ -201,6 +221,13 @@ async def record_task(session: AsyncSession, task: Any) -> None:
             title=task.title,
         )
         await set_links(session, mid, [("subject", "task", task.id)])
+        # Exactly one act discharges a task, so any previous claim goes first —
+        # otherwise a task discharged by Saturday's errand and then edited would
+        # carry two discharging acts, and "what finished this" would have two
+        # answers.
+        await unlink_intention(
+            session, intention_type="task", intention_id=task.id, role="discharges"
+        )
         # The relation that used to be a naming convention. Completing a task is
         # an act that discharges the commitment, and now says so as data.
         await link_intention(

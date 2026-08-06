@@ -7,7 +7,7 @@ rather than eight hand-written projections.
 """
 
 from collections import defaultdict
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -27,6 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.config import settings
 from wild_life.db.session import get_session
+from wild_life.identity import Identity, current_identity
 from wild_life.models.moments import (
     CalendarRecord,
     Moment,
@@ -35,10 +36,14 @@ from wild_life.models.moments import (
     MomentLink,
     MomentReading,
 )
+from wild_life.models.intentions import IntentionMoment
 from wild_life.models.routines import Routine
+from wild_life.models.tasks import Task
+from wild_life.record_moments import record_task
 from wild_life.query import apply_query
 from wild_life.recurrence import Cadence, to_rrule
 from wild_life.schemas.common import EntityType, MomentKind, MomentRole
+from wild_life.schemas.tasks import TaskRead
 from wild_life.schemas.moments import (
     CalendarRecordRead,
     CalendarRecordUpdate,
@@ -189,10 +194,17 @@ def _read(moment: Moment, links: list[MomentLinkRef]) -> MomentRead:
     operation_id="moments_create",
 )
 async def create_moment(
-    payload: MomentCreate, session: AsyncSession = Depends(get_session)
+    payload: MomentCreate,
+    session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
 ) -> MomentRead:
     _assert_kind_fits_links(payload.kind, payload.links)
     moment = Moment(**payload.model_dump(exclude={"links"}))
+    # S41. Taken from the credential, never from the payload: a writer that could
+    # name itself could name someone else, and the whole value of the column is
+    # that it cannot be claimed.
+    if identity.role != "full":
+        moment.actor_token_id = identity.token_id
     session.add(moment)
     await session.flush()
     await _reconcile_links(session, moment.id, payload.links)
@@ -675,3 +687,83 @@ async def delete_moment_image(
     path = _image_path(img.moment_id, img.id)
     path.unlink(missing_ok=True)
     await session.delete(img)
+
+
+# --- what this act discharged (S14) ---------------------------------------- #
+#
+# The M:N was already data; only one thing ever wrote it, and it wrote exactly
+# one edge — a task's own completion moment discharging that one task. So "one
+# Saturday trip, three commitments" was representable and unsayable.
+#
+# The act *is* the completion. Attaching a task here finishes it and makes this
+# moment the finishing act, rather than leaving a second moment claiming the
+# same discharge: `record_task` writes `task:<id>:completion` only when nothing
+# else has claimed the discharge, so the two writers cannot both fire.
+
+
+@router.get(
+    "/{item_id}/discharges",
+    response_model=list[TaskRead],
+    operation_id="moments_discharges",
+)
+async def moment_discharges(
+    item_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[Task]:
+    """The commitments this act discharged."""
+    rows = await session.execute(
+        select(Task)
+        .join(IntentionMoment, IntentionMoment.intention_id == Task.id)
+        .where(
+            IntentionMoment.moment_id == item_id,
+            IntentionMoment.intention_type == "task",
+            IntentionMoment.role == "discharges",
+        )
+        .order_by(Task.completed_at)
+    )
+    return list(rows.scalars().all())
+
+
+@router.put(
+    "/{item_id}/discharges/{task_id}",
+    response_model=TaskRead,
+    operation_id="moments_discharge_add",
+)
+async def discharge_task(
+    item_id: UUID, task_id: UUID, session: AsyncSession = Depends(get_session)
+) -> Task:
+    """Say that this act discharged that commitment, finishing it."""
+    moment = await session.get(Moment, item_id)
+    task = await session.get(Task, task_id)
+    if moment is None or task is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    # The act's own time is when the commitment was met — not now. Recording
+    # Saturday's errands on Sunday must not date them Sunday.
+    task.completed_at = moment.started_at or task.completed_at or datetime.now(UTC)
+    task.status = "completed"
+    await session.flush()
+    await record_task(session, task, discharged_by=item_id)
+    await session.refresh(task)
+    return task
+
+
+@router.delete(
+    "/{item_id}/discharges/{task_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="moments_discharge_remove",
+)
+async def undischarge_task(
+    item_id: UUID, task_id: UUID, session: AsyncSession = Depends(get_session)
+) -> Response:
+    """Retract the claim, reopening the commitment.
+
+    Reopening rather than merely unlinking: the edge said this is what finished
+    it, so withdrawing that leaves nothing having finished it.
+    """
+    task = await session.get(Task, task_id)
+    if task is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Task not found")
+    task.completed_at = None
+    task.status = "planned"
+    await session.flush()
+    await record_task(session, task)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

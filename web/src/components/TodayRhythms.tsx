@@ -1,11 +1,12 @@
 import { useState } from "react"
-import { Check, Plus } from "lucide-react"
+import { Check, Plus, SkipForward } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Card } from "@/components/ui/primitives"
 import { LogDoseModalFor, type DoseTarget } from "@/components/LogDoseModal"
 import {
   routineInstances,
   useCompleteRoutine,
+  useSkipRoutine,
   useRegimen,
   useUncompleteRoutine,
 } from "@/services/api/hooks"
@@ -31,6 +32,8 @@ function CheckRow({
   to,
   onToggle,
   onLogDose,
+  onSkip,
+  skipped,
 }: {
   label: string
   sub?: string
@@ -38,6 +41,8 @@ function CheckRow({
   to: string
   onToggle: () => void
   onLogDose?: () => void
+  onSkip?: () => void
+  skipped?: boolean
 }) {
   // The checkbox toggles the scheduled completion; the label opens the routine's
   // detail; the trailing "+" logs an extra/ad-hoc dose (see LogDoseModal).
@@ -53,6 +58,22 @@ function CheckRow({
       >
         {done && <Check size={13} />}
       </button>
+      {/* A skip is a decision and reads as one — struck through rather than
+          merely unchecked, which is what "not answered yet" looks like. */}
+      {onSkip && !done && (
+        <button
+          onClick={onSkip}
+          title={skipped ? "Skipped — click to change the reason" : "Skip, with a reason"}
+          className={cn(
+            "shrink-0 rounded p-0.5 transition",
+            skipped
+              ? "text-amber-600"
+              : "text-slate-300 opacity-0 group-hover:opacity-100 hover:text-amber-600",
+          )}
+        >
+          <SkipForward size={13} />
+        </button>
+      )}
       <Link
         to={to}
         className={cn(
@@ -79,6 +100,15 @@ function CheckRow({
 export function TodayRhythms() {
   const d = ymd()
   const regimenQ = useRegimen(d)
+  // Skips are read alongside completions: a skipped step must look different
+  // from one you have not answered yet, or the decision is invisible the moment
+  // after you make it.
+  const skipQ = routineInstances.useList({
+    scheduled_date__eq: d,
+    status__eq: "skipped",
+    ad_hoc__eq: "false",
+    limit: "300",
+  })
   const instQ = routineInstances.useList({
     scheduled_date__eq: d,
     status__eq: "done",
@@ -87,11 +117,13 @@ export function TodayRhythms() {
   })
   const complete = useCompleteRoutine()
   const uncomplete = useUncompleteRoutine()
+  const skip = useSkipRoutine()
   const [doseTarget, setDoseTarget] = useState<DoseTarget | null>(null)
 
   // The server derives what's due today (cadence + protocol/med liveness), so
   // there's nothing to filter here — just render and toggle.
   const doneByKey = new Set((instQ.data ?? []).map((x) => `${x.routine_id}:${x.slot}`))
+  const skippedByKey = new Set((skipQ.data ?? []).map((x) => `${x.routine_id}:${x.slot}`))
   const entries = [...(regimenQ.data ?? [])].sort((a, b) => slotRank(a.slot) - slotRank(b.slot))
   if (entries.length === 0) return null
 
@@ -128,6 +160,17 @@ export function TodayRhythms() {
             to={e.medication_id ? `/medications/${e.medication_id}` : `/routines/${e.routine_id}`}
             onToggle={() => toggle(e)}
             onLogDose={canLog && e.medication_id ? () => openDose(e) : undefined}
+            skipped={skippedByKey.has(`${e.routine_id}:${e.slot}`)}
+            onSkip={() => {
+              const reason = window.prompt(`Skipping ${e.label} — why?`)
+              if (reason === null) return
+              skip.mutate({
+                id: e.routine_id,
+                on: d,
+                slot: e.slot,
+                reason: reason || undefined,
+              })
+            }}
           />
         ))}
       </div>

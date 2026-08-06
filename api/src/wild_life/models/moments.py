@@ -102,6 +102,19 @@ class Moment(UUIDPrimaryKey, TimestampMixin, Base):
     # occurrence it is.
     occurrence_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Which credential wrote this. Null is the owner, which is almost every row
+    # and is why there is no self-row to point at: a column that holds one value
+    # on 99% of rows should cost those rows nothing.
+    #
+    # Deliberately *narrow*. `domain.md` asks whose **attention** a moment
+    # consumed and has not decided; this answers only which credential wrote it,
+    # a fact the request already carries. Recording the narrow fact must not be
+    # read as deciding the wide question — that one should not be settled by
+    # whatever happened to be convenient to store.
+    actor_token_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("api_tokens.id", ondelete="SET NULL"), index=True
+    )
+
     # The row this was backfilled from — "note:<uuid>", "task:<uuid>:completion".
     # Unique, which is what makes the backfill idempotent, and null for anything
     # authored after the inversion. Droppable once nothing has two homes.

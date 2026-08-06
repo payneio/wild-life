@@ -69,6 +69,8 @@ class ReviewDashboard(BaseModel):
     unrooted_events_count: int
     overdue_tasks: list[DashRow]
     due_today: list[DashRow]
+    # S17's third case: open, and nothing has happened to it since capture.
+    untouched_tasks: list[DashRow]
     stale_projects: list[DashRow]
     projects_missing_next_action: list[DashRow]
     unclear_ownership: list[DashRow]

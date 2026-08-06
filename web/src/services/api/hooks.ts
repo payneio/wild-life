@@ -748,6 +748,37 @@ export function useUncompleteRoutine() {
   })
 }
 
+/**
+ * Record that a step was deliberately not taken, and why — S27.
+ *
+ * Not the same as leaving it unchecked. An unchecked step is a silence, and the
+ * adherence detector counts silences; a skip leaves the denominator, so a
+ * disciplined week off stops reporting as a compliance failure.
+ */
+export function useSkipRoutine() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: ({
+      id,
+      on,
+      slot,
+      reason,
+    }: {
+      id: string
+      on?: string
+      slot?: string
+      reason?: string
+    }) => {
+      const q = new URLSearchParams()
+      if (on) q.set("on", on)
+      if (slot) q.set("slot", slot)
+      if (reason) q.set("reason", reason)
+      return apiClient.post(`/routines/${id}/skip?${q.toString()}`)
+    },
+    onSuccess: () => invalidate("routines", "routine-instances", "review-dashboard"),
+  })
+}
+
 export interface DoseLog {
   medication_id?: string | null // required unless routine_id supplies it
   routine_id?: string | null // optional; pre-fills amount/unit/medication

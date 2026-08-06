@@ -320,6 +320,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export All
+         * @description Download the entire dataset as one JSON document (owner only).
+         *
+         *     Every table in the `wild_life` schema, every row, in dependency order. The
+         *     response is a single object keyed by table name; each value is that table's
+         *     rows. Reload is a matter of walking the tables in order and inserting.
+         */
+        get: operations["export_all"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/group-members": {
         parameters: {
             query?: never;
@@ -366,7 +390,14 @@ export interface paths {
         };
         /**
          * Health
-         * @description Health check endpoint (unauthenticated — used by castle readiness).
+         * @description Health check (unauthenticated — used by castle readiness).
+         *
+         *     It touches the database, because the thing this probe exists to answer is
+         *     "can the app serve a request", and every real request needs a session. A
+         *     probe that only proves the process is up reports healthy through a database
+         *     outage — castle's `requires: postgres` gate then keeps routing to an app
+         *     that 500s on everything. One `SELECT 1` is the difference between "running"
+         *     and "working".
          */
         get: operations["health_health_get"];
         put?: never;
@@ -1201,6 +1232,53 @@ export interface paths {
         patch: operations["moments_share"];
         trace?: never;
     };
+    "/moments/{item_id}/discharges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moment Discharges
+         * @description The commitments this act discharged.
+         */
+        get: operations["moments_discharges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/moments/{item_id}/discharges/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Discharge Task
+         * @description Say that this act discharged that commitment, finishing it.
+         */
+        put: operations["moments_discharge_add"];
+        post?: never;
+        /**
+         * Undischarge Task
+         * @description Retract the claim, reopening the commitment.
+         *
+         *     Reopening rather than merely unlinking: the edge said this is what finished
+         *     it, so withdrawing that leaves nothing having finished it.
+         */
+        delete: operations["moments_discharge_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/moments/{item_id}/images": {
         parameters: {
             query?: never;
@@ -1527,6 +1605,35 @@ export interface paths {
          *     "no", and it is the one that most wants following up.
          */
         post: operations["outcomes_evaluate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/outcomes/{outcome_id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outcome Tasks
+         * @description The tasks that serve this objective — "what is left before it".
+         *
+         *     S15's second direction. The first (a task naming what it is for) has existed
+         *     since the means-end edge was written; from the objective there was no way
+         *     back, so the question the edge was added to answer could only be asked from
+         *     the end that already knew the answer.
+         *
+         *     Open ones first, because the open ones are the question. This says nothing
+         *     about satisfaction: finishing all of them does not make the claim true, which
+         *     is why this returns tasks and not a percentage.
+         */
+        get: operations["outcomes_tasks"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2219,6 +2326,36 @@ export interface paths {
         get: operations["list_routine_instances_routines__routine_id__instances_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines/{routine_id}/skip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skip Routine
+         * @description Record that a step was deliberately not taken, and why.
+         *
+         *     S27. A skip is a *decision*; not recording anything is a silence. Stored
+         *     identically, the adherence detector counts them the same and reports a
+         *     disciplined week off as a compliance failure — which is the number that had
+         *     been on the review dashboard for as long as it has existed.
+         *
+         *     No occurrence is written, deliberately. `record_routine_instance` forgets any
+         *     moment for an instance with no `completed_at`, so a skip leaves the timeline
+         *     of what happened alone. The decision lives on the instance, where its reason
+         *     can sit beside it.
+         */
+        post: operations["skip_routine_routines__routine_id__skip_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4431,6 +4568,8 @@ export interface components {
         };
         /** MomentRead */
         MomentRead: {
+            /** Actor Token Id */
+            actor_token_id: string | null;
             /** All Day */
             all_day: boolean;
             /** Body */
@@ -5790,6 +5929,8 @@ export interface components {
             unreviewed_deliverables: components["schemas"]["DashRow"][];
             /** Unrooted Events Count */
             unrooted_events_count: number;
+            /** Untouched Tasks */
+            untouched_tasks: components["schemas"]["DashRow"][];
             /** Waiting Without Blocker */
             waiting_without_blocker: components["schemas"]["DashRow"][];
         };
@@ -7578,6 +7719,26 @@ export interface operations {
             };
         };
     };
+    export_all: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
     group_members_list: {
         parameters: {
             query?: never;
@@ -7741,9 +7902,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": unknown;
                 };
             };
         };
@@ -9655,6 +9814,99 @@ export interface operations {
             };
         };
     };
+    moments_discharges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moments_discharge_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moments_discharge_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                task_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_moment_images_moments__item_id__images_get: {
         parameters: {
             query?: never;
@@ -10408,6 +10660,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OutcomeEvaluationRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcomes_tasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outcome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"][];
                 };
             };
             /** @description Validation Error */
@@ -12427,6 +12710,41 @@ export interface operations {
             };
         };
     };
+    skip_routine_routines__routine_id__skip_post: {
+        parameters: {
+            query?: {
+                on?: CalendarDay | null;
+                slot?: string;
+                reason?: string | null;
+            };
+            header?: never;
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineInstanceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     search: {
         parameters: {
             query: {
@@ -12493,6 +12811,7 @@ export interface operations {
                 program_id?: string | null;
                 project_id?: string | null;
                 include_closed?: boolean;
+                available?: boolean | null;
             };
             header?: never;
             path?: never;

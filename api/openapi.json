@@ -6638,6 +6638,18 @@
       },
       "MomentRead": {
         "properties": {
+          "actor_token_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Token Id"
+          },
           "all_day": {
             "title": "All Day",
             "type": "boolean"
@@ -6804,6 +6816,7 @@
           "withdrawn_at",
           "withdrawal_reason",
           "source_ref",
+          "actor_token_id",
           "rule_id",
           "occurrence_at"
         ],
@@ -12061,6 +12074,13 @@
             "title": "Unrooted Events Count",
             "type": "integer"
           },
+          "untouched_tasks": {
+            "items": {
+              "$ref": "#/components/schemas/DashRow"
+            },
+            "title": "Untouched Tasks",
+            "type": "array"
+          },
           "waiting_without_blocker": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -12075,6 +12095,7 @@
           "unrooted_events_count",
           "overdue_tasks",
           "due_today",
+          "untouched_tasks",
           "stale_projects",
           "projects_missing_next_action",
           "unclear_ownership",
@@ -16366,6 +16387,26 @@
         ]
       }
     },
+    "/export": {
+      "get": {
+        "description": "Download the entire dataset as one JSON document (owner only).\n\nEvery table in the `wild_life` schema, every row, in dependency order. The\nresponse is a single object keyed by table name; each value is that table's\nrows. Reload is a matter of walking the tables in order and inserting.",
+        "operationId": "export_all",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export All",
+        "tags": [
+          "export"
+        ]
+      }
+    },
     "/group-members": {
       "get": {
         "operationId": "group_members_list",
@@ -16560,19 +16601,13 @@
     },
     "/health": {
       "get": {
-        "description": "Health check endpoint (unauthenticated \u2014 used by castle readiness).",
+        "description": "Health check (unauthenticated \u2014 used by castle readiness).\n\nIt touches the database, because the thing this probe exists to answer is\n\"can the app serve a request\", and every real request needs a session. A\nprobe that only proves the process is up reports healthy through a database\noutage \u2014 castle's `requires: postgres` gate then keeps routing to an app\nthat 500s on everything. One `SELECT 1` is the difference between \"running\"\nand \"working\".",
         "operationId": "health_health_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
-                "schema": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
-                  "title": "Response Health Health Get",
-                  "type": "object"
-                }
+                "schema": {}
               }
             },
             "description": "Successful Response"
@@ -19638,6 +19673,153 @@
         ]
       }
     },
+    "/moments/{item_id}/discharges": {
+      "get": {
+        "description": "The commitments this act discharged.",
+        "operationId": "moments_discharges",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaskRead"
+                  },
+                  "title": "Response Moments Discharges",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Moment Discharges",
+        "tags": [
+          "moments"
+        ]
+      }
+    },
+    "/moments/{item_id}/discharges/{task_id}": {
+      "delete": {
+        "description": "Retract the claim, reopening the commitment.\n\nReopening rather than merely unlinking: the edge said this is what finished\nit, so withdrawing that leaves nothing having finished it.",
+        "operationId": "moments_discharge_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Undischarge Task",
+        "tags": [
+          "moments"
+        ]
+      },
+      "put": {
+        "description": "Say that this act discharged that commitment, finishing it.",
+        "operationId": "moments_discharge_add",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Task Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Discharge Task",
+        "tags": [
+          "moments"
+        ]
+      }
+    },
     "/moments/{item_id}/images": {
       "get": {
         "operationId": "list_moment_images_moments__item_id__images_get",
@@ -20815,6 +20997,54 @@
           }
         },
         "summary": "Evaluate",
+        "tags": [
+          "outcomes"
+        ]
+      }
+    },
+    "/outcomes/{outcome_id}/tasks": {
+      "get": {
+        "description": "The tasks that serve this objective \u2014 \"what is left before it\".\n\nS15's second direction. The first (a task naming what it is for) has existed\nsince the means-end edge was written; from the objective there was no way\nback, so the question the edge was added to answer could only be asked from\nthe end that already knew the answer.\n\nOpen ones first, because the open ones are the question. This says nothing\nabout satisfaction: finishing all of them does not make the claim true, which\nis why this returns tasks and not a percentage.",
+        "operationId": "outcomes_tasks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outcome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outcome Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaskRead"
+                  },
+                  "title": "Response Outcomes Tasks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Outcome Tasks",
         "tags": [
           "outcomes"
         ]
@@ -23593,6 +23823,93 @@
         ]
       }
     },
+    "/routines/{routine_id}/skip": {
+      "post": {
+        "description": "Record that a step was deliberately not taken, and why.\n\nS27. A skip is a *decision*; not recording anything is a silence. Stored\nidentically, the adherence detector counts them the same and reports a\ndisciplined week off as a compliance failure \u2014 which is the number that had\nbeen on the review dashboard for as long as it has existed.\n\nNo occurrence is written, deliberately. `record_routine_instance` forgets any\nmoment for an instance with no `completed_at`, so a skip leaves the timeline\nof what happened alone. The decision lives on the instance, where its reason\ncan sit beside it.",
+        "operationId": "skip_routine_routines__routine_id__skip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "routine_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Routine Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "on",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "On"
+            }
+          },
+          {
+            "in": "query",
+            "name": "slot",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Slot",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoutineInstanceRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Skip Routine",
+        "tags": [
+          "routines"
+        ]
+      }
+    },
     "/search": {
       "get": {
         "operationId": "search",
@@ -23832,6 +24149,22 @@
               "default": true,
               "title": "Include Closed",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "available",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Available"
             }
           }
         ],

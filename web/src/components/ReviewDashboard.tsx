@@ -18,6 +18,9 @@ interface Cat {
 const CATS: Cat[] = [
   { key: "overdue_tasks", title: "Overdue tasks", type: "task", label: (r) => String(r.title ?? ""), sub: (r) => (r.due_date ? `due ${formatDate(asDay(String(r.due_date)))}` : "") },
   { key: "due_today", title: "Due today", type: "task", label: (r) => String(r.title ?? "") },
+  // S17's third case. Overdue is a commitment failing and an unexamined scope is
+  // attention failing at the top; this is attention failing at the bottom.
+  { key: "untouched_tasks", title: "Captured, never returned to", type: "task", label: (r) => String(r.title ?? "") },
   { key: "stale_projects", title: "Stale projects", type: "project", label: (r) => String(r.name ?? "") },
   { key: "projects_missing_next_action", title: "Missing next action", type: "project", label: (r) => String(r.name ?? "") },
   { key: "unclear_ownership", title: "Unclear ownership", type: "project", label: (r) => String(r.name ?? "") },

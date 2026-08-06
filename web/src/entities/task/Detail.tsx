@@ -1,3 +1,4 @@
+import { AssignmentBar } from "@/components/AssignmentBar"
 import { Record, RecordSection } from "@/components/record/Record"
 import { useField } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
@@ -161,6 +162,13 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
       </RecordSection>
 
       <RecordSection title="Ownership">
+        {/* The four moves, above the fields they move. A picker alone sets who
+            is holding it while saying nothing about whether they agreed —
+            which is why a decline was unrecordable and three weeks of silence
+            looked like three weeks of work. */}
+        <div className="sm:col-span-2">
+          <AssignmentBar task={entity as unknown as Task} />
+        </div>
         <F.Ref field="assignee_id" label="Assignee" lookup="people" />
         <F.Ref field="responsible_id" label="Responsible" lookup="people" />
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />

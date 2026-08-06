@@ -63,6 +63,9 @@ router.include_router(
 )
 
 STALE_DAYS = 14
+# S17. Long enough that a task captured last week is not nagging, short enough
+# that a fortnight of silence is still recent enough to act on.
+UNTOUCHED_DAYS = 21
 
 _TASK_OPEN = ("completed", "cancelled")
 _DELEGATION_CLOSED = (
@@ -146,6 +149,22 @@ async def review_dashboard(
     due_today = await _rows(
         session,
         select(Task).where(Task.due_date == today, Task.status.notin_(_TASK_OPEN)),
+    )
+
+    # S17's third case. Overdue is a commitment failing; an unexamined scope is
+    # attention failing at the top; this is attention failing at the bottom — a
+    # task captured and never returned to. `updated_at = created_at` is the test
+    # because every edit bumps it, so equality means literally nothing has
+    # happened to the row since the moment it was written.
+    untouched_tasks = await _rows(
+        session,
+        select(Task)
+        .where(
+            Task.status.notin_(_TASK_OPEN),
+            Task.updated_at == Task.created_at,
+            Task.created_at < func.now() - timedelta(days=UNTOUCHED_DAYS),
+        )
+        .order_by(Task.created_at),
     )
 
     # Stale / blocked-looking projects.
@@ -472,6 +491,21 @@ async def review_dashboard(
             continue
         anchor = proto.start_date or r.created_at.date()
         expected = regimen.expected_days(r, anchor, max(adh_start, anchor), today)
+        # S27: a day you decided to skip is not a day you failed to take. It
+        # leaves the denominator rather than counting against you — the whole
+        # reason a skip is recorded at all. Silence still counts, which is the
+        # distinction being drawn.
+        skipped = (
+            await session.scalar(
+                select(func.count(func.distinct(RoutineInstance.scheduled_date))).where(
+                    RoutineInstance.routine_id == r.id,
+                    RoutineInstance.status == "skipped",
+                    RoutineInstance.scheduled_date >= adh_start,
+                    RoutineInstance.scheduled_date <= today,
+                )
+            )
+        ) or 0
+        expected = max(0, expected - int(skipped))
         if expected < 4:
             continue
         done = (
@@ -542,6 +576,7 @@ async def review_dashboard(
         "low_adherence": low_adherence,
         "overdue_tasks": [task_row(t) for t in overdue_tasks],
         "due_today": [task_row(t) for t in due_today],
+        "untouched_tasks": [task_row(t) for t in untouched_tasks],
         "stale_projects": [project_row(p) for p in stale_projects],
         "projects_missing_next_action": [project_row(p) for p in missing_next_action],
         "unclear_ownership": [project_row(p) for p in unclear_ownership],

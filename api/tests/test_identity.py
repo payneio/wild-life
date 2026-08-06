@@ -29,7 +29,7 @@ def test_worker_write_allow_matrix() -> None:
     allow = [
         ("POST", "/tasks"),
         ("PATCH", "/tasks/abc"),
-        ("POST", "/notes"),
+        ("POST", "/moments"),
         ("POST", "/requests"),
         ("PATCH", "/requests/abc"),
         ("POST", "/requests/abc/resolve"),
@@ -43,8 +43,8 @@ def test_worker_write_allow_matrix() -> None:
 
     deny = [
         ("DELETE", "/tasks/abc"),  # workers may not delete tasks
-        ("PATCH", "/notes/abc"),  # notes are append-only for workers
-        ("DELETE", "/notes/abc"),
+        ("PATCH", "/moments/abc"),  # what a worker writes, it may not rewrite
+        ("DELETE", "/moments/abc"),
         ("POST", "/projects"),
         ("PATCH", "/areas/abc"),
         ("POST", "/people"),

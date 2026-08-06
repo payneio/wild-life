@@ -230,8 +230,16 @@ async def list_tasks(
     program_id: UUID | None = None,
     project_id: UUID | None = None,
     include_closed: bool = True,
+    available: bool | None = None,
 ) -> list[Task]:
     stmt = select(Task)
+    if available is not None:
+        # S12. `not_before` was storable and nothing read it, which makes a
+        # column a comment. A task whose earliest bound has not arrived is not
+        # actionable today — and the moment it arrives the task appears, which
+        # is the difference from parking it on a `scheduled_date` you invented.
+        not_yet = and_(Task.not_before.isnot(None), Task.not_before > date.today())
+        stmt = stmt.where(~not_yet if available else not_yet)
     if status_filter is not None:
         stmt = stmt.where(Task.status == status_filter)
     if priority is not None:

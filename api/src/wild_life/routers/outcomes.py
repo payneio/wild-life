@@ -12,8 +12,10 @@ from wild_life.derivations import series_for
 from wild_life.models.intentions import TaskObjective
 from wild_life.models.metrics import Metric, MetricEntry
 from wild_life.models.outcomes import Outcome, OutcomeEvaluation
+from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
 from wild_life.record_moments import record_finish
+from wild_life.schemas.tasks import TaskRead
 from wild_life.schemas.outcomes import (
     Evaluation,
     OutcomeCreate,
@@ -270,6 +272,32 @@ async def list_evaluations(
         select(OutcomeEvaluation)
         .where(OutcomeEvaluation.outcome_id == outcome_id)
         .order_by(OutcomeEvaluation.evaluated_at.desc())
+    )
+    return list(rows.scalars().all())
+
+
+@evaluations.get(
+    "/{outcome_id}/tasks", response_model=list[TaskRead], operation_id="outcomes_tasks"
+)
+async def outcome_tasks(
+    outcome_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[Task]:
+    """The tasks that serve this objective — "what is left before it".
+
+    S15's second direction. The first (a task naming what it is for) has existed
+    since the means-end edge was written; from the objective there was no way
+    back, so the question the edge was added to answer could only be asked from
+    the end that already knew the answer.
+
+    Open ones first, because the open ones are the question. This says nothing
+    about satisfaction: finishing all of them does not make the claim true, which
+    is why this returns tasks and not a percentage.
+    """
+    rows = await session.execute(
+        select(Task)
+        .join(TaskObjective, TaskObjective.task_id == Task.id)
+        .where(TaskObjective.outcome_id == outcome_id)
+        .order_by(Task.completed_at.is_(None).desc(), Task.due_date, Task.created_at)
     )
     return list(rows.scalars().all())
 

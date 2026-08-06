@@ -377,6 +377,9 @@ export const DELEGATION: Delegation = {
 export const MOMENT: Moment = {
   ...BASE,
   kind: "observation",
+  // Null is the owner, which is every moment a person writes. Non-null here so
+  // the coverage test sees what an agent-written one renders.
+  actor_token_id: "00000000-0000-4000-8000-0000000000aa",
   title: "Contractor call",
   body: "Walked through the cabinet options.",
   started_at: "2026-07-21T12:00:00Z" as Instant,

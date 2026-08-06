@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
+import { OutcomeTasks } from "@/components/OutcomeTasks"
 import { OUTCOME_KIND, OUTCOME_STATUS } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Outcome } from "@/services/api/types"
@@ -51,6 +52,12 @@ export function OutcomeRecord({
         <F.Root label="Belongs to" />
       </RecordSection>
     
+      {/* What is left before it. No progress bar: finishing every contributing
+          task does not make the claim true. */}
+      <RecordSection title="What serves this" columns={false}>
+        <OutcomeTasks outcomeId={entity.id} />
+      </RecordSection>
+
       {/* A target is discharged once; a standard cannot be, and accumulates
           evaluations instead. This says why a claim stopped being live. */}
       <RecordSection title="Ending">
