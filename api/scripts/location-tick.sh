@@ -6,11 +6,6 @@
 # The replay is what lets the live path during ingest stay simple: a phone that was
 # offline and flushes a day of queued fixes, or a fix that arrived out of order, is
 # corrected here rather than special-cased there.
-set -euo pipefail
-
-: "${WILD_LIFE_API_URL:=http://localhost:9005}"
-
-curl -fsS -X POST "${WILD_LIFE_API_URL}/locations/tick" \
-  -H "Authorization: Bearer ${WILD_LIFE_TOKEN}" \
-  -H "Content-Type: application/json"
-echo
+#
+# Runs every 15 minutes; an hour of silence is four missed runs.
+exec "$(dirname "$0")/tick.sh" wild-life-location-tick 3600 POST /locations/tick

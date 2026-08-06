@@ -77,6 +77,31 @@ def _linked(linked_type: EntityType, linked_id: UUID, roles: list[str] | None):
     return edge
 
 
+def _assert_kind_fits_links(kind: str, links: list[MomentLinkRef]) -> None:
+    """Reject a moment whose kind contradicts what it is linked to.
+
+    Only one such pairing exists so far: a `reflection` is writing turned inward
+    and is about nothing else, so one carrying a `subject` is — in the words of
+    the invariant that caught it — "an observation wearing the wrong name". The
+    Journal composer offers an About picker (deliberately: it is what stops "I'll
+    file it later" being the only option), so the *pairing* has to be checked
+    somewhere, and a test reading production afterwards is not somewhere.
+
+    Raised rather than silently rewritten. A surface knows which act it is
+    creating and can derive the kind from the writer's own gesture; an agent
+    posting the wrong pair should hear about it, not have it quietly corrected.
+    """
+    if kind == "reflection" and any(link.role == "subject" for link in links):
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=(
+                "A reflection is about nothing else, so it cannot carry a "
+                "subject link. Writing that is about something is an "
+                "`observation` — send that kind instead."
+            ),
+        )
+
+
 def _is_self(link: MomentLinkRef) -> bool:
     """Whether a link points at the frame rather than at something inside it."""
     return (
@@ -166,6 +191,7 @@ def _read(moment: Moment, links: list[MomentLinkRef]) -> MomentRead:
 async def create_moment(
     payload: MomentCreate, session: AsyncSession = Depends(get_session)
 ) -> MomentRead:
+    _assert_kind_fits_links(payload.kind, payload.links)
     moment = Moment(**payload.model_dump(exclude={"links"}))
     session.add(moment)
     await session.flush()
@@ -498,6 +524,20 @@ async def update_moment(
     moment = await session.get(Moment, item_id)
     if moment is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    # The rule is about the moment as it will be, so an edit touching one half of
+    # the pairing is still checked against the other half as it already stands.
+    if "links" in payload.model_fields_set:
+        resulting = payload.links or []
+    else:
+        resulting = [
+            MomentLinkRef(role=role, entity_type=entity_type, entity_id=entity_id)
+            for role, entity_type, entity_id in await session.execute(
+                select(
+                    MomentLink.role, MomentLink.entity_type, MomentLink.entity_id
+                ).where(MomentLink.moment_id == item_id)
+            )
+        ]
+    _assert_kind_fits_links(payload.kind or moment.kind, resulting)
     data = payload.model_dump(exclude_unset=True, exclude={"links"})
     for field, value in data.items():
         setattr(moment, field, value)

@@ -1339,6 +1339,50 @@ export interface paths {
         patch: operations["occurrences_edit"];
         trace?: never;
     };
+    "/ops/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Jobs
+         * @description Every job's standing, worst first — the order a banner reads them in.
+         */
+        get: operations["ops_list_jobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ops/jobs/{job}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Job
+         * @description Record how a scheduled job's latest run went.
+         *
+         *     Upserted on the job name: one row per job, not one per run. `change_log` is
+         *     48 MB of a 71 MB database on the other bargain, and a five-minute tick would
+         *     outgrow it inside a year to answer a question that is about *now*.
+         */
+        post: operations["ops_report_job"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organizations": {
         parameters: {
             query?: never;
@@ -3655,6 +3699,46 @@ export interface components {
             rx_pcn?: string | null;
             /** Status */
             status?: ("active" | "inactive") | null;
+        };
+        /**
+         * JobReport
+         * @description What a tick reports about the run that just finished.
+         */
+        JobReport: {
+            /** Detail */
+            detail?: string | null;
+            /** Expect Within Seconds */
+            expect_within_seconds?: number | null;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * JobStanding
+         * @description Where a job stands, as a reader needs it.
+         */
+        JobStanding: {
+            /**
+             * Consecutive Failures
+             * @default 0
+             */
+            consecutive_failures: number;
+            /** Expect Within Seconds */
+            expect_within_seconds?: number | null;
+            /** Job */
+            job: string;
+            /** Last Error */
+            last_error?: string | null;
+            /** Last Ok At */
+            last_ok_at?: Instant | null;
+            /** Last Run At */
+            last_run_at?: Instant | null;
+            /** Silent For Seconds */
+            silent_for_seconds?: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "failing" | "stale" | "never_run";
         };
         /**
          * LabelledAddress
@@ -9845,6 +9929,61 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Occurrence"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ops_list_jobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStanding"][];
+                };
+            };
+        };
+    };
+    ops_report_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JobReport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStanding"];
                 };
             };
             /** @description Validation Error */

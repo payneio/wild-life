@@ -359,6 +359,77 @@ class TestTheJournalIsAKind:
         assert r.status_code == 200
         assert reflected["id"] in {m["id"] for m in r.json()}
 
+    def test_a_subject_is_refused_at_the_door(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        """The pairing is checked where it is written, not read back afterwards.
+
+        `test_moment_invariants` asserts this over production, which found one
+        row and could only ever find it *after* the Journal's About picker had
+        written it. The composer now re-files such an entry as an `observation`,
+        so nothing legitimate sends this — but the MCP surface hands moment
+        creation to agents, and an agent will send it.
+        """
+        program = client.get("/programs?limit=1", headers=auth_headers).json()[0]
+        r = client.post(
+            "/moments",
+            json={
+                "kind": "reflection",
+                "title": f"{MARK} misfiled",
+                "started_at": datetime.now(UTC).isoformat(),
+                "links": [
+                    {
+                        "role": "subject",
+                        "entity_type": "program",
+                        "entity_id": program["id"],
+                    }
+                ],
+            },
+            headers=auth_headers,
+        )
+        assert r.status_code == 422, r.text
+        assert "observation" in r.json()["detail"]
+
+    def test_an_edit_cannot_smuggle_one_in(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        """Half the pairing at a time is still the pairing.
+
+        `PATCH` omits `kind` by design — an act does not change because you fixed
+        a typo — so a check reading only the payload would see links with no kind
+        and wave it through.
+        """
+        program = client.get("/programs?limit=1", headers=auth_headers).json()[0]
+        made = _make(
+            client,
+            auth_headers,
+            cleanup,
+            kind="reflection",
+            started_at=datetime.now(UTC).isoformat(),
+        )
+        subject = [
+            {"role": "subject", "entity_type": "program", "entity_id": program["id"]}
+        ]
+        # Adding the subject to a standing reflection: kind is not in the payload.
+        r = client.patch(
+            f"/moments/{made['id']}", json={"links": subject}, headers=auth_headers
+        )
+        assert r.status_code == 422, r.text
+
+        # And the other way round: re-filing first, then restating the kind.
+        assert (
+            client.patch(
+                f"/moments/{made['id']}",
+                json={"links": subject, "kind": "observation"},
+                headers=auth_headers,
+            ).status_code
+            == 200
+        )
+        r = client.patch(
+            f"/moments/{made['id']}", json={"kind": "reflection"}, headers=auth_headers
+        )
+        assert r.status_code == 422, r.text
+
     def test_the_rail_counts_what_the_stream_shows(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
     ) -> None:
@@ -425,43 +496,15 @@ class TestBacklinksAreARole:
         assert about["id"] not in mentions
 
 
-class TestALinkCarriesWhatThePairingProduced:
-    """Payload belongs to the pairing of a moment and a thing, not to either.
-
-    Every one of the 325 measurements and 39 doses is **untitled**, because a
-    measurement's content is its number and a dose's is the medication and the
-    amount. Reading a link without its payload gave the surfaces nothing to show
-    but the word "Measurement" — the shape of an act with the act removed.
-    """
-
-    def test_a_reading_reads_back_with_its_value(
-        self, client: TestClient, auth_headers: dict, require_db: None
-    ) -> None:
-        r = client.get(
-            "/moments",
-            params={"kind": "measurement", "limit": "5"},
-            headers=auth_headers,
-        )
-        assert r.status_code == 200
-        rows = [m for m in r.json() if m["links"]]
-        assert rows, "no measurements in the corpus"
-        for m in rows:
-            subject = next(link for link in m["links"] if link["role"] == "subject")
-            assert subject["entity_type"] == "metric"
-            assert subject["value"] is not None, (
-                "a measurement whose value is missing has no content at all"
-            )
-
-    def test_a_dose_reads_back_with_its_amount(
-        self, client: TestClient, auth_headers: dict, require_db: None
-    ) -> None:
-        r = client.get(
-            "/moments", params={"kind": "dose", "limit": "5"}, headers=auth_headers
-        )
-        assert r.status_code == 200
-        rows = [m for m in r.json() if m["links"]]
-        assert rows, "no doses in the corpus"
-        for m in rows:
-            subject = next(link for link in m["links"] if link["role"] == "subject")
-            assert subject["entity_type"] == "medication"
-            assert subject["amount"] is not None
+# `TestALinkCarriesWhatThePairingProduced` stood here: two tests that read the
+# newest five `measurement`/`dose` moments out of the live corpus and asserted
+# each carried its value or amount.
+#
+# They gave a verdict about production that depended on whether another test in
+# this file had run first and not yet been swept — the fixtures are *untitled*,
+# exactly as real doses are, so no filter written here could tell them apart.
+# Both passed for weeks while `moment_doses` and `moment_readings` held zero
+# rows. The property they meant to assert now lives in two places that can each
+# be right on their own: `test_moment_invariants` states it over the whole
+# corpus in SQL, and `test_dose_log` proves the write path with a fixture it
+# created itself.

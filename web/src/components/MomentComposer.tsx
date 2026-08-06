@@ -204,6 +204,15 @@ export function MomentComposer({
 
   function submit() {
     if (mode === "create" && !body.trim()) return
+    // A reflection is writing turned inward, so it is about nothing else — one
+    // carrying a subject is an observation wearing the wrong name, and the API
+    // rejects the pair. Saying what the writing is about is therefore the act
+    // that reclassifies it. The surface still declares the kind; it just reads
+    // the declaration off the writer's gesture instead of off a prop chosen
+    // before there was anything to file.
+    const standing = mode === "create" ? kind : initial?.kind
+    const refiled: MomentKind | null =
+      subject && standing === "reflection" ? "observation" : null
     const composed: MomentLink[] = [
       ...(subject
         ? [{ role: "subject" as const, entity_type: subject.type, entity_id: subject.id }]
@@ -225,8 +234,9 @@ export function MomentComposer({
         body,
         links: [...composed, ...foreignLinks],
         // Only on create: the surface declares the act once, and an edit that
-        // restated it would let a typo fix reclassify a reflection.
-        ...(mode === "create" ? { kind } : {}),
+        // restated it would let a typo fix reclassify a reflection. The one
+        // exception is the re-filing above, which *is* the writer asking.
+        ...(mode === "create" ? { kind: refiled ?? kind } : refiled ? { kind: refiled } : {}),
       },
       pending,
     )

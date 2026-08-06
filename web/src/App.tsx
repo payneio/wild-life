@@ -4,6 +4,7 @@ import { RouterProvider } from "react-router-dom"
 import { AuthProvider } from "@/auth/AuthContext"
 import { LoginGate } from "@/auth/LoginGate"
 import { useAuth } from "@/auth/context"
+import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { queryClient } from "@/lib/queryClient"
 import { showToast } from "@/lib/toast"
 import { FloatingNoteProvider } from "@/notes/FloatingNoteProvider"
@@ -61,16 +62,21 @@ function Reminders() {
 
 export default function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <LiveUpdates />
-        <Reminders />
-        <LoginGate>
-          <FloatingNoteProvider>
-            <RouterProvider router={router} />
-          </FloatingNoteProvider>
-        </LoginGate>
-      </AuthProvider>
-    </QueryClientProvider>
+    // Two boundaries, because they catch different things. The one inside
+    // `Layout` keeps the nav standing when a page throws; this one is for what
+    // takes the shell with it, and its only job is to not be a white screen.
+    <ErrorBoundary scope="Wild Life">
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <LiveUpdates />
+          <Reminders />
+          <LoginGate>
+            <FloatingNoteProvider>
+              <RouterProvider router={router} />
+            </FloatingNoteProvider>
+          </LoginGate>
+        </AuthProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   )
 }

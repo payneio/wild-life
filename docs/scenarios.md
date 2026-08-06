@@ -320,6 +320,20 @@ phone.
 **S43 · Settings you set once.** Zone, invite defaults, notification permission.
 *Must work:* set them once and never be asked again.
 
+**S44 · The machinery that stopped.** Something that runs on a schedule — a
+reminder tick, a backup, a re-derivation — fails, or quietly stops firing at all.
+*Must work:* find out from the app, without being the kind of person who reads a
+journal. Both failures count, and the second is the one no failure-alert can see:
+a job erroring every five minutes and a job that has not run since Tuesday are
+equally broken and look nothing alike.
+*Guards:* 2026-08-05 — the reminder tick returned 500 on every run for 45 minutes
+(a migration applied without restarting the service) and said so only to
+`journalctl`, so S37 was dead the whole time and nothing said so. The nightly
+backup had been exiting non-zero for days on the same terms. The same silence is
+why a suite could skip 143 tests behind a wrong password while reporting "199
+passed", and why 80 dose and 88 measurement moments reached the timeline with no
+payload at all.
+
 ---
 
 ## Coverage
@@ -354,3 +368,4 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Agents, API tokens | S41 |
 | SSE stream | S42 |
 | Settings, preferences | S43 |
+| Scheduled jobs, the job ledger | S44 |

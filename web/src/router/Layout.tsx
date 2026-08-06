@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { NavLink, Outlet } from "react-router-dom"
+import { NavLink, Outlet, useLocation } from "react-router-dom"
 import {
   Bell,
   BellOff,
@@ -42,6 +42,8 @@ import {
 } from "lucide-react"
 import type { ComponentType } from "react"
 import { useAuth } from "@/auth/context"
+import { ErrorBoundary } from "@/components/ErrorBoundary"
+import { JobHealthBanner } from "@/components/JobHealthBanner"
 import { GlobalSearch } from "@/components/GlobalSearch"
 import { OverflowDebug } from "@/components/OverflowDebug"
 import { useTheme } from "@/lib/theme"
@@ -390,6 +392,7 @@ function BottomBar({ onMore }: { onMore: () => void }) {
 }
 
 export function Layout() {
+  const { pathname } = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
   const { openNote } = useFloatingNote()
 
@@ -448,8 +451,17 @@ export function Layout() {
           </div>
         </header>
 
+        {/* Above the content and inside the chrome: the machinery failing is not
+            a fact about the page you happen to be on. Silent unless something
+            is wrong. */}
+        <JobHealthBanner />
+
         <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 lg:px-8 lg:pb-10 xl:px-10 xl:pt-8">
-          <Outlet />
+          {/* Inside the chrome, so a page that throws leaves the nav standing and
+              you can walk away from it. Keyed on the path: navigating clears it. */}
+          <ErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
 

@@ -1,5 +1,6 @@
 """Test fixtures for wild-life-api."""
 
+import os
 from collections.abc import Generator
 from pathlib import Path
 
@@ -10,17 +11,75 @@ from sqlalchemy import create_engine, text
 from wild_life.config import settings
 from wild_life.main import app
 
+# Set this to acknowledge that you are running without Postgres and want the
+# database-backed tests skipped. Without it, skipping them fails the run — see
+# `pytest_sessionfinish`.
+_NO_DB_OPT_OUT = "WILD_LIFE_TEST_NO_DB"
+_SKIP_COUNT = pytest.StashKey[int]()
+_SKIP_REASON = pytest.StashKey[str]()
 
-@pytest.fixture
-def require_db() -> None:
-    """Skip the test unless the castle Postgres is reachable."""
+
+@pytest.fixture(scope="session")
+def db_error() -> str | None:
+    """Probe Postgres once per session. The failure message, or None if it works.
+
+    Probed once rather than per-test: 143 tests want the database, and 143
+    failed TCP connects is a slow way to learn one fact.
+    """
     try:
         eng = create_engine(settings.sync_database_url)
         with eng.connect() as conn:
             conn.execute(text("select 1"))
         eng.dispose()
-    except Exception:
-        pytest.skip("castle Postgres not available")
+    except Exception as exc:
+        # The message is the whole point. "not available" hid a *wrong password*
+        # behind the same words as "no server", and the two want opposite fixes.
+        first = str(exc).strip().splitlines()[0]
+        return f"{type(exc).__name__}: {first}"
+    return None
+
+
+@pytest.fixture
+def require_db(db_error: str | None, request: pytest.FixtureRequest) -> None:
+    """Skip the test if Postgres is unreachable — and make the run say so.
+
+    This used to skip in silence. `settings.database_url` defaults to the
+    password `castle`, which the real database rejects, so the command AGENTS.md
+    documents reported "199 passed" while 143 tests — every invariant among them
+    — never ran. A green run that tested 58% of what it claimed is worse than a
+    red one, so the skip now records itself and `pytest_sessionfinish` fails the
+    run over it.
+    """
+    if db_error is None:
+        return
+    stash = request.config.stash
+    stash[_SKIP_COUNT] = stash.get(_SKIP_COUNT, 0) + 1
+    stash[_SKIP_REASON] = db_error
+    pytest.skip(f"database unreachable — {db_error}")
+
+
+def pytest_terminal_summary(terminalreporter) -> None:  # noqa: ANN001
+    """Say plainly what a skipped-for-no-database run did not test."""
+    stash = terminalreporter.config.stash
+    count = stash.get(_SKIP_COUNT, 0)
+    if not count:
+        return
+    write = terminalreporter.write_line
+    write("")
+    write(f"{count} database-backed tests did not run: {stash[_SKIP_REASON]}", red=True)
+    write(f"  DSN: {settings.sync_database_url}", red=True)
+    write("  Set WILD_LIFE_DATABASE_URL to a reachable database, or export", red=True)
+    write(f"  {_NO_DB_OPT_OUT}=1 to accept the gap and exit clean.", red=True)
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """Fail a run that silently skipped the database tests.
+
+    Opting out with `WILD_LIFE_TEST_NO_DB=1` is fine — the point is that it be a
+    decision someone made, not the default a bad password lands you in.
+    """
+    if session.config.stash.get(_SKIP_COUNT, 0) and not os.environ.get(_NO_DB_OPT_OUT):
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 # Every table these tests write to, with the column carrying the MARK prefix.
@@ -45,7 +104,7 @@ _MARKED = (
 
 
 @pytest.fixture(scope="session", autouse=True)
-def sweep_test_rows() -> Generator[None, None, None]:
+def sweep_test_rows(db_error: str | None) -> Generator[None, None, None]:
     """Remove anything prefixed `ZZ-` once the run is over.
 
     These tests write to the real castle database on purpose — that is what
@@ -57,17 +116,14 @@ def sweep_test_rows() -> Generator[None, None, None]:
     tidiness bug rather than a leak into a life-management app someone uses.
     """
     yield
-    # Both `create_engine` and `begin()` are lazy — neither connects, so neither
-    # raises on bad credentials, and the original guard around `create_engine`
-    # alone never fired. Every run without a reachable database ended in a
-    # teardown error, which is how a pure-filesystem test came to look like it
-    # needed Postgres. Probe explicitly, and leave the sweep itself unguarded so
-    # a *failing* sweep still shouts.
-    try:
-        eng = create_engine(settings.sync_database_url)
-        eng.connect().close()
-    except Exception:  # pragma: no cover - no database, nothing to sweep
+    # `db_error` is the probe: both `create_engine` and `begin()` are lazy, so
+    # neither raises on bad credentials and a guard around `create_engine` alone
+    # never fired. Every run without a reachable database ended in a teardown
+    # error, which is how a pure-filesystem test came to look like it needed
+    # Postgres. The sweep itself stays unguarded, so a *failing* sweep shouts.
+    if db_error is not None:  # pragma: no cover - no database, nothing to sweep
         return
+    eng = create_engine(settings.sync_database_url)
     with eng.begin() as conn:
         # Moments first: a derived moment names its source row, so it has to go
         # before the row does or the ref stops resolving. The surfaces now write

@@ -44,6 +44,7 @@ import type {
   RegimenEntry,
   Resource,
   Review,
+  JobStanding,
   ReviewDashboard,
   Routine,
   RoutineInstance,
@@ -109,6 +110,24 @@ export function useRegimen(day: CalendarDay) {
 }
 
 // --- review dashboard ---
+/**
+ * The standing of every scheduled job — S44.
+ *
+ * Polled rather than pushed: the failure this exists to surface is the machinery
+ * not running, and a thing that has stopped does not send an event saying so.
+ * Five minutes matches the tightest tick, so a break is at most two runs old by
+ * the time the banner says it.
+ */
+export function useJobStandings() {
+  return useQuery({
+    queryKey: ["ops-jobs"],
+    queryFn: () => apiClient.get<JobStanding[]>("/ops/jobs"),
+    refetchInterval: 5 * 60 * 1000,
+    // A ledger that cannot itself be read is not worth a red banner of its own.
+    retry: false,
+  })
+}
+
 export function useReviewDashboard() {
   return useQuery({
     queryKey: ["review-dashboard"],

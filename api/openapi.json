@@ -4190,6 +4190,129 @@
         "title": "InsurancePlanUpdate",
         "type": "object"
       },
+      "JobReport": {
+        "description": "What a tick reports about the run that just finished.",
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "expect_within_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expect Within Seconds"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "JobReport",
+        "type": "object"
+      },
+      "JobStanding": {
+        "description": "Where a job stands, as a reader needs it.",
+        "properties": {
+          "consecutive_failures": {
+            "default": 0,
+            "title": "Consecutive Failures",
+            "type": "integer"
+          },
+          "expect_within_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expect Within Seconds"
+          },
+          "job": {
+            "title": "Job",
+            "type": "string"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_ok_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ok At"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "silent_for_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Silent For Seconds"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "failing",
+              "stale",
+              "never_run"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job",
+          "state"
+        ],
+        "title": "JobStanding",
+        "type": "object"
+      },
       "LabelledAddress": {
         "description": "An address in a list, so it needs to say which one it is.",
         "properties": {
@@ -20039,6 +20162,85 @@
         "summary": "Edit Occurrence",
         "tags": [
           "calendar"
+        ]
+      }
+    },
+    "/ops/jobs": {
+      "get": {
+        "description": "Every job's standing, worst first \u2014 the order a banner reads them in.",
+        "operationId": "ops_list_jobs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/JobStanding"
+                  },
+                  "title": "Response Ops List Jobs",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Jobs",
+        "tags": [
+          "ops"
+        ]
+      }
+    },
+    "/ops/jobs/{job}": {
+      "post": {
+        "description": "Record how a scheduled job's latest run went.\n\nUpserted on the job name: one row per job, not one per run. `change_log` is\n48 MB of a 71 MB database on the other bargain, and a five-minute tick would\noutgrow it inside a year to answer a question that is about *now*.",
+        "operationId": "ops_report_job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "title": "Job",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStanding"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Job",
+        "tags": [
+          "ops"
         ]
       }
     },

@@ -114,6 +114,23 @@ describe("what a log writes", () => {
     expect(created[0].links).toEqual([])
   })
 
+  it("re-files a reflection as an observation once it is about something", async () => {
+    // A reflection is writing turned inward, so it is about nothing else. The
+    // Journal's About picker is deliberate — it is what stops "I'll file it
+    // later" being the only option — so saying what an entry is about is the
+    // act that reclassifies it. One production row got written the other way,
+    // and the API now rejects the pair outright; this keeps a writer from ever
+    // meeting that 422.
+    mount(<Log kind="reflection" subject={{ type: "program", id: "P1" }} base="/notes" />)
+    await write("RACI, or something like it, is key")
+
+    expect(created).toHaveLength(1)
+    expect(created[0].kind).toBe("observation")
+    expect(created[0].links).toEqual([
+      { role: "subject", entity_type: "program", entity_id: "P1" },
+    ])
+  })
+
   it("scopes its rail exactly the way it scopes its stream", () => {
     // A rail that counts rows the stream doesn't show is worse than no rail, so
     // the role set has to reach both — which is why `role` is repeatable on

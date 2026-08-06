@@ -81,6 +81,7 @@ export type MetricSource = Metric["source"]
 export type DerivationKey = NonNullable<Metric["derivation"]>
 export type DashRow = S["DashRow"]
 export type ReviewDashboard = S["ReviewDashboard"]
+export type JobStanding = S["JobStanding"]
 
 // --- enums (derived from the entity that carries them) ----------------------
 export type Priority = Task["priority"]

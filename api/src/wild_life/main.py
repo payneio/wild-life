@@ -38,6 +38,7 @@ from wild_life.routers import (
     moments,
     occurrences,
     nudges,
+    ops,
     organizations,
     outcomes,
     people,
@@ -196,6 +197,7 @@ app.include_router(stream.router)
 app.include_router(push.router)
 app.include_router(reminders.router)
 app.include_router(nudges.router)
+app.include_router(ops.router)
 
 
 # --- MCP server -----------------------------------------------------------
@@ -214,6 +216,8 @@ _MCP_EXCLUDE = [
     RouteMap(pattern=r"^/calendar/reminders/tick$", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r"^/calendar/mail/tick$", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r"^/nudges/digest$", mcp_type=MCPType.EXCLUDE),
+    # The job ledger is wiring between the schedule and a banner, not a tool.
+    RouteMap(pattern=r"^/ops/.*", mcp_type=MCPType.EXCLUDE),
     # Device ingest: a wire endpoint for a tracker, not a tool anyone should call.
     RouteMap(pattern=r"^/ingest/.*", mcp_type=MCPType.EXCLUDE),
 ]
@@ -255,6 +259,7 @@ _WORKER_ROUTES = [
     RouteMap(pattern=r"^/stream$", mcp_type=_EXCL),
     RouteMap(pattern=r"^/health$", mcp_type=_EXCL),
     RouteMap(pattern=r"^/admin.*", mcp_type=_EXCL),
+    RouteMap(pattern=r"^/ops.*", mcp_type=_EXCL),
     RouteMap(pattern=r"^/push.*", mcp_type=_EXCL),
     RouteMap(pattern=r".*/images.*", mcp_type=_EXCL),
     RouteMap(pattern=r"^/note-images.*", mcp_type=_EXCL),

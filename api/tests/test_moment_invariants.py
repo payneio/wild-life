@@ -64,6 +64,49 @@ class TestTheFrame:
 
 
 class TestPayloadBelongsToThePairing:
+    """Both directions, because one of them is free.
+
+    The two "no stray payload" checks below pass on an empty table, and that is
+    exactly what they were doing: `moment_doses` and `moment_readings` both held
+    zero rows while 80 dose and 88 measurement moments sat on the timeline. A
+    payload table can be wrong by holding the wrong rows *or* by holding none,
+    and only the first was ever asked about.
+    """
+
+    def test_every_dose_carries_its_amount(self, conn) -> None:  # noqa: ANN001
+        naked = _scalar(
+            conn,
+            """
+            SELECT count(*) FROM wild_life.moments m
+            WHERE m.kind = 'dose'
+              AND NOT EXISTS (
+                SELECT 1 FROM wild_life.moment_links l
+                  JOIN wild_life.moment_doses d ON d.link_id = l.id
+                 WHERE l.moment_id = m.id
+                   AND l.role = 'subject'
+                   AND l.entity_type = 'medication')
+            """,
+        )
+        # A dose is untitled — the medication and the amount *are* its content —
+        # so one without them renders as the word "Dose" and nothing else.
+        assert naked == 0
+
+    def test_every_measurement_carries_its_value(self, conn) -> None:  # noqa: ANN001
+        naked = _scalar(
+            conn,
+            """
+            SELECT count(*) FROM wild_life.moments m
+            WHERE m.kind = 'measurement'
+              AND NOT EXISTS (
+                SELECT 1 FROM wild_life.moment_links l
+                  JOIN wild_life.moment_readings r ON r.link_id = l.id
+                 WHERE l.moment_id = m.id
+                   AND l.role = 'subject'
+                   AND l.entity_type = 'metric')
+            """,
+        )
+        assert naked == 0
+
     def test_every_reading_hangs_off_a_metric_subject(self, conn) -> None:  # noqa: ANN001
         stray = _scalar(
             conn,

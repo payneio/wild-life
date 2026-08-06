@@ -26,6 +26,41 @@ def _instances(client: TestClient, headers: dict, **filt: str) -> list:
     return r.json()
 
 
+def test_an_intake_reaches_the_timeline_with_its_medication_and_amount(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """The intake is only half the write — the other half is what you can read.
+
+    Nothing covered the moment side, and the whole file passed while every dose
+    moment since 2026-07-24 landed on the timeline with no medication and no
+    amount: `moment_doses` held zero rows while `kind='dose'` moments kept
+    accruing. `domain.md` — a link carries what the pairing produced, so a dose
+    without its amount is the shape of an act with the act removed.
+    """
+    h = auth_headers
+    med = _post(client, h, "/medications", name=f"{MARK} timeline med")
+    try:
+        _post(client, h, "/intakes", medication_id=med["id"], amount=250, unit="mg")
+        doses = client.get(
+            "/moments", headers=h, params={"kind": "dose", "limit": "25"}
+        ).json()
+        mine = [
+            m
+            for m in doses
+            if any(
+                link["entity_type"] == "medication" and link["entity_id"] == med["id"]
+                for link in m["links"]
+            )
+        ]
+        assert mine, "the intake produced no dose moment naming its medication"
+        subject = next(link for link in mine[0]["links"] if link["role"] == "subject")
+        assert subject["entity_type"] == "medication"
+        assert subject["amount"] == 250
+        assert subject["unit"] == "mg"
+    finally:
+        client.delete(f"/medications/{med['id']}", headers=h)
+
+
 def test_intakes(client: TestClient, auth_headers: dict, require_db: None) -> None:
     h = auth_headers
     made: dict[str, list[str]] = {"routines": [], "protocols": [], "meds": []}
