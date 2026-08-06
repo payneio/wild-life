@@ -503,7 +503,7 @@ async def review_dashboard(
     # meetings (external_ref), which are noise here.
     #
     # Keep in lockstep with `InboxPage.tsx`: two expressions of one definition,
-    # bound only by `tests/test_moments.py`.
+    # bound only by `tests/test_moments_api.py`.
     unresolved_captures_count = (
         await session.execute(
             select(func.count()).select_from(Moment).where(Moment.kind == "capture")

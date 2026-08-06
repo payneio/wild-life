@@ -48,6 +48,19 @@ SKIP_DIRS = {
 # `@` (the CLAUDE.md import form) or surrounding backticks.
 DOC_REF = re.compile(r"(?<![\w/.])((?:api/|web/)?docs/[A-Za-z0-9_-]+\.md)")
 
+# The same problem one directory over: a *code* path named in prose. The skill
+# that routes every schema change pointed at `tests/test_spine_invariants.py` and
+# `spine.py` for a week after `36afd12` renamed both, and an agent following it
+# finds nothing and cannot tell a dead path from one it may not read — which is
+# the argument this file was written to make, applied to the other half of what
+# gets named. Only backticked paths, and only ones that look like a module or a
+# test: prose says "the composer", not "src/components/MomentComposer.tsx".
+CODE_REF = re.compile(
+    r"`((?:api/|web/)?(?:src|tests|scripts|migrations)/[A-Za-z0-9_./-]+"
+    r"\.(?:py|ts|tsx|sh))`"
+    r"|`(tests/[A-Za-z0-9_]+\.py)`"
+)
+
 
 def _iter_files() -> list[Path]:
     """Every file that could name a doc — except this one, which names dead paths
@@ -92,6 +105,25 @@ def test_every_referenced_doc_exists() -> None:
     )
 
 
+def test_every_referenced_code_path_exists() -> None:
+    """A named module or test file must resolve, for the same reason a doc must."""
+    broken: list[str] = []
+    for path in _iter_files():
+        try:
+            text = path.read_text(encoding="utf-8", errors="replace")
+        except OSError:  # pragma: no cover - unreadable file
+            continue
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            for match in CODE_REF.finditer(line):
+                ref = match.group(1) or match.group(2)
+                if not _resolve(ref, path):
+                    broken.append(f"{path.relative_to(REPO)}:{lineno} -> {ref}")
+
+    assert not broken, "Code paths that do not resolve:\n" + "\n".join(
+        f"  {b}" for b in sorted(broken)
+    )
+
+
 def test_the_check_can_actually_fail() -> None:
     """A check that cannot fail is a comment. Pin the regex and the resolver."""
     assert DOC_REF.findall("see `api/docs/domain.md` for the definitions") == [
@@ -105,6 +137,20 @@ def test_the_check_can_actually_fail() -> None:
     assert not _resolve("docs/no_such_file.md", REPO / "api" / "src" / "x.py")
     # And one that does, from a module inside api/ naming it package-relatively.
     assert _resolve("docs/domain.md", REPO / "api" / "src" / "wild_life" / "models.py")
+
+    # The code-path half, pinned the same way.
+    def _code(line: str) -> list[str]:
+        return [m.group(1) or m.group(2) for m in CODE_REF.finditer(line)]
+
+    assert _code("- **`tests/test_moment_invariants.py`.** Pins the boundaries") == [
+        "tests/test_moment_invariants.py"
+    ]
+    assert _code("see `api/src/wild_life/record_moments.py` for the writers") == [
+        "api/src/wild_life/record_moments.py"
+    ]
+    # Prose names things, not paths — this must stay quiet or it gets deleted.
+    assert _code("the composer writes `observation`, never `reflection`") == []
+    assert not _resolve("tests/test_spine_invariants.py", REPO / "AGENTS.md")
 
 
 @pytest.mark.parametrize("doc", ["domain.md", "erd.md"])

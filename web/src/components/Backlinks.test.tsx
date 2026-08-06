@@ -38,7 +38,7 @@ const { Backlinks } = await import("@/components/Backlinks")
  * The panel no longer re-derives that rule. `subject` and `mention` are two of
  * the four closed roles, so "on this thing's timeline" and "in its backlinks"
  * are different queries rather than one query and a filter — and the exclusion
- * can't drift out of step with the Log. `api/tests/test_moments.py` pins the
+ * can't drift out of step with the Log. `api/tests/test_moments_api.py` pins the
  * server half.
  */
 describe("Mentioned in", () => {

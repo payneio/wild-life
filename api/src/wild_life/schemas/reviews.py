@@ -63,7 +63,7 @@ class ReviewDashboard(BaseModel):
     # The inbox, in one number. `capture` is the kind a surface writes when it
     # genuinely cannot know what you were writing — the inbox is that state, not
     # a lack — so this counts acts awaiting resolution rather than rows missing a
-    # column. Kept in lockstep with `InboxPage.tsx`; `tests/test_moments.py`
+    # column. Kept in lockstep with `InboxPage.tsx`; `tests/test_moments_api.py`
     # binds the two.
     unresolved_captures_count: int
     unrooted_events_count: int

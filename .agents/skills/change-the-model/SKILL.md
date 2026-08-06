@@ -36,14 +36,14 @@ Enumerate every writer. If there are two, that is the defect — stop and collap
 them before continuing.
 
 Nearly every correction this system has needed was one fact with two writers: a
-mirror table beside the spine; `work` moments restating `tasks.scheduled_date`;
+mirror table beside the moments it copied; `work` moments restating `tasks.scheduled_date`;
 `moments.window_*` restating the intention; `activity` beside `name`; three
 nullable scope FKs; a rule anchor and its wire RRULE both expanded, which put
 the same therapy appointment on the calendar twice a week. Each was found by
 symptom, separately, long after it was written.
 
 The inverse also holds: a fact with one writer needs no reconciliation, no tick,
-and no staleness. That is why `spine.py` writes inline in the act's own
+and no staleness. That is why `record_moments.py` writes inline in the act's own
 transaction and why `uq_moments_source_ref` exists.
 
 ## The schema is not evidence
@@ -103,9 +103,9 @@ paragraph is a paragraph that will disagree with the check:
 - **`entities/coverage.test.tsx`.** Mounts each object's real detail against a
   complete fixture and fails on any unrendered key. A new column must be
   rendered or excused in `omit` with a reason. Add the fixture in the same pass.
-- **`tests/test_spine_invariants.py`.** Pins the boundaries that keep producing
+- **`api/tests/test_moment_invariants.py`.** Pins the boundaries that keep producing
   bugs — day derivation (a date anchors at **noon** UTC, not midnight), source-ref
-  idempotency, tense. It caught `spine.instant` at midnight after the code it was
+  idempotency, tense. It caught `record_moments.instant` at midnight after the code it was
   written for had been deleted. A new boundary of that kind gets its invariant
   test before the feature.
 - **`ruff check .` and `ruff format --check .`** from `api/`, both. `check`
