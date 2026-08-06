@@ -28,6 +28,7 @@ from wild_life.routers import (
     admin,
     calendar_mail,
     core,
+    export,
     history,
     ingest,
     knowledge,
@@ -165,6 +166,7 @@ async def health() -> dict[str, str]:
 
 
 app.include_router(admin.router)
+app.include_router(export.router)
 app.include_router(me.router)
 app.include_router(core.router)
 app.include_router(tasks.router)
@@ -218,6 +220,8 @@ _MCP_EXCLUDE = [
     RouteMap(pattern=r"^/nudges/digest$", mcp_type=MCPType.EXCLUDE),
     # The job ledger is wiring between the schedule and a banner, not a tool.
     RouteMap(pattern=r"^/ops/.*", mcp_type=MCPType.EXCLUDE),
+    # A whole-database dump is a download, not a tool call.
+    RouteMap(pattern=r"^/export$", mcp_type=MCPType.EXCLUDE),
     # Device ingest: a wire endpoint for a tracker, not a tool anyone should call.
     RouteMap(pattern=r"^/ingest/.*", mcp_type=MCPType.EXCLUDE),
 ]
@@ -260,6 +264,7 @@ _WORKER_ROUTES = [
     RouteMap(pattern=r"^/health$", mcp_type=_EXCL),
     RouteMap(pattern=r"^/admin.*", mcp_type=_EXCL),
     RouteMap(pattern=r"^/ops.*", mcp_type=_EXCL),
+    RouteMap(pattern=r"^/export$", mcp_type=_EXCL),
     RouteMap(pattern=r"^/push.*", mcp_type=_EXCL),
     RouteMap(pattern=r".*/images.*", mcp_type=_EXCL),
     RouteMap(pattern=r"^/note-images.*", mcp_type=_EXCL),
