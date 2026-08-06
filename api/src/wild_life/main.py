@@ -16,6 +16,7 @@ from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_http_headers
 from fastmcp.server.providers.openapi import MCPType, RouteMap
 from fastmcp.utilities.lifespan import combine_lifespans
+from sqlalchemy import text as sa_text
 from sqlalchemy.exc import IntegrityError
 
 from wild_life.auth import BearerAuthMiddleware
@@ -160,9 +161,25 @@ async def _log_unhandled(request: Request, exc: Exception) -> JSONResponse:
 
 
 @app.get("/health")
-async def health() -> dict[str, str]:
-    """Health check endpoint (unauthenticated — used by castle readiness)."""
-    return {"status": "ok"}
+async def health() -> JSONResponse:
+    """Health check (unauthenticated — used by castle readiness).
+
+    It touches the database, because the thing this probe exists to answer is
+    "can the app serve a request", and every real request needs a session. A
+    probe that only proves the process is up reports healthy through a database
+    outage — castle's `requires: postgres` gate then keeps routing to an app
+    that 500s on everything. One `SELECT 1` is the difference between "running"
+    and "working".
+    """
+    try:
+        async with AsyncSessionLocal() as session:
+            await session.execute(sa_text("SELECT 1"))
+    except Exception as exc:
+        logger.warning("health check failed — database unreachable: %s", exc)
+        return JSONResponse(
+            status_code=503, content={"status": "unhealthy", "database": "unreachable"}
+        )
+    return JSONResponse(content={"status": "ok", "database": "ok"})
 
 
 app.include_router(admin.router)
