@@ -1,7 +1,8 @@
 import { useState } from "react"
-import { Save } from "lucide-react"
+import { Download, Save } from "lucide-react"
 import { Button, Field, Input } from "@/components/ui/primitives"
 import { usePreference, useSetPreference } from "@/services/api/hooks"
+import { apiClient, ApiError } from "@/services/api/client"
 import { showActionToast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
@@ -82,6 +83,32 @@ export function SettingsPage() {
       onSuccess: () => showActionToast("Calendar settings saved"),
     })
 
+  const [exporting, setExporting] = useState(false)
+  const exportData = async () => {
+    setExporting(true)
+    try {
+      // Stream the whole store to a Blob and hand it to the browser as a
+      // download — the file *is* the copy, so it never touches app state.
+      const blob = await apiClient.getBlob("/export")
+      // A wall-clock stamp for the filename only (the server also names the file
+      // via Content-Disposition; this is the fallback for a.download).
+      const d = new Date()
+      const p = (n: number) => String(n).padStart(2, "0")
+      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = `wild-life-export-${stamp}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      showActionToast("Export downloaded")
+    } catch (e) {
+      showActionToast(e instanceof ApiError ? `Export failed (${e.status})` : "Export failed")
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="mx-auto max-w-2xl space-y-8 p-6">
       <div>
@@ -142,6 +169,17 @@ export function SettingsPage() {
           <Save size={14} /> {setPref.isPending ? "Saving…" : "Save"}
         </Button>
       </div>
+
+      <section className="space-y-3 rounded-2xl border border-slate-200 bg-surface p-5">
+        <h2 className="text-sm font-semibold text-slate-800">Your data</h2>
+        <p className="text-xs text-slate-500">
+          Download everything — every area, task, moment, person, metric and
+          note — as a single JSON file. Your own copy, portable and re-loadable.
+        </p>
+        <Button variant="secondary" onClick={exportData} disabled={exporting}>
+          <Download size={14} /> {exporting ? "Preparing…" : "Export all data"}
+        </Button>
+      </section>
     </div>
   )
 }
