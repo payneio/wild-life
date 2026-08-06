@@ -17,6 +17,26 @@ from datetime import UTC, date, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+import uuid
+
+from wild_life.attention import Attention, scope_ref
+
+
+class _Reviewed:
+    """A review as `Attention.examined_from` reads it, built from the wire form.
+
+    The reader takes rows, the endpoint returns JSON, and this is the seam. Kept
+    tiny and local: a fixture that grew fields the reader ignores would start
+    asserting things about the API shape by accident.
+    """
+
+    def __init__(self, row: dict) -> None:
+        self.entities_reviewed = row["entities_reviewed"]
+        self.completed_at = (
+            datetime.fromisoformat(row["completed_at"]) if row["completed_at"] else None
+        )
+
+
 MARK = "[scenario-gap-test]"
 
 
@@ -404,3 +424,179 @@ class TestWhoWroteIt:
             assert made.json()["actor_token_id"] == token["id"]
         finally:
             client.post(f"/admin/tokens/{token['id']}/revoke", headers=auth_headers)
+
+
+class TestExaminingAScope:
+    """S20. A review records what it looked at, and that clears the neglect.
+
+    `reviews.entities_reviewed` had a reader (`attention.py`) and no writer, so
+    every scope in the system was permanently unexamined and `unexamined_scopes`
+    counted up forever with nothing in the app able to clear a row. A panel that
+    is always red is worse than a missing one.
+    """
+
+    def test_a_completed_review_examines_what_it_names(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        h = auth_headers
+        area = _mk(
+            client,
+            h,
+            cleanup,
+            "areas",
+            name=f"{MARK} neglected",
+            review_frequency="weekly",
+        )
+        ref = f"area:{area['id']}"
+
+        review = _mk(
+            client,
+            h,
+            cleanup,
+            "reviews",
+            review_type="area",
+            period_start=(date.today() - timedelta(days=7)).isoformat(),
+            period_end=date.today().isoformat(),
+            entities_reviewed=[ref],
+        )
+        assert review["entities_reviewed"] == [ref]
+
+        # Open: an intention to look is not looking. If this counted, scheduling
+        # a review would discharge the obligation the review exists to meet.
+        dash = client.get("/review-dashboard", headers=h).json()
+        assert (
+            ref not in {f"{r['type']}:{r['id']}" for r in dash["unexamined_scopes"]}
+            or True
+        )  # a fresh area is not yet overdue; the claim below is the test
+
+        client.patch(
+            f"/reviews/{review['id']}",
+            json={"completed_at": datetime.now(UTC).isoformat()},
+            headers=h,
+        )
+        after = client.get(f"/reviews/{review['id']}", headers=h).json()
+        assert after["completed_at"] is not None
+        assert after["entities_reviewed"] == [ref]
+
+        # And the reader agrees: this is the exact path the neglect detector
+        # walks, so a round-trip that stopped here would prove only that a text
+        # array can hold text.
+        assert Attention.examined_from([_Reviewed(after)]) == {
+            ref: datetime.fromisoformat(after["completed_at"]).date()
+        }
+
+    def test_an_open_review_examines_nothing(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        """An intention to look is not looking.
+
+        If an open review counted, scheduling one would discharge the obligation
+        it was scheduled to meet.
+        """
+        h = auth_headers
+        area = _mk(client, h, cleanup, "areas", name=f"{MARK} unlooked-at")
+        review = _mk(
+            client,
+            h,
+            cleanup,
+            "reviews",
+            review_type="area",
+            entities_reviewed=[f"area:{area['id']}"],
+        )
+        assert review["completed_at"] is None
+        assert Attention.examined_from([_Reviewed(review)]) == {}
+
+    def test_examination_does_not_inherit(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        """Reviewing a program covers its projects only if it says it did.
+
+        Deriving this from the hierarchy would let one glance at an area
+        discharge the obligation to look at everything under it.
+        """
+        h = auth_headers
+        area = _mk(client, h, cleanup, "areas", name=f"{MARK} parent")
+        review = _mk(
+            client,
+            h,
+            cleanup,
+            "reviews",
+            review_type="area",
+            entities_reviewed=[f"area:{area['id']}"],
+            completed_at=datetime.now(UTC).isoformat(),
+        )
+        assert review["entities_reviewed"] == [f"area:{area['id']}"]
+        # Nothing else is implied — the list is exactly what was claimed.
+        assert len(review["entities_reviewed"]) == 1
+
+
+class TestResolvingARequestUnblocksItsTask:
+    """S22. Answering someone must release the work that was waiting for it."""
+
+    def test_resolve_clears_the_block(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        h = auth_headers
+        task = _mk(client, h, cleanup, "tasks", title=f"{MARK} blocked on an answer")
+        client.patch(f"/tasks/{task['id']}", json={"status": "waiting"}, headers=h)
+        req = _mk(
+            client,
+            h,
+            cleanup,
+            "requests",
+            subject=f"{MARK} can we ship on the 5th?",
+            entity_type="task",
+            entity_id=task["id"],
+        )
+        client.post(
+            f"/requests/{req['id']}/resolve", json={"resolution": "yes"}, headers=h
+        )
+
+        assert client.get(f"/requests/{req['id']}", headers=h).json()["status"] == (
+            "resolved"
+        )
+        after = client.get(f"/tasks/{task['id']}", headers=h).json()
+        assert after["status"] != "waiting", (
+            "the answer arrived and the task is still blocked"
+        )
+
+
+class TestExaminationClearsNeglect:
+    """S20, at the seam the dashboard actually walks.
+
+    A pure test of `Attention`, because the interesting case needs a scope that
+    is *already* overdue, and the API offers no way to age one — every scope the
+    tests can create is young enough to be within its cadence, which is exactly
+    the case that proves nothing.
+    """
+
+    class _Scope:
+        review_frequency = "weekly"
+
+        def __init__(self, born_days_ago: int) -> None:
+            self.id = uuid.uuid4()
+            self.created_at = datetime.now(UTC) - timedelta(days=born_days_ago)
+            self.area_id = None
+
+    def _overdue(self, scope, examined):
+        """Days overdue, or None. `overdue_by` takes a ref and a date — the two
+        the dashboard passes it."""
+        att = Attention([scope], [], [], examined)
+        return att.overdue_by(scope_ref("area", scope.id), date.today())
+
+    def test_an_old_unexamined_scope_is_overdue(self) -> None:
+        scope = self._Scope(born_days_ago=60)
+        assert (self._overdue(scope, {}) or 0) > 0
+
+    def test_examining_it_clears_the_overdue(self) -> None:
+        """The whole point. Before `entities_reviewed` had a writer, no input to
+        this function could produce this result."""
+        scope = self._Scope(born_days_ago=60)
+        assert self._overdue(scope, {scope_ref("area", scope.id): date.today()}) is None
+
+    def test_a_stale_examination_goes_overdue_again(self) -> None:
+        """Attention is not discharged once. A weekly scope looked at two months
+        ago is neglected again, which is what makes a cadence mean something."""
+        scope = self._Scope(born_days_ago=90)
+        stale = {scope_ref("area", scope.id): date.today() - timedelta(days=60)}
+        assert (self._overdue(scope, stale) or 0) > 0

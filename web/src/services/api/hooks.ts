@@ -749,6 +749,43 @@ export function useUncompleteRoutine() {
 }
 
 /**
+ * Apply what is already known to an unfiled occasion — S2.
+ *
+ * Resolves attendee addresses to the people whose cards carry them, and inherits
+ * a subject from a same-titled occasion you already filed. Nothing is invented:
+ * an unknown address stays an address, because guessing a person into existence
+ * is worse than leaving a string alone.
+ *
+ * The endpoint has existed since import filing was written and nothing called
+ * it, so the inbox could not use an answer you had already given it.
+ */
+export function useAutoFile() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.post<{ linked: number; filed: boolean }>(`/moments/${id}/auto-file`),
+    onSuccess: () => invalidate("moments"),
+  })
+}
+
+/**
+ * Answer a request — S22.
+ *
+ * Not a status write. `POST /requests/{id}/resolve` also clears the block on a
+ * task that was `waiting` on this request, and the detail used to set `status`
+ * and `resolved_at` directly, so answering someone left the work they were
+ * blocking still waiting. One fact, two writers, and the second one did less.
+ */
+export function useResolveRequest() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: ({ id, resolution }: { id: string; resolution?: string }) =>
+      apiClient.post(`/requests/${id}/resolve`, { resolution: resolution ?? null }),
+    onSuccess: () => invalidate("requests", "tasks", "review-dashboard"),
+  })
+}
+
+/**
  * Record that a step was deliberately not taken, and why — S27.
  *
  * Not the same as leaving it unchecked. An unchecked step is a silence, and the

@@ -1,5 +1,6 @@
 import { CheckCircle2 } from "lucide-react"
 import { Record, RecordSection } from "@/components/record/Record"
+import { ScopesExamined } from "@/components/ScopesExamined"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { Button } from "@/components/ui/primitives"
@@ -38,16 +39,6 @@ function Completion() {
   )
 }
 
-/** The entity list is written by the review generator, not edited by hand. */
-function EntitiesReviewed() {
-  const { row } = useFields(["entities_reviewed"])
-  const items = (row.entities_reviewed as unknown[]) ?? []
-  if (items.length === 0) return null
-  return (
-    <div className="text-xs text-slate-400">{items.length} entities covered</div>
-  )
-}
-
 export function ReviewDetail({ entity, onClose }: { entity: Entity; onClose: () => void }) {
   return (
     <Record def={REGISTRY.review} entity={entity} onClose={onClose}>
@@ -58,7 +49,14 @@ export function ReviewDetail({ entity, onClose }: { entity: Entity; onClose: () 
       </RecordSection>
 
       <Completion />
-      <EntitiesReviewed />
+
+      {/* What this review actually looked at. Examination does not inherit, so
+          it is stated rather than derived — and until this panel existed the
+          column had a reader and no writer, which left every scope in the system
+          permanently unexamined. */}
+      <RecordSection title="Scopes examined" columns={false}>
+        <ScopesExamined />
+      </RecordSection>
 
       <RecordSection title="Findings">
         <F.Textarea field="observations" label="Observations" minRows={3} />

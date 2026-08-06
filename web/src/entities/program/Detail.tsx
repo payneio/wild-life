@@ -1,4 +1,5 @@
 import { Record, RecordSection } from "@/components/record/Record"
+import { ReviewThisScope } from "@/components/ReviewThisScope"
 import { ProgramDetail as ProgramStats } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
 import { HEALTH_CATEGORY, PROGRAM_STATUS } from "@/services/api/enums"
@@ -59,6 +60,12 @@ export function ProgramDetail({ entity, onClose }: { entity: Entity; onClose: ()
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
         <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" />
         <F.Text field="review_frequency" label="Review frequency" placeholder="monthly" />
+      </RecordSection>
+
+      {/* The cadence above says how often; this is how you satisfy it. Recording
+          the examination is what clears the scope from the neglect detector. */}
+      <RecordSection columns={false}>
+        <ReviewThisScope type="program" id={entity.id} />
         <F.Text field="reporting_cadence" label="Reporting cadence" placeholder="quarterly" />
       </RecordSection>
     </Record>

@@ -6,6 +6,7 @@ import { AgeTile, DeltaTile, Segmented } from "@/components/detail/kit"
 import { shiftDays } from "@/components/detail/dates"
 import { Button } from "@/components/ui/primitives"
 import { REQUEST_KIND } from "@/services/api/enums"
+import { useResolveRequest } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Request } from "@/services/api/types"
 
@@ -18,8 +19,9 @@ const STATUS: { value: string; label: string }[] = [
 ]
 
 /** Status plus the two things you actually do with an open request. */
-function Cockpit() {
+function Cockpit({ id }: { id: string }) {
   const { row, save } = useFields(["status", "resolved_at", "follow_up_date"])
+  const resolve = useResolveRequest()
   const status = row.status as string
   return (
     <div className="space-y-2">
@@ -29,7 +31,10 @@ function Cockpit() {
         {status !== "resolved" && (
           <Button
             size="sm"
-            onClick={() => save({ status: "resolved", resolved_at: new Date().toISOString() })}
+            disabled={resolve.isPending}
+            /* Through `/resolve`, not a status write: answering a request also
+               unblocks whatever was waiting on the answer. */
+            onClick={() => resolve.mutate({ id })}
           >
             <CheckCircle2 size={14} /> Mark resolved
           </Button>
@@ -78,7 +83,7 @@ export function RequestDetail({ entity, onClose }: { entity: Entity; onClose: ()
       </RecordSection>
 
       <Tiles />
-      <Cockpit />
+      <Cockpit id={entity.id} />
 
       <RecordSection>
         <F.Select field="kind" label="Kind" options={REQUEST_KIND} />

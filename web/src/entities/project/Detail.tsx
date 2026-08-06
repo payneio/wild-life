@@ -1,4 +1,5 @@
 import { Record, RecordSection } from "@/components/record/Record"
+import { ReviewThisScope } from "@/components/ReviewThisScope"
 import { ProjectDetail as ProjectBoard } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
 import { PRIORITIES, PROJECT_STATUS } from "@/services/api/enums"
@@ -45,6 +46,12 @@ export function ProjectDetail({ entity, onClose }: { entity: Entity; onClose: ()
             whether work happened inside it. Usually left blank: the cadence
             inherits from the program above unless this one needs its own. */}
         <F.Text field="review_frequency" label="Review frequency" placeholder="inherits" />
+      </RecordSection>
+
+      {/* The cadence above says how often; this is how you satisfy it. Recording
+          the examination is what clears the scope from the neglect detector. */}
+      <RecordSection columns={false}>
+        <ReviewThisScope type="project" id={entity.id} />
       </RecordSection>
 
       <RecordSection title="Context & ownership">

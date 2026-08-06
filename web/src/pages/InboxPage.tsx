@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Inbox as InboxIcon, Sparkles } from "lucide-react"
+import { Inbox as InboxIcon, Sparkles, Wand2 } from "lucide-react"
 import { HomePicker } from "@/components/graph/HomePicker"
 import { Card } from "@/components/ui/primitives"
 import { Section } from "@/components/detail/kit"
@@ -7,7 +7,7 @@ import { showActionToast } from "@/lib/toast"
 import { formatDate } from "@/lib/utils"
 import { whenOf } from "@/lib/moments"
 import type { Body } from "@/services/api/crud"
-import { moments } from "@/services/api/hooks"
+import { moments, useAutoFile } from "@/services/api/hooks"
 import { useEntityResolver } from "@/services/api/mentions"
 import type { EntityType, Moment, MomentLink } from "@/services/api/types"
 
@@ -187,6 +187,7 @@ export function InboxPage() {
 function EventTriage() {
   const resolve = useEntityResolver()
   const update = moments.useUpdate()
+  const autoFile = useAutoFile()
   const [hidden, setHidden] = useState<Set<string>>(new Set())
   const [showSynced, setShowSynced] = useState(false)
   const [glimit, setGlimit] = useState(150)
@@ -281,6 +282,17 @@ function EventTriage() {
                 className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 transition hover:bg-indigo-100"
               >
                 <Sparkles size={12} /> Accept {withSuggestion.length} suggested
+              </button>
+            )}
+            {visible.length > 0 && (
+              <button
+                type="button"
+                disabled={autoFile.isPending}
+                title="Resolve attendee addresses to people, and inherit a subject from a same-titled occasion already filed"
+                onClick={() => visible.forEach((m) => autoFile.mutate(m.id))}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40"
+              >
+                <Wand2 size={12} /> Apply what's known
               </button>
             )}
             {syncedHidden > 0 && (

@@ -1,4 +1,5 @@
 import { Record, RecordSection } from "@/components/record/Record"
+import { ReviewThisScope } from "@/components/ReviewThisScope"
 import { recordFields } from "@/components/record/typed"
 import { AREA_STATUS } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
@@ -14,6 +15,12 @@ export function AreaDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         <F.Title field="name" placeholder="Area name" />
         <F.Select field="status" label="Status" options={AREA_STATUS} />
         <F.Text field="review_frequency" label="Review frequency" placeholder="weekly" />
+      </RecordSection>
+
+      {/* The cadence above says how often; this is how you satisfy it. Recording
+          the examination is what clears the scope from the neglect detector. */}
+      <RecordSection columns={false}>
+        <ReviewThisScope type="area" id={entity.id} />
       </RecordSection>
 
       <RecordSection title="Purpose">
