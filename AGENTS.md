@@ -19,14 +19,15 @@ preserved here under `web/` and `api/`.
 
 - **@api/docs/domain.md** — what the concepts *mean*: attention, intention and
   occurrence, each with its operating definition, the prior art it follows or
-  declines, and the scenarios S1–S9 any change must still satisfy. Definitions
+  declines. Definitions
   only — it says nothing about what is built, so a claim there may be unmet but
   cannot be out of date. Read it before proposing a change to how planning,
   commitment or scope work.
-- **@docs/scenarios.md** — what a person must be able to *do*, U1–U42, each with
-  the failure it guards against. The companion test to `domain.md`'s S1–S9: that
-  file asks what the model can represent, this one what the app lets you get done.
-  Read it before designing a surface, and cite a U when justifying a change.
+- **@docs/scenarios.md** — S1–S43, the situations this system must survive: what
+  it must be able to *represent* and what a person must be able to *do*, each with
+  the failure it guards against. **A change is legitimate only if every one still
+  has an answer** — that is the test the whole design is held to, so cite a scenario
+  when justifying one.
 - **`api/`** — the authoritative model and REST surface. Read **@api/CLAUDE.md**
   before non-trivial backend work: it documents the Area→Program→Project→Task
   hierarchy, every entity/router, the pure-ASGI bearer auth, the isolated

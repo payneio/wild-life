@@ -198,52 +198,14 @@ Two rules follow, and both are worth keeping:
 
 ## The scenarios
 
-Specifications, not history. **A change to this model is legitimate only if every
-one of these still has an answer.** Adding a scenario is how the model grows; it
-is a claim about the domain, so it goes here where the next change is tested
-against it.
+They live in **`docs/scenarios.md`**, at the repository root, and a change to this
+model is legitimate only if every one of them still has an answer.
 
-These are competency questions: what the model must be able to *represent*. What
-a person must be able to *do* is a different test and lives in `docs/scenarios.md`
-(U1–U42) — the data model answered correctly in both interaction defects of
-2026-07-30, so a change can satisfy every S and still be a regression.
-
-**S1 · Deliberation becoming commitment.** Weeks of writing about being tired, no
-commitment. Then a decision: sort the gut problem. It becomes a program with
-measured objectives, a protocol, a project, tasks. At week six the doses stop.
-Two weeks later you notice and restart.
-
-**S2 · One act, several commitments.** A library book to return, a prescription
-to collect, a parcel to post — three commitments in different scopes. One
-Saturday trip discharges all three.
-
-**S3 · An objective changing altitude.** "Get lipids under control" starts as a
-standing concern under Health, becomes a program with numeric targets, and one
-target later becomes the acceptance criterion of a twelve-week intervention. It
-must remain the same objective throughout, or the audit loses the case most worth
-auditing.
-
-**S4 · Delegation that stalls, then declines.** You commit that a paper will be
-published and delegate the draft. Three weeks of nothing. Then they decline. You
-still owe it.
-
-**S5 · A meeting that generates commitments.** At a recurring meeting three
-decisions are made; you leave with two commitments, one yours and one on the
-team's behalf.
-
-**S6 · A vague intention sharpening.** "Sometime this summer, redo the deck" →
-July → the 14th with a contractor booked. It rains; it happens on the 21st. A
-revision may be a success, a failure, or neither — the commitment may have been
-wrong to make, or its object may have ceased to exist.
-
-**S7 · Two kinds of failure.** Forty open tasks: six overdue that you knew about,
-twelve never looked at since capture. And a whole area unreviewed for months.
-
-**S8 · The unplanned.** A friend calls in crisis and you spend the evening with
-them. Nothing planned it, and it still belongs to your life.
-
-**S9 · The claim that is never done.** "No important relationship neglected." It
-is true or false today and can become false again.
+They are not here because this file holds *definitions*, and a scenario is not
+one — it is a situation the definitions have to survive. They also have to answer
+for the SPA as much as for the API, and both interaction defects of 2026-07-30
+had correct answers at every table, so a scenario set filed under the data model
+would have been asking only half its question.
 
 ---
 
@@ -262,7 +224,7 @@ satisfaction, with counter-offer and decline as first-class moves
 built as The Coordinator, later Action Workflow). What is undecided is whether
 assigning a task, asking someone a question, and delegating an outcome are one
 loop with different payloads or genuinely different concepts. Until that is
-settled, S4 has four possible homes and no answer.
+settled, `scenarios.md` S21 and S22 have four possible homes and no answer.
 
 Two constraints already hold and any answer must keep them: **delegation moves
 Responsible, never Accountable**; and **assignment and intention must not share a

@@ -40,9 +40,9 @@ them, so the structure can be judged rather than admired.
 **Draw them from the domain, not from the database.** The last time this method
 was used here it was named correctly and then short-circuited — motivating
 scenarios were taken from the current schema because it was to hand, which
-imported every distortion of the design under test. `api/docs/domain.md` -> *The
-scenarios* holds S1–S9; a change is legitimate only if every one still has an
-answer. Adding a scenario is how the model grows.
+imported every distortion of the design under test. `docs/scenarios.md` holds
+S1–S43; a change is legitimate only if every one still has an answer. Adding a
+scenario is how the system grows.
 
 The schema is not evidence. See `change-the-model` -> *The schema is not
 evidence*, which is the fuller statement and is not repeated here.
@@ -89,8 +89,7 @@ the repository for two weeks, because it had no destination.
 | finding | lands in |
 |---|---|
 | what a concept *is*; a boundary; prior art followed or declined | `api/docs/domain.md` |
-| a new scenario the model must *represent* | `api/docs/domain.md` -> *The scenarios* |
-| a new scenario a person must be able to *do* | `docs/scenarios.md` |
+| a new situation the system must survive | `docs/scenarios.md` |
 | why *this column* has this shape; which standard it follows | the docstring beside it in `models/` |
 | what the schema currently holds | nothing — `erd.md` is regenerated, never written |
 
