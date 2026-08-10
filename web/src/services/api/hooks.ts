@@ -749,6 +749,29 @@ export function useUncompleteRoutine() {
 }
 
 /**
+ * Re-derive this location's whole visit history from the ping log — S31.
+ *
+ * Promoting a place means everything **past and future** refers to it, and the
+ * past half needs this: a fence drawn today explains where you were last month
+ * only if the pings are replayed against it. The endpoint has existed since
+ * fences did and nothing called it, so the only way to get history was to wait
+ * for the nightly full rebuild of every location.
+ *
+ * Derived visits are rebuildable by definition (`source: 'derived'`), which is
+ * what makes replaying safe — an authored moment is never touched.
+ */
+export function useRebuildVisits() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiClient.post<{ location_id: string; visits: number; detail?: string }>(
+        `/locations/${id}/rebuild-visits`,
+      ),
+    onSuccess: () => invalidate("location-visits", "locations", "moments"),
+  })
+}
+
+/**
  * Apply what is already known to an unfiled occasion — S2.
  *
  * Resolves attendee addresses to the people whose cards carry them, and inherits

@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react"
 import { AddressFields } from "@/components/record/AddressFields"
 import { Record, RecordSection } from "@/components/record/Record"
 import { recordFields } from "@/components/record/typed"
+import { RebuildVisits } from "@/components/RebuildVisits"
 import { VisitsPanel } from "@/entities/location/VisitsPanel"
 import { LOCATION_CATEGORY } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
@@ -54,6 +55,13 @@ export function LocationDetail({
         <F.Number field="latitude" label="Latitude" />
         <F.Number field="longitude" label="Longitude" />
         <F.Number field="radius_m" label="Radius (m)" />
+        {/* A fence is retroactive or it is half a feature: you draw it now to
+            explain where you were then. Explicit rather than automatic on every
+            radius keystroke — replaying the ping log is real work, and the
+            nightly pass covers the case where you forget. */}
+        <div className="sm:col-span-2">
+          <RebuildVisits id={entity.id} />
+        </div>
       </RecordSection>
 
       <RecordSection>
