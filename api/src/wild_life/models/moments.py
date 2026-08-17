@@ -53,7 +53,7 @@ class Moment(UUIDPrimaryKey, TimestampMixin, Base):
     )
 
     # MomentKind. Written by the surface that creates the moment, never asked of
-    # the user; `capture` means the surface could not know, which is the inbox.
+    # the user. No kind means "uncategorised": that state lives in the whiteboard.
     kind: Mapped[str] = mapped_column(Text, nullable=False, index=True)
 
     # --- occurrence: what happened. Null until it does. ---------------------

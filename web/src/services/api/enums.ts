@@ -42,7 +42,6 @@ export const PRIORITIES = ["low", "medium", "high", "urgent"] as const satisfies
 // as a control, because kind is written by the creating surface and never asked
 // (see `KIND_LABEL` in lib/moments.ts for how each reads out loud).
 export const MOMENT_KIND = [
-  "capture",
   "reflection",
   "observation",
   "occasion",

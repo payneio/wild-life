@@ -230,6 +230,25 @@ export function useSaveWhiteboard() {
   })
 }
 
+/**
+ * Add a line without having read the buffer.
+ *
+ * Deliberately *not* expressible through `useSaveWhiteboard`: concatenating on
+ * the client would be a read-modify-write over one shared row, and whatever the
+ * other writer typed in between would be gone. The server appends under the row
+ * lock, so there is no `base_version` here — an append cannot conflict.
+ */
+export function useAppendWhiteboard() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (text: string) =>
+      apiClient.post<WhiteboardRead>("/whiteboard/append", { text }),
+    networkMode: "always",
+    retry: false,
+    onSuccess: (board) => qc.setQueryData(["whiteboard"], board),
+  })
+}
+
 /** What the buffer used to hold — most recently displaced first. */
 export function useWhiteboardRevisions(enabled: boolean) {
   return useQuery({
@@ -771,25 +790,6 @@ export function useRebuildVisits() {
   })
 }
 
-/**
- * Apply what is already known to an unfiled occasion — S2.
- *
- * Resolves attendee addresses to the people whose cards carry them, and inherits
- * a subject from a same-titled occasion you already filed. Nothing is invented:
- * an unknown address stays an address, because guessing a person into existence
- * is worse than leaving a string alone.
- *
- * The endpoint has existed since import filing was written and nothing called
- * it, so the inbox could not use an answer you had already given it.
- */
-export function useAutoFile() {
-  const invalidate = useInvalidator()
-  return useMutation({
-    mutationFn: (id: string) =>
-      apiClient.post<{ linked: number; filed: boolean }>(`/moments/${id}/auto-file`),
-    onSuccess: () => invalidate("moments"),
-  })
-}
 
 /**
  * Answer a request — S22.

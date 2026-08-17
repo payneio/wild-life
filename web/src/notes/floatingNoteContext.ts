@@ -1,27 +1,22 @@
 import { createContext, useContext } from "react"
 
 /**
- * What to open the dock on. `null` target = dock closed.
+ * The jot dock: open or closed, and nothing else.
  *
- * There is deliberately nothing here naming a subject. The dock is **capture
- * from anywhere** — ⌘⇧N, no page, no root, and that unresolved kind is the
- * Inbox. Writing *about* something has one place, the Log band on that thing's
- * record, and it was the pop-out's ability to be a second one that let a record
- * offer two composers for the same act.
+ * It writes to the whiteboard, not to a moment. A thought you have not
+ * categorised is not an act that happened — it is text you have not dealt with
+ * yet — so it goes in the one scratch buffer you re-read, and becomes a real
+ * object only when you rewrite it as one (`api/docs/domain.md` → *Occurrence*;
+ * S1, S2). There was once a `capture` kind and an inbox behind this dock; the
+ * rewrite is the filter now, and it is deliberate.
+ *
+ * Writing *about* something still has exactly one place — the Log band on that
+ * thing's record — which is why nothing here names a subject.
  */
-export interface FloatingNoteTarget {
-  /** Reopen an existing note in edit mode. */
-  noteId?: string
-}
-
 export interface FloatingNoteState {
-  target: FloatingNoteTarget | null
-  /** The active note's id once it exists (persisted so the dock survives reloads). */
-  noteId: string | null
+  open: boolean
   minimized: boolean
-  openNote: (t: FloatingNoteTarget) => void
-  /** Called after a fresh note is created so the window flips create → edit. */
-  setActiveNoteId: (id: string) => void
+  openNote: () => void
   close: () => void
   setMinimized: (v: boolean) => void
 }

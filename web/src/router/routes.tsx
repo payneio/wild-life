@@ -3,7 +3,6 @@ import { Layout } from "@/router/Layout"
 import { CalendarEventRoute, EventsRedirect } from "@/components/CalendarEventRoute"
 import { RecordPage } from "@/components/RecordPage"
 import { TodayPage } from "@/pages/TodayPage"
-import { InboxPage } from "@/pages/InboxPage"
 import { CalendarPage } from "@/pages/CalendarPage"
 import { AreasPage } from "@/pages/AreasPage"
 import { ProgramsPage } from "@/pages/ProgramsPage"
@@ -48,7 +47,6 @@ export const router = createBrowserRouter([
       // and now that each carries a Log, a side pane is too narrow to write in.
       { index: true, element: <Navigate to="/today" replace /> },
       { path: "today", element: <TodayPage /> },
-      { path: "inbox", element: <InboxPage /> },
       // Areas & Programs are containers you operate → full-page workspaces,
       // like Projects/Tasks below (Workbench, not a cramped pane).
       { path: "areas", element: <AreasPage /> },

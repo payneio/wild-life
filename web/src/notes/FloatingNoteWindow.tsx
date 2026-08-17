@@ -1,40 +1,38 @@
-import { useRef } from "react"
+import { useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { ChevronDown, ChevronUp, GripHorizontal, NotebookPen, X } from "lucide-react"
-import { MomentComposer } from "@/components/MomentComposer"
-import { EntityRef } from "@/components/graph/EntityRef"
+import { AutoTextarea } from "@/components/AutoTextarea"
+import { Button } from "@/components/ui/primitives"
 import { cn } from "@/lib/utils"
 import { usePersistentState } from "@/lib/persistentState"
 import { useFloatingNote } from "@/notes/floatingNoteContext"
-import type { Body } from "@/services/api/crud"
-import { moments, useCreateMomentWithImages } from "@/services/api/hooks"
-import { useEntityResolver } from "@/services/api/mentions"
-import { subjectOf } from "@/lib/moments"
-import type { EntityType } from "@/services/api/types"
+import { useAppendWhiteboard } from "@/services/api/hooks"
 
 const isDesktop = () =>
   typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches
 
 /**
- * The persistent pop-out capture. Portaled to `body` (so it escapes page
- * clipping and stays fixed across navigation), draggable by its header on
- * desktop, and collapsible to a header pill. Hosts the shared `MomentComposer`:
- * a fresh moment is created on first save, after which the window flips to edit
- * mode on the same one so you keep typing into it.
+ * The jot dock — S1's eight seconds.
  *
- * Its one job is the thought that arrives while you are doing something else —
- * which is why it survives navigation and why it never roots itself to the page
- * you happen to be on.
+ * Portaled to `body` so it escapes page clipping and survives navigation,
+ * draggable by its header on desktop, collapsible to a pill. It appends to the
+ * whiteboard and nothing else: no kind, no subject, no record. A thought you
+ * have not categorised is not an act that happened, and there is no inbox for it
+ * to wait in — you re-read the buffer and rewrite what matters as a real object.
+ *
+ * The text is held in `localStorage` until the append succeeds, and cleared only
+ * then. S39 is the scenario about losing what was in this buffer, and the jot
+ * path is now the commonest way into it, so a failed write must leave the words
+ * where you can see them rather than report success and drop them.
  */
 export function FloatingNoteWindow() {
-  const { target, noteId, minimized, setActiveNoteId, close, setMinimized } = useFloatingNote()
-  const submitCreate = useCreateMomentWithImages()
-  const update = moments.useUpdate()
-  const existing = moments.useGet(noteId ?? undefined)
-  const resolve = useEntityResolver()
+  const { open, minimized, close, setMinimized } = useFloatingNote()
+  const append = useAppendWhiteboard()
+  // Persisted, so a reload — or a failed save you walked away from — does not
+  // take the thought with it.
+  const [text, setText] = usePersistentState<string>("floating_note_draft", "")
+  const [failed, setFailed] = useState(false)
 
-  // Desktop drag: track the pointer offset within the header and move the window.
-  // Position persists across reloads; clamped so it can never leave the viewport.
   const [pos, setPos] = usePersistentState<{ left: number; top: number } | null>(
     "floating_note_pos",
     null,
@@ -65,61 +63,20 @@ export function FloatingNoteWindow() {
     e.currentTarget.releasePointerCapture?.(e.pointerId)
   }
 
-  if (!target) return null
+  if (!open) return null
 
-  // What the writing turned out to be about — filed in the composer's own About
-  // picker, since nothing seeds a subject here any more. Shown as a link so you
-  // can jump to the thing you just filed it under.
-  const saved = existing.data ? subjectOf(existing.data) : undefined
-  const rootType: EntityType | null = saved?.entity_type ?? null
-  const rootId = saved?.entity_id ?? null
-
-  let body
-  if (noteId) {
-    // Edit mode — keep typing into the note we created (or reopened).
-    body = existing.data ? (
-      <MomentComposer
-        key={noteId}
-        mode="edit"
-        kind={existing.data.kind}
-        initial={existing.data}
-        onSubmit={(b: Body) => update.mutate({ id: noteId, body: b })}
-      />
-    ) : existing.isError ? (
-      <p className="px-1 py-6 text-center text-sm text-slate-400">
-        Couldn’t load this note.{" "}
-        <button
-          type="button"
-          onClick={() => void existing.refetch()}
-          className="font-medium text-indigo-600 hover:underline"
-        >
-          Retry
-        </button>
-      </p>
-    ) : (
-      <p className="px-1 py-6 text-center text-sm text-slate-400">Loading…</p>
-    )
-  } else {
-    // Create mode — first save creates the note, then we flip to edit mode on it.
-    body = (
-      <MomentComposer
-        key="new"
-        mode="create"
-        autoFocus
-        createLabel="Save"
-        placeholder="Take notes…"
-        // Always a capture: the dock is what you reach for when you have a
-        // thought and no page for it, so the surface genuinely cannot know what
-        // you are writing — and that unresolved kind *is* the inbox, a state
-        // rather than a lack. Filing it is the composer's About picker, or
-        // triage later.
-        kind="capture"
-        // Returned, not fire-and-forget: the composer waits on this before it
-        // clears, so a capture that fails to save is still in the box. Swallowing
-        // the promise here is what made a failed write destroy the thought.
-        onSubmit={(b, pending) => submitCreate(b, pending).then((n) => setActiveNoteId(n.id))}
-      />
-    )
+  async function jot() {
+    const body = text.trim()
+    if (!body || append.isPending) return
+    try {
+      await append.mutateAsync(body)
+    } catch {
+      setFailed(true)
+      return
+    }
+    setText("")
+    setFailed(false)
+    close()
   }
 
   return createPortal(
@@ -129,7 +86,11 @@ export function FloatingNoteWindow() {
         // Mobile: a bottom sheet, lifted clear of the bottom nav. Desktop: docked bottom-right.
         "inset-x-2 bottom-16 lg:inset-x-auto lg:bottom-4 lg:right-4 lg:top-auto lg:w-[380px]",
       )}
-      style={pos && isDesktop() ? { left: pos.left, top: pos.top, right: "auto", bottom: "auto" } : undefined}
+      style={
+        pos && isDesktop()
+          ? { left: pos.left, top: pos.top, right: "auto", bottom: "auto" }
+          : undefined
+      }
     >
       <header
         onPointerDown={onPointerDown}
@@ -138,7 +99,9 @@ export function FloatingNoteWindow() {
         className="flex select-none items-center gap-2 border-b border-slate-100 bg-slate-50/70 px-3 py-2 lg:cursor-move"
       >
         <NotebookPen size={14} className="shrink-0 text-slate-400" />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700">Capture</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-700">
+          Jot
+        </span>
         <GripHorizontal size={14} className="hidden shrink-0 text-slate-300 lg:block" />
         <button
           type="button"
@@ -157,15 +120,35 @@ export function FloatingNoteWindow() {
           <X size={15} />
         </button>
       </header>
-      {!minimized && rootType && rootId && (
-        <div className="border-b border-slate-100 bg-slate-50/40 px-3 py-1.5 text-xs text-slate-500">
-          in{" "}
-          <EntityRef type={rootType} id={rootId} className="font-medium text-slate-700">
-            {resolve(rootType, rootId) ?? "…"}
-          </EntityRef>
+      {!minimized && (
+        <div className="space-y-2 p-3">
+          <AutoTextarea
+            autoFocus
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Jot it down…"
+            rows={3}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
+                e.preventDefault()
+                void jot()
+              }
+            }}
+            className="w-full resize-none rounded-lg border border-slate-200 bg-surface p-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+          />
+          {failed && (
+            <p className="text-xs text-rose-600">
+              Couldn’t save — your words are still here. Try again.
+            </p>
+          )}
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] text-slate-400">to the whiteboard</span>
+            <Button onClick={() => void jot()} disabled={!text.trim() || append.isPending}>
+              Jot
+            </Button>
+          </div>
         </div>
       )}
-      {!minimized && <div className="max-h-[60vh] overflow-y-auto p-3">{body}</div>}
     </div>,
     document.body,
   )

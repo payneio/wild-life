@@ -28,6 +28,7 @@ from wild_life.schemas.whiteboard import (
     WhiteboardRead,
     WhiteboardRevisionContent,
     WhiteboardRevisionRead,
+    WhiteboardAppend,
     WhiteboardWrite,
 )
 
@@ -104,6 +105,60 @@ async def set_whiteboard(
     )
     content, new_version, updated_at = (await session.execute(stmt)).one()
     return WhiteboardRead(content=content, version=new_version, updated_at=updated_at)
+
+
+@router.post("/append", response_model=WhiteboardRead, operation_id="whiteboard_append")
+async def append_whiteboard(
+    payload: WhiteboardAppend,
+    session: AsyncSession = Depends(get_session),
+) -> WhiteboardRead:
+    """Add a line without having read the buffer first.
+
+    The jot surface has no business loading the whole buffer, diffing it and
+    writing it back: that is a read-modify-write over a single shared row, and
+    losing the other writer's text is precisely what S39 exists to prevent. The
+    row is already locked for this transaction, so the concatenation happens on
+    the server where no interleaving is possible, and there is no `base_version`
+    to be stale because appending cannot conflict with anything.
+    """
+    current = (
+        await session.execute(
+            select(Whiteboard).where(Whiteboard.id == ROW_ID).with_for_update()
+        )
+    ).scalar_one_or_none()
+    live_version = current.version if current is not None else 0
+    existing = current.content if current is not None else ""
+
+    text = payload.text.strip()
+    if not text:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Nothing to append.",
+        )
+    # Newest at the top: the buffer is re-read from its start, and a jot you have
+    # not yet dealt with should not be below a month of ones you have.
+    content = f"{text}\n\n{existing}" if existing else text
+
+    if current is not None:
+        await _snapshot(session, current)
+
+    stmt = (
+        pg_insert(Whiteboard)
+        .values(id=ROW_ID, content=content, version=live_version + 1)
+        .on_conflict_do_update(
+            index_elements=["id"],
+            set_={
+                "content": content,
+                "version": live_version + 1,
+                "updated_at": func.now(),
+            },
+        )
+        .returning(Whiteboard.content, Whiteboard.version, Whiteboard.updated_at)
+    )
+    new_content, new_version, updated_at = (await session.execute(stmt)).one()
+    return WhiteboardRead(
+        content=new_content, version=new_version, updated_at=updated_at
+    )
 
 
 async def _snapshot(session: AsyncSession, current: Whiteboard) -> None:

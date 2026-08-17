@@ -6333,7 +6333,6 @@
           },
           "kind": {
             "enum": [
-              "capture",
               "reflection",
               "observation",
               "occasion",
@@ -6682,7 +6681,6 @@
           },
           "kind": {
             "enum": [
-              "capture",
               "reflection",
               "observation",
               "occasion",
@@ -6863,7 +6861,6 @@
             "anyOf": [
               {
                 "enum": [
-                  "capture",
                   "reflection",
                   "observation",
                   "occasion",
@@ -7026,7 +7023,6 @@
           "kind": {
             "default": "occasion",
             "enum": [
-              "capture",
               "reflection",
               "observation",
               "occasion",
@@ -12059,20 +12055,12 @@
             "title": "Unexamined Scopes",
             "type": "array"
           },
-          "unresolved_captures_count": {
-            "title": "Unresolved Captures Count",
-            "type": "integer"
-          },
           "unreviewed_deliverables": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
             },
             "title": "Unreviewed Deliverables",
             "type": "array"
-          },
-          "unrooted_events_count": {
-            "title": "Unrooted Events Count",
-            "type": "integer"
           },
           "untouched_tasks": {
             "items": {
@@ -12091,8 +12079,6 @@
         },
         "required": [
           "generated_for",
-          "unresolved_captures_count",
-          "unrooted_events_count",
           "overdue_tasks",
           "due_today",
           "untouched_tasks",
@@ -12473,7 +12459,6 @@
             "anyOf": [
               {
                 "enum": [
-                  "capture",
                   "reflection",
                   "observation",
                   "occasion",
@@ -13122,7 +13107,6 @@
           },
           "kind": {
             "enum": [
-              "capture",
               "reflection",
               "observation",
               "occasion",
@@ -13457,7 +13441,6 @@
             "anyOf": [
               {
                 "enum": [
-                  "capture",
                   "reflection",
                   "observation",
                   "occasion",
@@ -14941,6 +14924,20 @@
           "visit_id"
         ],
         "title": "VisitWithLocation",
+        "type": "object"
+      },
+      "WhiteboardAppend": {
+        "description": "One jotted line. No `base_version`: an append cannot clobber anything, so\ndemanding the writer knows the current version would only invent a conflict.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "WhiteboardAppend",
         "type": "object"
       },
       "WhiteboardRead": {
@@ -18848,7 +18845,6 @@
               "anyOf": [
                 {
                   "enum": [
-                    "capture",
                     "reflection",
                     "observation",
                     "occasion",
@@ -18985,22 +18981,6 @@
               ],
               "title": "Until"
             }
-          },
-          {
-            "in": "query",
-            "name": "unfiled",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "boolean"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Unfiled"
-            }
           }
         ],
         "responses": {
@@ -19087,7 +19067,6 @@
               "anyOf": [
                 {
                   "enum": [
-                    "capture",
                     "reflection",
                     "observation",
                     "occasion",
@@ -19518,52 +19497,6 @@
           }
         },
         "summary": "Update Moment",
-        "tags": [
-          "moments"
-        ]
-      }
-    },
-    "/moments/{item_id}/auto-file": {
-      "post": {
-        "description": "On-import filing: resolve attendee addresses to people, and inherit a\nsubject from a same-titled occasion already filed.\n\nBoth are applications of something already decided. An address that matches a\nperson's card *is* a participant, and a home you deliberately gave \"Therapy\nw/ Jessica\" once is the answer for the next one. Nothing is invented: an\nunknown address stays on the projection as an address, because guessing a\nperson into existence is worse than leaving a string alone.",
-        "operationId": "moments_auto_file",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Moments Auto File",
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Auto File",
         "tags": [
           "moments"
         ]
@@ -20217,7 +20150,6 @@
                 {
                   "items": {
                     "enum": [
-                      "capture",
                       "reflection",
                       "observation",
                       "occasion",
@@ -24849,6 +24781,48 @@
           }
         },
         "summary": "Set Whiteboard",
+        "tags": [
+          "whiteboard"
+        ]
+      }
+    },
+    "/whiteboard/append": {
+      "post": {
+        "description": "Add a line without having read the buffer first.\n\nThe jot surface has no business loading the whole buffer, diffing it and\nwriting it back: that is a read-modify-write over a single shared row, and\nlosing the other writer's text is precisely what S39 exists to prevent. The\nrow is already locked for this transaction, so the concatenation happens on\nthe server where no interleaving is possible, and there is no `base_version`\nto be stale because appending cannot conflict with anything.",
+        "operationId": "whiteboard_append",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhiteboardAppend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhiteboardRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Append Whiteboard",
         "tags": [
           "whiteboard"
         ]

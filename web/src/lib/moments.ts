@@ -21,7 +21,7 @@ import type { EntityType, Moment, MomentKind, MomentLink, MomentRole } from "@/s
  * no other surface — the composer *is* where it lives — so it is always safe to
  * edit, including the 848 entries the backfill carried over from `notes`.
  */
-export const PROSE_KINDS = ["capture", "reflection", "observation"] as const
+export const PROSE_KINDS = ["reflection", "observation"] as const
 
 export function isProse(kind: MomentKind): boolean {
   return (PROSE_KINDS as readonly string[]).includes(kind)
@@ -30,7 +30,6 @@ export function isProse(kind: MomentKind): boolean {
 /** The act, in words. Present tense where the act has one, because a timeline
  *  reads as a list of things done rather than a list of record types. */
 export const KIND_LABEL: Record<MomentKind, string> = {
-  capture: "Capture",
   reflection: "Reflection",
   observation: "Note",
   occasion: "Occasion",
@@ -46,7 +45,6 @@ export const KIND_LABEL: Record<MomentKind, string> = {
 
 /** How to say a kind when there is more than one of it. English, not an `s`. */
 export const KIND_PLURAL: Record<MomentKind, string> = {
-  capture: "captures",
   reflection: "reflections",
   observation: "notes",
   occasion: "occasions",
@@ -63,7 +61,6 @@ export const KIND_PLURAL: Record<MomentKind, string> = {
 /** Badge colouring, grouped by what the act is about rather than per kind —
  *  thirteen distinct colours would be a legend nobody can hold. */
 export const KIND_CLASS: Record<MomentKind, string> = {
-  capture: "bg-amber-100 text-amber-700",
   reflection: "bg-slate-100 text-slate-600",
   observation: "bg-slate-100 text-slate-600",
   occasion: "bg-indigo-100 text-indigo-700",
@@ -89,7 +86,6 @@ export const KIND_CLASS: Record<MomentKind, string> = {
 export type KindFamily = "writing" | "places" | "body" | "work"
 
 export const FAMILY_OF: Record<MomentKind, KindFamily> = {
-  capture: "writing",
   reflection: "writing",
   observation: "writing",
   occasion: "places",
@@ -128,7 +124,6 @@ export const WEIGHT_OF: Record<MomentKind, Weight> = {
   completion: "medium",
   withdrawal: "medium",
   exchange: "medium",
-  capture: "medium",
   decision: "large",
   occasion: "large",
   reflection: "large",

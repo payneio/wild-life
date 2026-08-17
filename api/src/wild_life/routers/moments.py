@@ -22,7 +22,7 @@ from fastapi import (
     status,
 )
 from fastapi.responses import Response
-from sqlalchemy import delete, func, select, text
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.config import settings
@@ -223,7 +223,6 @@ async def list_moments(
     role: list[MomentRole] | None = Query(None),
     since: datetime | None = None,
     until: datetime | None = None,
-    unfiled: bool | None = None,
 ) -> list[MomentRead]:
     """Moments, newest first.
 
@@ -245,15 +244,6 @@ async def list_moments(
         stmt = stmt.where(Moment.started_at >= since)
     if until is not None:
         stmt = stmt.where(Moment.started_at <= until)
-    if unfiled is not None:
-        # Nobody has said what it is about. The triage predicate — and its
-        # inverse, which is how the Inbox learns a home for a repeated title.
-        # Deliberately about the `subject` role only: an occasion with attendees
-        # and a place but nothing it *concerns* is still unfiled.
-        has_subject = select(MomentLink.moment_id).where(
-            MomentLink.moment_id == Moment.id, MomentLink.role == "subject"
-        )
-        stmt = stmt.where(~has_subject.exists() if unfiled else has_subject.exists())
     stmt = stmt.order_by(_WHEN.desc().nullslast(), Moment.created_at.desc())
     stmt, limit, offset = apply_query(stmt, Moment, request.query_params)
     if offset is not None:
@@ -364,91 +354,6 @@ async def list_calendar_records(
         stmt = stmt.where(CalendarRecord.external_ref == external_ref)
     stmt = stmt.limit(min(limit, 1000)).offset(offset)
     return list((await session.execute(stmt)).scalars().all())
-
-
-@router.post("/{item_id}/auto-file", operation_id="moments_auto_file")
-async def auto_file(
-    item_id: UUID, session: AsyncSession = Depends(get_session)
-) -> dict:
-    """On-import filing: resolve attendee addresses to people, and inherit a
-    subject from a same-titled occasion already filed.
-
-    Both are applications of something already decided. An address that matches a
-    person's card *is* a participant, and a home you deliberately gave "Therapy
-    w/ Jessica" once is the answer for the next one. Nothing is invented: an
-    unknown address stays on the projection as an address, because guessing a
-    person into existence is worse than leaving a string alone.
-    """
-    moment = await session.get(Moment, item_id)
-    if moment is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    record = await session.get(CalendarRecord, item_id)
-
-    linked = 0
-    if record is not None:
-        seen: set[UUID] = set()
-        for raw in record.attendees or []:
-            email = (raw or "").replace("mailto:", "").strip().lower()
-            if "@" not in email:
-                continue
-            pid = (
-                await session.execute(
-                    text(
-                        "SELECT id FROM wild_life.people WHERE EXISTS ("
-                        "SELECT 1 FROM jsonb_array_elements(emails) el "
-                        "WHERE lower(el->>'value') = :email) LIMIT 1"
-                    ),
-                    {"email": email},
-                )
-            ).scalar()
-            # The frame is never a participant in its own life (see
-            # `_reconcile_links`): 325 such edges were deleted for saying nothing.
-            if pid is None or pid in seen or pid == settings.self_person_id:
-                continue
-            seen.add(pid)
-            session.add(
-                MomentLink(
-                    moment_id=item_id,
-                    role="participant",
-                    entity_type="person",
-                    entity_id=pid,
-                )
-            )
-            linked += 1
-
-    filed = False
-    already = await session.scalar(
-        select(MomentLink.id).where(
-            MomentLink.moment_id == item_id, MomentLink.role == "subject"
-        )
-    )
-    if already is None and moment.title:
-        row = (
-            await session.execute(
-                text("""
-                    SELECT l.entity_type, l.entity_id
-                    FROM wild_life.moments m
-                    JOIN wild_life.moment_links l
-                      ON l.moment_id = m.id AND l.role = 'subject'
-                    WHERE m.kind = :kind AND m.id <> :id
-                      AND lower(trim(m.title)) = lower(trim(:title))
-                    LIMIT 1
-                """),
-                {"kind": moment.kind, "id": item_id, "title": moment.title},
-            )
-        ).first()
-        if row is not None:
-            session.add(
-                MomentLink(
-                    moment_id=item_id,
-                    role="subject",
-                    entity_type=row[0],
-                    entity_id=row[1],
-                )
-            )
-            filed = True
-    await session.flush()
-    return {"linked": linked, "filed": filed}
 
 
 # --- the shared projection --------------------------------------------------- #

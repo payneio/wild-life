@@ -10,7 +10,7 @@ const ROWS: Record<string, Record<string, unknown>> = {
   "task:t1": { id: "t1", title: "Book the clinic", scope_type: "project", scope_id: "p1" },
   // A task filed straight at an area, which the model still allows.
   "task:t2": { id: "t2", title: "Clean the flat", scope_type: "area", scope_id: "a1" },
-  // An unfiled inbox capture: no parent at all.
+  // Prose nobody has said what it concerns: no parent at all.
   "task:t3": { id: "t3", title: "Write the article" },
 }
 

@@ -44,9 +44,9 @@ class MomentLinkRead(MomentLinkRef):
 
 
 class MomentCreate(BaseModel):
-    # No default: the surface that creates a moment knows what act it is, and
-    # `capture` — the one honest "I don't know yet" — is a choice a surface makes
-    # deliberately rather than a value it falls back to.
+    # No default: the surface that creates a moment knows what act it is. There
+    # is no "I don't know yet" value to fall back to — writing that has not been
+    # categorised is not a moment at all until it is rewritten as one.
     kind: MomentKind
     started_at: datetime | None = None
     ended_at: datetime | None = None

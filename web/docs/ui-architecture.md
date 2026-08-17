@@ -158,5 +158,6 @@ threshold, it earns richer views — a representation change, not a new object.
 | Selector | `src/components/graph/EntityRefField.tsx` |
 | Field primitives | `src/components/record/fields.tsx` |
 | Capture | `src/components/QuickCreate.tsx` · `src/components/MomentComposer.tsx` |
+| Jotting (the scratch buffer) | `src/notes/FloatingNoteWindow.tsx` → `/whiteboard` |
 | List filter/sort rig | `src/lib/listFilter.ts`, `src/components/ListToolbar.tsx` |
 | Routing | `src/router/routes.tsx` |

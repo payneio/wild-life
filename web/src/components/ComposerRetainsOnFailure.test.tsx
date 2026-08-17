@@ -5,15 +5,14 @@ import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 
 /**
- * A failed capture must not destroy the thought.
+ * Prose that fails to save must not be destroyed.
  *
  * The composer used to clear itself synchronously, the instant it handed the
  * body to `onSubmit` — before the write resolved. So a rejected save emptied the
  * box and then toasted "Couldn't save — the change was undone", describing an
  * undo of writing that no longer existed anywhere: no draft, no local copy,
  * nothing to retry. S39's guard (2,755 bytes lost, recovered out of dead tuples)
- * arriving on S1's path, which is the path with an eight-second budget and the
- * least tolerance for retyping.
+ * arriving on every prose surface at once.
  *
  * The composer now awaits `onSubmit` and clears only on success. That only works
  * if the caller *returns* its promise, so the second test pins the two halves
@@ -45,7 +44,7 @@ function mount(ui: React.ReactNode) {
   )
 }
 
-describe("a capture that fails to save stays in the box", () => {
+describe("prose that fails to save stays in the box", () => {
   it("keeps the body when the write rejects", async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn(() => Promise.reject(new Error("offline")))
@@ -53,7 +52,7 @@ describe("a capture that fails to save stays in the box", () => {
     mount(
       <MomentComposer
         mode="create"
-        kind="capture"
+        kind="reflection"
         placeholder="Take notes…"
         createLabel="Save"
         onSubmit={onSubmit}
@@ -75,7 +74,7 @@ describe("a capture that fails to save stays in the box", () => {
     mount(
       <MomentComposer
         mode="create"
-        kind="capture"
+        kind="reflection"
         placeholder="Take notes…"
         createLabel="Save"
         onSubmit={onSubmit}
@@ -98,7 +97,7 @@ describe("a capture that fails to save stays in the box", () => {
     mount(
       <MomentComposer
         mode="create"
-        kind="capture"
+        kind="reflection"
         placeholder="Take notes…"
         createLabel="Save"
         onSubmit={onSubmit}

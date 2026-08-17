@@ -15,7 +15,6 @@ import {
   History,
   Home,
   Hourglass,
-  Inbox,
   Layers,
   LayoutList,
   Bot,
@@ -50,7 +49,6 @@ import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { FloatingNoteWindow } from "@/notes/FloatingNoteWindow"
 import { useFloatingNote } from "@/notes/floatingNoteContext"
-import { useReviewDashboard } from "@/services/api/hooks"
 import {
   disablePush,
   enablePush,
@@ -67,7 +65,6 @@ type Item = { to: string; label: string; icon: ComponentType<{ size?: number }> 
 const DAILY: Item[] = [
   { to: "/today", label: "Today", icon: Home },
   { to: "/notes", label: "Journal", icon: NotebookPen },
-  { to: "/inbox", label: "Inbox", icon: Inbox },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/timeline", label: "Timeline", icon: GalleryVerticalEnd },
   { to: "/whiteboard", label: "Whiteboard", icon: StickyNote },
@@ -127,7 +124,9 @@ const MOBILE_TABS: Item[] = [
   { to: "/tasks", label: "Tasks", icon: ListChecks },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/timeline", label: "Timeline", icon: GalleryVerticalEnd },
-  { to: "/people", label: "People", icon: Users },
+  // S1: the scratch buffer has to be reachable in a gesture from a phone, or
+  // the thought goes somewhere else. People is a tap further in, in More.
+  { to: "/whiteboard", label: "Whiteboard", icon: StickyNote },
 ]
 
 function Brand() {
@@ -242,22 +241,9 @@ function NavItem({ item, onNavigate }: { item: Item; onNavigate?: () => void }) 
           />
           <Icon size={17} />
           {label}
-          {to === "/inbox" && <InboxBadge />}
         </>
       )}
     </NavLink>
-  )
-}
-
-/** Pending-triage count on the Inbox nav item (captures + non-synced events). */
-function InboxBadge() {
-  const { data } = useReviewDashboard()
-  const n = (data?.unresolved_captures_count ?? 0) + (data?.unrooted_events_count ?? 0)
-  if (!n) return null
-  return (
-    <span className="ml-auto rounded-full bg-indigo-100 px-1.5 py-0.5 text-[11px] font-semibold text-indigo-700">
-      {n}
-    </span>
   )
 }
 
@@ -404,7 +390,7 @@ export function Layout() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "N" || e.key === "n")) {
         e.preventDefault()
-        openNote({})
+        openNote()
       }
     }
     window.addEventListener("keydown", onKey)
@@ -440,7 +426,7 @@ export function Layout() {
             <button
               type="button"
               title="Capture (⌘⇧N)"
-              onClick={() => openNote({})}
+              onClick={() => openNote()}
               className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
             >
               <NotebookPen size={17} />

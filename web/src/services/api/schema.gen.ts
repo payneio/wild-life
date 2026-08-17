@@ -1178,33 +1178,6 @@ export interface paths {
         patch: operations["moments_update"];
         trace?: never;
     };
-    "/moments/{item_id}/auto-file": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Auto File
-         * @description On-import filing: resolve attendee addresses to people, and inherit a
-         *     subject from a same-titled occasion already filed.
-         *
-         *     Both are applications of something already decided. An address that matches a
-         *     person's card *is* a participant, and a home you deliberately gave "Therapy
-         *     w/ Jessica" once is the answer for the next one. Nothing is invented: an
-         *     unknown address stays on the projection as an address, because guessing a
-         *     person into existence is worse than leaving a string alone.
-         */
-        post: operations["moments_auto_file"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/moments/{item_id}/calendar": {
         parameters: {
             query?: never;
@@ -2635,6 +2608,33 @@ export interface paths {
         /** Set Whiteboard */
         put: operations["whiteboard_set"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/whiteboard/append": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Append Whiteboard
+         * @description Add a line without having read the buffer first.
+         *
+         *     The jot surface has no business loading the whole buffer, diffing it and
+         *     writing it back: that is a read-modify-write over a single shared row, and
+         *     losing the other writer's text is precisely what S39 exists to prevent. The
+         *     row is already locked for this transaction, so the concatenation happens on
+         *     the server where no interleaving is possible, and there is no `base_version`
+         *     to be stale because appending cannot conflict with anything.
+         */
+        post: operations["whiteboard_append"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4457,7 +4457,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
             /**
              * Links
              * @default []
@@ -4590,7 +4590,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
             /**
              * Links
              * @default []
@@ -4630,7 +4630,7 @@ export interface components {
             /** Ended At */
             ended_at?: Instant | null;
             /** Kind */
-            kind?: ("capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
             /** Links */
             links?: components["schemas"]["MomentLinkRef"][] | null;
             /** Occurrence At */
@@ -4677,7 +4677,7 @@ export interface components {
              * @default occasion
              * @enum {string}
              */
-            kind: "capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
             /**
              * Links
              * @default []
@@ -5923,12 +5923,8 @@ export interface components {
             unclear_ownership: components["schemas"]["DashRow"][];
             /** Unexamined Scopes */
             unexamined_scopes: components["schemas"]["DashRow"][];
-            /** Unresolved Captures Count */
-            unresolved_captures_count: number;
             /** Unreviewed Deliverables */
             unreviewed_deliverables: components["schemas"]["DashRow"][];
-            /** Unrooted Events Count */
-            unrooted_events_count: number;
             /** Untouched Tasks */
             untouched_tasks: components["schemas"]["DashRow"][];
             /** Waiting Without Blocker */
@@ -6019,7 +6015,7 @@ export interface components {
              */
             interval_days: number;
             /** Kind */
-            kind?: ("capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
             /** Medication Id */
             medication_id?: string | null;
             /**
@@ -6206,7 +6202,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
             /** Medication Id */
             medication_id: string | null;
             /** Months */
@@ -6269,7 +6265,7 @@ export interface components {
             /** Interval Days */
             interval_days?: number | null;
             /** Kind */
-            kind?: ("capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
             /** Medication Id */
             medication_id?: string | null;
             /** Months */
@@ -6621,6 +6617,15 @@ export interface components {
              * Format: uuid
              */
             visit_id: string;
+        };
+        /**
+         * WhiteboardAppend
+         * @description One jotted line. No `base_version`: an append cannot clobber anything, so
+         *     demanding the writer knows the current version would only invent a conflict.
+         */
+        WhiteboardAppend: {
+            /** Text */
+            text: string;
         };
         /** WhiteboardRead */
         WhiteboardRead: {
@@ -9450,13 +9455,12 @@ export interface operations {
     moments_list: {
         parameters: {
             query?: {
-                kind?: ("capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
                 linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
                 since?: Instant | null;
                 until?: Instant | null;
-                unfiled?: boolean | null;
             };
             header?: never;
             path?: never;
@@ -9520,7 +9524,7 @@ export interface operations {
     moments_calendar: {
         parameters: {
             query?: {
-                kind?: ("capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
                 linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
@@ -9702,39 +9706,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MomentRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    moments_auto_file: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */
@@ -10099,7 +10070,7 @@ export interface operations {
                 since: Instant;
                 /** @description Window end (inclusive) */
                 until: Instant;
-                kind?: ("capture" | "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision")[] | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision")[] | null;
                 linked_type?: string | null;
                 linked_id?: string | null;
             };
@@ -13280,6 +13251,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["WhiteboardWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhiteboardRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    whiteboard_append: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WhiteboardAppend"];
             };
         };
         responses: {

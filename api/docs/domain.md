@@ -115,9 +115,34 @@ next week is an occurrence awaiting arrival, not a range still closing.
 
 **`kind` names the act**, never its subject, never its target type, never its
 tense. A planned lunch and a lunch you ate are both `occasion`. Every kind is
-written by the surface that creates the moment; no surface asks the user. The one
-exception is `capture` — you typed something and have not said what it is — and
-that *is* the inbox.
+written by the surface that creates the moment; no surface asks the user, and
+there is no exception — a kind that meant "not yet said what this is" would be a
+state wearing a type's clothes.
+
+**Prose comes in two acts, and the difference is who could have written it.**
+An **observation** is of the world: it could in principle be corroborated by
+another observer, and any actor may write one — an agent reporting that a backup
+failed is observing. A **reflection** is the principal's own interiority, and no
+other actor can write one, because there is nothing for them to be inside of.
+This is the line ethnographic method already draws between descriptive and
+reflective field notes ([Schatzman & Strauss,
+1973](https://archive.org/details/fieldresearchstr0000scha); Bogdan & Biklen),
+and the older one between a commonplace book and a diary.
+
+**The distinction is authorship, not subject matter.** A reflection may be
+*about* something — being frustrated with a project is inward, and it belongs on
+that project's timeline. Reading the difference off the presence of a subject
+link would restate the link in the kind, which is the redundancy that retired
+`note_type`.
+
+**There is no capture kind and no inbox.** Writing you have not categorised goes
+in the whiteboard — one scratch buffer you re-read — and becomes a real object
+only by being rewritten as one. That rewrite is deliberate and is the filter:
+this follows [Bullet Journal](https://bulletjournal.com/pages/learn)'s *migration*
+rather than GTD's in-basket, on the grounds that anything not worth retyping was
+not worth keeping, and that a queue nobody empties is worse than no queue. **A
+button that converted whiteboard text into an object would rebuild the inbox**,
+and is the thing this declines.
 
 **A moment's relation to a thing is one of four roles**, closed and about the
 *manner* of involvement rather than what is on the other end: `subject` puts the

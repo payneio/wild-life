@@ -106,3 +106,56 @@ class TestWhiteboard:
             )
             assert full.status_code == 200
             assert len(full.json()["content"]) == rev["size"]
+
+
+class TestAppendingToTheBuffer:
+    """The jot path cannot lose the buffer.
+
+    S1 puts an eight-second thought into the whiteboard and S39 is the scenario
+    about not losing what is in it. A client that read the buffer, concatenated
+    and wrote it back would drop anything written in between — one shared row,
+    two writers — which is the exact shape of the 2,755 bytes already lost once.
+    So appending is a server-side operation under the row lock.
+    """
+
+    def test_appending_keeps_what_was_already_there(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        before = client.get("/whiteboard", headers=auth_headers).json()
+        client.put(
+            "/whiteboard",
+            headers=auth_headers,
+            json={"content": "ZZ-standing text", "base_version": before["version"]},
+        )
+        r = client.post(
+            "/whiteboard/append",
+            headers=auth_headers,
+            json={"text": "ZZ-a jotted line"},
+        )
+        assert r.status_code == 200, r.text
+        content = r.json()["content"]
+        assert "ZZ-standing text" in content
+        assert "ZZ-a jotted line" in content
+        # Newest first: an unprocessed jot must not land under everything else.
+        assert content.index("ZZ-a jotted line") < content.index("ZZ-standing text")
+
+    def test_appending_needs_no_base_version(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """Two jots in a row, neither having read the buffer, both survive."""
+        client.post("/whiteboard/append", headers=auth_headers, json={"text": "ZZ-one"})
+        r = client.post(
+            "/whiteboard/append", headers=auth_headers, json={"text": "ZZ-two"}
+        )
+        assert r.status_code == 200, r.text
+        assert "ZZ-one" in r.json()["content"]
+        assert "ZZ-two" in r.json()["content"]
+
+    def test_an_empty_jot_is_refused(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """S39's guard: an empty buffer must never be mistaken for a real one."""
+        r = client.post(
+            "/whiteboard/append", headers=auth_headers, json={"text": "   "}
+        )
+        assert r.status_code == 422

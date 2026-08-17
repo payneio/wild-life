@@ -184,14 +184,14 @@ describe("what a scoped log leaves out", () => {
   })
 
   it("shows the badge as soon as the stream is mixed", () => {
-    rows.push(entry("m1", "observation", null), entry("m2", "capture", null))
+    rows.push(entry("m1", "observation", null), entry("m2", "reflection", null))
     mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
     // Both a badge (a span on the row) and an option in the kind filter, which
     // only appears for the same reason — so match the badge specifically.
     const badge = (label: string) =>
       screen.getAllByText(label).some((el) => el.tagName === "SPAN")
     expect(badge("Note")).toBe(true)
-    expect(badge("Capture")).toBe(true)
+    expect(badge("Reflection")).toBe(true)
   })
 
   it("offers no search until the log is an archive", () => {

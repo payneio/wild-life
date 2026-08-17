@@ -59,7 +59,7 @@ class TestAMomentIsPrivateByDefault:
     ) -> None:
         """The structural claim, at its narrowest: creating a moment through the
         ordinary path produces no projection, so there is nothing to leak."""
-        for kind in ("reflection", "observation", "capture", "occasion"):
+        for kind in ("reflection", "observation", "occasion"):
             r = client.post(
                 "/moments",
                 json={

@@ -47,3 +47,11 @@ class WhiteboardRevisionContent(BaseModel):
     content: str
 
     model_config = {"from_attributes": True}
+
+
+class WhiteboardAppend(BaseModel):
+    """One jotted line. No `base_version`: an append cannot clobber anything, so
+    demanding the writer knows the current version would only invent a conflict.
+    """
+
+    text: str

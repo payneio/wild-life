@@ -112,13 +112,13 @@ DelegationStatus = Literal[
 # Every kind is written by the surface that creates the moment; no surface asks
 # the user. `Event.event_type` is null on 1,283 of 1,332 rows, which is what a
 # hand-set facet is worth, and this one carries the inbox predicate, the journal
-# and the default reading filter. `capture` is the one surface that cannot know —
-# you typed something and have not said what it is — and that *is* the inbox.
+# and the default reading filter. There is no kind meaning "not yet categorised":
+# that is a state, not an act, and writing awaiting categorisation lives in the
+# whiteboard rather than as a moment (`domain.md` -> Occurrence).
 #
 # See `api/docs/domain.md` -> Occurrence for what `kind` names and what is
 # deliberately absent (`appointment`, `milestone`, `intention`, `work`, `lapsed`).
 MomentKind = Literal[
-    "capture",
     "reflection",
     "observation",
     "occasion",

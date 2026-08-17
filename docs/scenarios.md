@@ -24,19 +24,26 @@ here may be unmet but cannot be out of date.
 
 ---
 
-## A · Capture and triage
+## A · Jotting and migration
 
 **S1 · The thought with nowhere to go.** Mid-conversation, phone, eight seconds.
 Something matters and you have no idea what it belongs to yet.
-*Must work:* write it and put it down, naming nothing — no type, no project, no
-date. It reappears somewhere that will not let you forget it.
-*Guards:* a capture surface that asks a required question is a surface you stop
-using; the thought then lives in your head or in another app.
+*Must work:* write it and put it down in one gesture, naming nothing — no type,
+no project, no date. It lands in the one place you re-read, and stays there until
+you rewrite it or delete it.
+*Guards:* a surface that asks a required question is a surface you stop using,
+and so is one you cannot reach in a gesture — the thought then lives in your head
+or in another app. Reaching the scratch buffer from a phone is the whole of this
+scenario; being able to reach it from a desk is not.
 
-**S2 · Emptying the inbox.** Sunday, laptop, twenty unfiled things.
-*Must work:* say what each is *about* and have it leave the inbox, without opening
-it, without choosing a genre, and without inventing a project to hold it.
-*Guards:* triage that costs more than recapture.
+**S2 · The buffer, on Sunday.** Laptop, twenty jotted lines.
+*Must work:* turn the few that matter into real objects by writing them as such,
+and delete the rest, leaving the buffer empty enough to be worth re-reading.
+*Guards:* a scratch buffer that becomes a second backlog. The rewrite is the
+filter and is deliberate — **a control that converted a jotted line into an
+object would rebuild the inbox this system declines to have**
+(`api/docs/domain.md` → *Occurrence*), and the queue nobody empties is the
+failure both are trying to avoid.
 
 **S3 · The thing that is already about something.** You are looking at a project
 and want to write a paragraph about it.
@@ -343,7 +350,6 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 
 | surface | scenarios |
 |---|---|
-| Capture, Inbox, unfiled triage | S1, S2 |
 | Journal, Log band, composers, mentions, images | S3, S4, S5, S9 |
 | Today | S6 |
 | Timeline, moments, backlinks | S7, S8, S25 |
@@ -362,7 +368,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Calendar mail (iMIP), invites, RSVP | S35, S36 |
 | Reminders, push, nudges | S37 |
 | Resources, Decisions | S23, S38 |
-| Whiteboard | S39 |
+| Whiteboard (the scratch buffer) | S1, S2, S39 |
 | Search | S38 |
 | History / change log | S40 |
 | Agents, API tokens | S41 |
