@@ -433,7 +433,11 @@ async def update_calendar_record(
     # about them.
     if moment.rule_id is not None and not record.recurrence:
         rule = await session.get(Routine, moment.rule_id)
-        anchor = moment.started_at or moment.window_start
+        # `started_at` alone: a moment carries no window. `window_start` was
+        # removed with the intention windows (`models/moments.py`) and this
+        # fallback survived the removal, so any call reaching here with an
+        # undated moment raised `AttributeError` rather than skipping the rule.
+        anchor = moment.started_at
         if rule is not None and anchor is not None:
             record.recurrence = to_rrule(
                 Cadence(

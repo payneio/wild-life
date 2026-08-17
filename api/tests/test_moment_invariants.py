@@ -227,3 +227,34 @@ class TestDayPrecision:
 
         moment = datetime(2026, 7, 28, 9, 15, tzinfo=UTC)
         assert instant(moment) == moment
+
+
+class TestNoColumnThatWasRemoved:
+    """A reference that outlived its column is an `AttributeError` in waiting.
+
+    `PUT /moments/{id}/calendar` read `moment.window_start` as a fallback anchor.
+    The intention windows were retired — every one of the 485 ever written was
+    zero-width — and this call site was missed, so publishing a series whose
+    anchor moment had no `started_at` raised rather than skipping the rule.
+    `ruff` cannot see it (the attribute is resolved at runtime on a mapped
+    class), and no test reached the branch.
+    """
+
+    def test_no_source_reads_a_retired_moment_column(self) -> None:
+        import pathlib
+
+        retired = ("window_start", "window_end")
+        src = pathlib.Path(__file__).resolve().parents[1] / "src" / "wild_life"
+        offenders: list[str] = []
+        for path in src.rglob("*.py"):
+            for i, line in enumerate(path.read_text().splitlines(), 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                for name in retired:
+                    # Attribute access on a moment, not a local of the same name
+                    # (`geofence.py` has its own `window_start` variable).
+                    if f".{name}" in line:
+                        offenders.append(f"{path.relative_to(src)}:{i}")
+        assert not offenders, (
+            "these read a column removed from `moments`: " + ", ".join(offenders)
+        )
