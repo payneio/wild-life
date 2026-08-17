@@ -15,7 +15,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import delete, func, select, tuple_, update
+from sqlalchemy import UniqueConstraint, delete, func, select, tuple_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.base import Base
@@ -30,6 +30,7 @@ from wild_life.models import (
     Location,
     Medication,
     Metric,
+    MetricGroup,
     Moment,
     Organization,
     Outcome,
@@ -99,6 +100,12 @@ SOFT_POLY = [
     # merging two people repointed their commitments and left every moment they
     # were involved in pointing at the row that was about to be deleted.
     (Base.metadata.tables["wild_life.moment_links"], "entity_type", "entity_id"),
+    # The same edge on the rule side, and it was missed when the moment side was
+    # added. `rule_links` is "deliberately the same shape" per its own docstring,
+    # and `routers/occurrences.py` copies a rule's links onto every moment it
+    # generates — so a merge that skipped it left the deleted row named by the
+    # rule *and propagated that name forward* into moments created afterwards.
+    (Base.metadata.tables["wild_life.rule_links"], "entity_type", "entity_id"),
     (Commitment.__table__, "entity_type", "entity_id"),
     (Request.__table__, "entity_type", "entity_id"),
     (Delegation.__table__, "entity_type", "entity_id"),
@@ -119,6 +126,12 @@ SOFT_POLY = [
         "source_type",
         "source_id",
     ),
+    # Neither of these can hold a person, so they are silent on S24 — but the
+    # Merge button is offered for every registered type, and merging two projects
+    # left up to 471 tasks pointing at the deleted one. A stranded `scope_id` does
+    # not error; the tasks simply stop appearing in any scope view.
+    (Task.__table__, "scope_type", "scope_id"),
+    (MetricGroup.__table__, "entity_type", "entity_id"),
 ]
 
 SKIP_FIELDS = {"id", "created_at", "updated_at"}
@@ -154,14 +167,53 @@ async def _count(
     return int((await session.execute(stmt)).scalar_one())
 
 
+def _uniqueness_containing(table, col) -> list[list[Any]]:
+    """Every column set that must stay unique and includes ``col``.
+
+    Asking only about composite primary keys was right for ``entity_links``,
+    whose PK genuinely is the five-column edge tuple, and wrong the moment
+    ``moment_links`` replaced it: that table keeps a surrogate ``id`` PK and
+    holds the same uniqueness as a ``UniqueConstraint`` (its docstring says so).
+    So the de-dup never fired, the repoint violated ``uq_moment_links_edge``, and
+    merging two people who had ever stood on the same moment in the same role —
+    the ordinary case, since an import that creates both links both — rolled the
+    whole transaction back. 674 person pairs collide today.
+
+    Reading uniqueness off the metadata rather than naming the tables means the
+    next constraint is covered by the same code that covers this one.
+    """
+    sets: list[list[Any]] = []
+    pk = list(table.primary_key.columns)
+    if len(pk) > 1 and col.name in {c.name for c in pk}:
+        sets.append([c for c in pk if c.name != col.name])
+    for con in table.constraints:
+        if isinstance(con, UniqueConstraint) and col.name in {
+            c.name for c in con.columns
+        }:
+            others = [c for c in con.columns if c.name != col.name]
+            if others:
+                sets.append(others)
+    # Uniqueness declared as an index rather than a constraint counts the same;
+    # `moments.uq_moments_source_ref` is written that way.
+    for idx in table.indexes:
+        if idx.unique and col.name in {c.name for c in idx.columns}:
+            others = [c for c in idx.columns if c.name != col.name]
+            if others:
+                sets.append(others)
+    return sets
+
+
 async def _repoint(session, table, col, loser: UUID, survivor: UUID, extra) -> int:
-    """De-dup (for composite-PK tables) then repoint col loser->survivor. Returns rows moved."""
+    """De-dup against every uniqueness, then repoint col loser->survivor.
+
+    Returns the rows the loser held — which is what the preview counts, whether
+    a given row moves or is dropped as a duplicate of one the survivor already
+    has.
+    """
     n = await _count(session, table, col, loser, extra)
     if n == 0:
         return 0
-    pk = list(table.primary_key.columns)
-    if col.name in {c.name for c in pk} and len(pk) > 1:
-        others = [c for c in pk if c.name != col.name]
+    for others in _uniqueness_containing(table, col):
         surv = select(*others).where(col == survivor, *extra)
         await session.execute(
             delete(table).where(col == loser, *extra, tuple_(*others).in_(surv))

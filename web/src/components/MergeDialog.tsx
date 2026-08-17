@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { ArrowRight, ArrowLeftRight } from "lucide-react"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { Button, Modal } from "@/components/ui/primitives"
+import { ApiError } from "@/services/api/client"
 import { useMergeEntities, useMergePreview } from "@/services/api/hooks"
 import { typeLabel } from "@/services/api/mentions"
 import type { EntityType } from "@/services/api/types"
@@ -30,6 +31,7 @@ export function MergeDialog({
   const [loser, setLoser] = useState<Ref | null>(initLoser ?? null)
   const preview = useMergePreview()
   const merge = useMergeEntities()
+  const [failed, setFailed] = useState<string | null>(null)
 
   // (Re)compute the preview whenever both sides are chosen.
   useEffect(() => {
@@ -46,6 +48,7 @@ export function MergeDialog({
 
   function confirm() {
     if (!survivor || !loser) return
+    setFailed(null)
     merge.mutate(
       { type, survivor_id: survivor.id, loser_id: loser.id },
       {
@@ -53,6 +56,17 @@ export function MergeDialog({
           onMerged?.(survivor.id)
           onClose()
         },
+        // A merge can be refused — two people who ever stood on the same moment
+        // in the same role collide on `uq_moment_links_edge`, and the whole
+        // transaction rolls back. With no handler the button said "Merging…",
+        // then "Merge", and nothing else: the one destructive call in the app
+        // failing in complete silence. S39's guard, on a different surface.
+        onError: (err) =>
+          setFailed(
+            err instanceof ApiError
+              ? err.message
+              : "Couldn't merge — nothing was changed.",
+          ),
       },
     )
   }
@@ -118,6 +132,12 @@ export function MergeDialog({
               </div>
             ) : null}
           </div>
+        )}
+
+        {failed && (
+          <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs text-rose-700">
+            {failed}
+          </p>
         )}
 
         <div className="flex justify-end gap-2">
