@@ -104,6 +104,58 @@ _MARKED = (
 
 
 @pytest.fixture(scope="session", autouse=True)
+def protect_the_whiteboard(db_error: str | None) -> Generator[None, None, None]:
+    """Put the scratch buffer back exactly as it was.
+
+    The `ZZ-` sweep cannot reach it. Every other table is cleaned by deleting
+    rows whose name starts with the prefix; the whiteboard is **one row with no
+    name column**, so a test that writes to it is writing over the buffer itself
+    and there is nothing for the sweep to match. The only defence was each test
+    remembering a `finally`, and on 2026-08-17 a new test did not: 2,801
+    characters of real notes were replaced with `ZZ-standing text` and only
+    survived because `whiteboard_revisions` had snapshotted them 97 minutes
+    earlier. Recovered from v86; it was 200 snapshots from eviction.
+
+    So the buffer is restored here rather than per test, which is the difference
+    between a convention and a guarantee. The restore is asserted, because a
+    silent failure to put it back is the same loss with extra steps — and this
+    file's own sweep already argues that a failing teardown should shout.
+    """
+    if db_error is not None:  # pragma: no cover - no database, nothing to guard
+        yield
+        return
+    eng = create_engine(settings.sync_database_url)
+    with eng.begin() as conn:
+        row = conn.execute(
+            text("SELECT content, version FROM wild_life.whiteboard WHERE id = 1")
+        ).first()
+    before = (row[0], row[1]) if row is not None else None
+
+    yield
+
+    if before is None:
+        # There was no buffer before the run; leave whatever a test made, and
+        # let the revisions carry it.
+        return
+    content, version = before
+    with eng.begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE wild_life.whiteboard SET content = :c, version = version + 1 "
+                "WHERE id = 1"
+            ),
+            {"c": content},
+        )
+        after = conn.execute(
+            text("SELECT content FROM wild_life.whiteboard WHERE id = 1")
+        ).scalar_one()
+    assert after == content, (
+        "the whiteboard was not restored after the run — it held "
+        f"{len(content)} characters at version {version} before it"
+    )
+
+
+@pytest.fixture(scope="session", autouse=True)
 def sweep_test_rows(db_error: str | None) -> Generator[None, None, None]:
     """Remove anything prefixed `ZZ-` once the run is over.
 
