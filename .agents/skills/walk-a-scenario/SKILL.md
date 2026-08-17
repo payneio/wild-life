@@ -157,7 +157,7 @@ dimensions cannot see.
 | dimension | the question | fails when |
 |---|---|---|
 | **Cost** | decisions + navigations vs. the stated budget | over budget |
-| **Premature commitment** | is a choice demanded before the information to make it exists? | any required input the moment cannot answer — **including a choice of mechanism**: two paths that record different things, picked before you know which you need, is the canonical case, not an edge one |
+| **Premature commitment** | is a choice demanded before the information to make it exists? | any required input the moment cannot answer. A **choice of mechanism** counts *only when the fact that decides it is not yet available* — two paths recording different things, forked before you can know which you need. If you do know and simply cannot revise the choice afterwards, that is **viscosity**, and filing it here inflates this dimension while hiding the real defect |
 | **Viscosity** | what does changing or undoing something already recorded cost? | revision costs more than re-entry, undo is unavailable or lossy, or an edit rewrites history |
 | **Hidden dependency** | from the act, what it affected; from the affected thing, what caused it | either direction is dead |
 | **Legibility under accretion** | read the surface at 100× today's row count | works only while sparse |
