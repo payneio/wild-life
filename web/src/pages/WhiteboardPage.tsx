@@ -116,6 +116,16 @@ function Editor({ board }: { board: WhiteboardRead }) {
   // handler below sends the latest text rather than whatever was current when
   // it subscribed.
   const unsaved = useRef<string | null>(null)
+  // The version this draft forked from — **not** whatever the buffer is at when
+  // the debounce fires. Sending the live version defeated the compare-and-set
+  // entirely: a jot appended from the dock seeds this query with v+1, `flush`
+  // rebuilds against it, and the next keystroke saves a draft that never saw the
+  // jot at a base version that says it did. The server accepts it, the jot is
+  // gone, and `_snapshot` does not fire either — the append just touched
+  // `updated_at`, so the session gate suppresses the revision. Nothing holds it.
+  // Same shape across devices, where a refocus refetch adopts the other screen's
+  // version. Pinned here, a stale write is refused rather than applied.
+  const origin = useRef<number | null>(null)
   const text = draft ?? board.content
 
   const flush = useCallback(() => {
@@ -123,10 +133,12 @@ function Editor({ board }: { board: WhiteboardRead }) {
     if (content === null) return
     setState("saving")
     save.mutate(
-      { content, base_version: board.version },
+      { content, base_version: origin.current ?? board.version },
       {
-        onSuccess: () => {
+        onSuccess: (updated) => {
           unsaved.current = null
+          // The draft is now what the server holds, so it forks from there.
+          origin.current = updated.version
           setState("saved")
         },
         onError: (err) => {
@@ -148,8 +160,18 @@ function Editor({ board }: { board: WhiteboardRead }) {
   // bar, where you have been told the two differ.
   const discard = () => {
     unsaved.current = null
+    origin.current = null
     setDraft(null)
     setState("saved")
+  }
+
+  // "Keep mine" is the one place overwriting a version you did not read is the
+  // answer, because the bar has just told you the two differ and you said so.
+  // Distinct from a plain retry, which must keep its base or a network blip
+  // would quietly become the overwrite this pinning exists to prevent.
+  const keepMine = () => {
+    origin.current = board.version
+    flush()
   }
 
   // Offline saves fail rather than queue (see `useSaveWhiteboard`), so the one
@@ -158,6 +180,9 @@ function Editor({ board }: { board: WhiteboardRead }) {
   useEffect(() => onlineManager.subscribe((online) => online && flush()), [flush])
 
   const onChange = (next: string) => {
+    // First keystroke of a draft anchors it: the textarea is showing
+    // `board.content` at `board.version` right now, so that is what it forks from.
+    if (origin.current === null) origin.current = board.version
     setDraft(next)
     unsaved.current = next
     setState("saving")
@@ -168,7 +193,12 @@ function Editor({ board }: { board: WhiteboardRead }) {
   return (
     <>
       <div className="flex justify-end">
-        <StatusLine state={state} onRetry={flush} onDiscard={discard} />
+        <StatusLine
+          state={state}
+          onRetry={flush}
+          onKeepMine={keepMine}
+          onDiscard={discard}
+        />
       </div>
       <Card className="p-3">
         <AutoTextarea
@@ -185,10 +215,12 @@ function Editor({ board }: { board: WhiteboardRead }) {
 function StatusLine({
   state,
   onRetry,
+  onKeepMine,
   onDiscard,
 }: {
   state: SaveState
   onRetry: () => void
+  onKeepMine: () => void
   onDiscard: () => void
 }) {
   if (state === "saved") return <span className="text-xs text-slate-400">Saved</span>
@@ -203,7 +235,7 @@ function StatusLine({
     return (
       <span className="flex items-center gap-2 text-xs text-amber-600">
         Changed somewhere else since you loaded it.
-        <button type="button" onClick={onRetry} className="underline">
+        <button type="button" onClick={onKeepMine} className="underline">
           Keep mine
         </button>
         <button type="button" onClick={onDiscard} className="underline">

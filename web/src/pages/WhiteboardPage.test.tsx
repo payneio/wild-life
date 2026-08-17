@@ -153,3 +153,81 @@ describe("whiteboard", () => {
     })
   })
 })
+
+describe("a draft is pinned to the version it forked from", () => {
+  /**
+   * The jot dock appends to the same row and seeds this query with the new
+   * version on success — no refetch, no remount. `flush` used to read
+   * `board.version` at debounce time, so a draft that never saw the jot was
+   * written at a base version claiming it had. The server accepted it and the
+   * jot was gone; `_snapshot` did not fire either, because the append had just
+   * touched `updated_at` and the session gate suppressed the revision. Nothing
+   * anywhere held it.
+   *
+   * `setQueryData` below is exactly what `useAppendWhiteboard.onSuccess` does.
+   */
+  function mountWithClient() {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const view = render(
+      <QueryClientProvider client={qc}>
+        <WhiteboardPage />
+      </QueryClientProvider>,
+    )
+    return { qc, view }
+  }
+
+  /** A jot lands on the same row from the dock, while you are mid-draft. */
+  function jotArrives(qc: QueryClient, text: string) {
+    version += 1
+    qc.setQueryData(["whiteboard"], {
+      content: `${text}\n\n${SERVER_TEXT}`,
+      version,
+      updated_at: "2026-08-17T17:00:00Z",
+    })
+  }
+
+  it("names the version it forked from, not the one a jot moved it to", async () => {
+    const user = userEvent.setup()
+    const { qc } = mountWithClient()
+
+    const box = await screen.findByPlaceholderText("Scratch…")
+    await user.type(box, "a")
+    jotArrives(qc, "ZZ-a thought from the dock")
+    // The keystroke after the jot is what rebuilt `flush` against the version
+    // this draft never saw, and re-armed the debounce with it.
+    await user.type(box, "b")
+
+    await waitFor(() => expect(put).toHaveBeenCalled())
+    expect(put.mock.calls.at(-1)?.[1]).toMatchObject({ base_version: 7 })
+  })
+
+  it("is refused rather than applied, so the jot survives", async () => {
+    const user = userEvent.setup()
+    const { qc } = mountWithClient()
+
+    const box = await screen.findByPlaceholderText("Scratch…")
+    await user.type(box, "a")
+    jotArrives(qc, "ZZ-a thought from the dock")
+    await user.type(box, "b")
+
+    // The whole point: a write that would have destroyed the jot is a conflict.
+    expect(await screen.findByText(/Changed somewhere else/)).toBeTruthy()
+    expect(screen.queryByText("Saved")).toBeNull()
+  })
+
+  it("lets you overwrite deliberately, and only deliberately", async () => {
+    const user = userEvent.setup()
+    const { qc } = mountWithClient()
+
+    const box = await screen.findByPlaceholderText("Scratch…")
+    await user.type(box, "a")
+    jotArrives(qc, "ZZ-a thought from the dock")
+    await user.type(box, "b")
+    expect(await screen.findByText(/Changed somewhere else/)).toBeTruthy()
+
+    // "Keep mine" re-anchors on purpose, because the bar has just told you the
+    // two differ and you answered. A plain retry must not.
+    await user.click(screen.getByRole("button", { name: "Keep mine" }))
+    await waitFor(() => expect(screen.getByText("Saved")).toBeTruthy())
+  })
+})
