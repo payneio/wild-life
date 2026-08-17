@@ -100,6 +100,16 @@ export function TaskRow({
           <PriorityBadge priority={task.priority} />
         </span>
       )}
+      {/* Both dates, and they are not the same fact. `due_date` is what is owed;
+          `scheduled_date` is the day you said you would give it attention. They
+          fail separately (`api/docs/domain.md` → Attention / Intention), and
+          rendering only the deadline made a task scheduled for a past day
+          indistinguishable from one scheduled today — both drew no date at all. */}
+      {task.scheduled_date && (
+        <span className="hidden shrink-0 text-xs text-slate-400 sm:block">
+          for <DateText value={task.scheduled_date} />
+        </span>
+      )}
       {task.due_date && (
         <span className="shrink-0">
           <DateText value={task.due_date} overdue />
