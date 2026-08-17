@@ -4198,7 +4198,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            type: "person" | "organization" | "location" | "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy";
         };
         /** MetricCreate */
         MetricCreate: {

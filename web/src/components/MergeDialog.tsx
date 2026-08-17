@@ -5,7 +5,7 @@ import { Button, Modal } from "@/components/ui/primitives"
 import { ApiError } from "@/services/api/client"
 import { useMergeEntities, useMergePreview } from "@/services/api/hooks"
 import { typeLabel } from "@/services/api/mentions"
-import type { EntityType } from "@/services/api/types"
+import type { MergeableType } from "@/services/api/types"
 
 interface Ref {
   id: string
@@ -21,7 +21,7 @@ export function MergeDialog({
   onClose,
   onMerged,
 }: {
-  type: EntityType
+  type: MergeableType
   survivor?: Ref | null
   loser?: Ref | null
   onClose: () => void

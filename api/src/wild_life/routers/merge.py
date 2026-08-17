@@ -10,7 +10,8 @@ violations. Then the survivor's empty fields are filled from the loser and the
 loser is deleted — all in one transaction.
 """
 
-from typing import Any
+import json
+from typing import Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -49,6 +50,36 @@ from wild_life.schemas.common import EntityType
 router = APIRouter(prefix="/merge", tags=["merge"])
 
 # Singular EntityType string -> model class.
+# The types a merge can actually take. Narrower than `EntityType` on purpose:
+# `Record` offers the Merge button for every registered object, which meant it
+# was offered for `moment` and `metric_group` where the API answers 400 — and,
+# until the dialog learned to show an error, said nothing at all. Naming the set
+# in the request schema puts it in the generated client, so the call site stops
+# compiling rather than the button stops working. `TestMergeableTypesAreTheOnes
+# ThatMerge` binds this to the map below.
+MergeableType = Literal[
+    "person",
+    "organization",
+    "location",
+    "area",
+    "program",
+    "project",
+    "task",
+    "routine",
+    "outcome",
+    "metric",
+    "commitment",
+    "request",
+    "delegation",
+    "review",
+    "resource",
+    "decision",
+    "medication",
+    "protocol",
+    "insurance_plan",
+    "allergy",
+]
+
 TYPE_TO_MODEL: dict[str, type[Any]] = {
     "person": Person,
     "organization": Organization,
@@ -150,6 +181,25 @@ APPEND_FIELDS = {
 }
 
 
+def _union(survivor_value: Any, loser_value: Any) -> list:
+    """Both sides' entries, survivor's first, without duplicates.
+
+    Entries are dicts (an email is `{"label": …, "value": …}`) so they are not
+    hashable; identity is the canonical JSON of the entry, which makes the
+    de-dup exact rather than clever. Order is preserved because the first entry
+    of a list is the one every surface shows.
+    """
+    seen: set[str] = set()
+    out: list = []
+    for entry in list(survivor_value or []) + list(loser_value or []):
+        key = json.dumps(entry, sort_keys=True, default=str)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(entry)
+    return out
+
+
 def _fk_sites(target_table: Any) -> list[tuple[Any, Any]]:
     """Every (table, column) with a FK pointing at target_table."""
     sites = []
@@ -225,7 +275,7 @@ async def _repoint(session, table, col, loser: UUID, survivor: UUID, extra) -> i
 
 
 class MergeRequest(BaseModel):
-    type: EntityType
+    type: MergeableType
     survivor_id: UUID
     loser_id: UUID
     fill_fields: bool = True
@@ -328,16 +378,38 @@ async def merge_entities(
         for c in model.__table__.columns:
             if c.name in SKIP_FIELDS:
                 continue
+            sv, lv = getattr(survivor, c.name, None), getattr(loser, c.name, None)
             if c.name in APPEND_FIELDS:
-                sv, lv = getattr(survivor, c.name, None), getattr(loser, c.name, None)
                 if lv:
                     setattr(survivor, c.name, f"{sv}\n\n{lv}" if sv else lv)
                 continue
-            cur = getattr(survivor, c.name, None)
-            if cur is None or cur == "" or cur == [] or cur == {}:
-                lv = getattr(loser, c.name, None)
+            # A list column holds a *set* of contact methods, not one fact, so
+            # fill-only silently dropped the loser's. Merging two people months
+            # apart is precisely the case where the second record carries the
+            # address you added later — and `attendee_responses` keys on email,
+            # so discarding it destroys the only bridge from past RSVPs to the
+            # survivor.
+            if isinstance(sv, list) or isinstance(lv, list):
+                setattr(survivor, c.name, _union(sv, lv))
+                continue
+            if sv is None or sv == "" or sv == {}:
                 if lv not in (None, "", [], {}):
                     setattr(survivor, c.name, lv)
+
+        # The loser's name is the string you will type next time you look for
+        # them, and the merge was deleting it — so "Dave Smith" folded into
+        # "David Smith" left nothing matching "Dave", and the next search made a
+        # third record. Kept as the nickname when there is room for it, which is
+        # a field both `/search` and the People page already match on.
+        if "nickname" in model.__table__.columns and NAME_COL.get(req.type):
+            keep_name = getattr(survivor, NAME_COL[req.type], None)
+            lost_name = getattr(loser, NAME_COL[req.type], None)
+            if (
+                lost_name
+                and lost_name != keep_name
+                and not getattr(survivor, "nickname", None)
+            ):
+                survivor.nickname = lost_name
 
     await session.flush()
     await session.delete(loser)
@@ -375,7 +447,44 @@ async def duplicates(
             if not name:
                 continue
             groups.setdefault(normkey(name), []).append({"id": str(rid), "name": name})
+        # A duplicate that differs by a character is invisible to an exact
+        # name match, and that is the shape S24 describes — two records made
+        # months apart, one of them "Dave". Contact methods are already
+        # normalised centrally (phones to E.164), so a shared one is an exact
+        # join and a far stronger signal than a name: two people do not share
+        # a mobile number. Live, the name check finds 0 person groups against
+        # 315 people while one real pair shares a phone.
+        if t == "person":
+            for field in ("emails", "phones"):
+                col = model.__table__.c[field]
+                for rid, name, entries in (
+                    await session.execute(
+                        select(
+                            model.__table__.c.id, model.__table__.c[NAME_COL[t]], col
+                        )
+                    )
+                ).all():
+                    for entry in entries or []:
+                        value = (
+                            (entry or {}).get("value")
+                            if isinstance(entry, dict)
+                            else entry
+                        )
+                        if not value:
+                            continue
+                        groups.setdefault(
+                            f"{field}:{str(value).strip().lower()}", []
+                        ).append({"id": str(rid), "name": name})
+
+        seen_groups: set[tuple[str, ...]] = set()
         for members in groups.values():
-            if len(members) > 1:
-                out.append({"type": t, "members": members})
+            if len(members) < 2:
+                continue
+            # One pair can be found by name *and* by phone; report it once.
+            ids = tuple(sorted({m["id"] for m in members}))
+            if len(ids) < 2 or ids in seen_groups:
+                continue
+            seen_groups.add(ids)
+            unique = {m["id"]: m for m in members}
+            out.append({"type": t, "members": list(unique.values())})
     return out

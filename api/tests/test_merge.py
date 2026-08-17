@@ -228,3 +228,148 @@ class TestNothingIsLeftPointingAtTheDeletedRow:
             client.delete(f"/moments/{moment['id']}", headers=h)
             client.delete(f"/people/{keep['id']}", headers=h)
             client.delete(f"/people/{drop['id']}", headers=h)
+
+
+class TestTheSurvivorKeepsWhatTheLoserHeld:
+    """Fill-only silently discarded the second record's contact methods.
+
+    Every non-prose column was copied only when the survivor's was *empty*, and
+    `emails`/`phones`/`addresses` are lists with a `[]` default — so merging a
+    person who has an email into one who has a different email dropped it. That
+    is the S24 case exactly: "made months apart" is when the newer record holds
+    the address you added later. `attendee_responses` keys on email, so the
+    discarded one was also the only bridge from past RSVPs to the survivor.
+    """
+
+    def test_contact_methods_from_both_sides_survive(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        h = auth_headers
+        keep = _post(
+            client,
+            h,
+            "/people",
+            name=f"{MARK} David Smith",
+            emails=[{"label": "home", "value": "david@example.com"}],
+        )
+        drop = _post(
+            client,
+            h,
+            "/people",
+            name=f"{MARK} Dave Smith",
+            emails=[{"label": "work", "value": "dave@work.example.com"}],
+            phones=[{"label": "mobile", "value": "+12065550100"}],
+        )
+        try:
+            r = client.post(
+                "/merge",
+                headers=h,
+                json={
+                    "type": "person",
+                    "survivor_id": keep["id"],
+                    "loser_id": drop["id"],
+                },
+            )
+            assert r.status_code == 200, r.text
+            after = client.get(f"/people/{keep['id']}", headers=h).json()
+            values = {e["value"] for e in after["emails"]}
+            assert values == {"david@example.com", "dave@work.example.com"}
+            assert [p["value"] for p in after["phones"]] == ["+12065550100"]
+        finally:
+            client.delete(f"/people/{keep['id']}", headers=h)
+            client.delete(f"/people/{drop['id']}", headers=h)
+
+    def test_the_name_you_will_search_for_is_not_deleted(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """The merge used to delete the alias that prevents its own repetition."""
+        h = auth_headers
+        keep = _post(client, h, "/people", name=f"{MARK} David Smith")
+        drop = _post(client, h, "/people", name=f"{MARK} Dave Smith")
+        try:
+            client.post(
+                "/merge",
+                headers=h,
+                json={
+                    "type": "person",
+                    "survivor_id": keep["id"],
+                    "loser_id": drop["id"],
+                },
+            )
+            after = client.get(f"/people/{keep['id']}", headers=h).json()
+            assert after["nickname"] == f"{MARK} Dave Smith"
+        finally:
+            client.delete(f"/people/{keep['id']}", headers=h)
+            client.delete(f"/people/{drop['id']}", headers=h)
+
+    def test_a_duplicate_is_found_by_a_shared_phone(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """Exact-name grouping found 0 person groups against 315 people.
+
+        Two people do not share a mobile number, and phones are already
+        normalised to E.164 centrally — so this is an exact join and a stronger
+        signal than the name it was the only test of.
+        """
+        h = auth_headers
+        a = _post(
+            client,
+            h,
+            "/people",
+            name=f"{MARK} Seattle Public Schools",
+            phones=[{"label": "main", "value": "+12065550199"}],
+        )
+        b = _post(
+            client,
+            h,
+            "/people",
+            name=f"{MARK} SPS Ingraham",
+            phones=[{"label": "main", "value": "+12065550199"}],
+        )
+        try:
+            groups = client.get(
+                "/merge/duplicates", headers=h, params={"type": "person"}
+            ).json()
+            found = [
+                g
+                for g in groups
+                if {m["id"] for m in g["members"]} >= {a["id"], b["id"]}
+            ]
+            assert found, "a pair sharing a phone number was not offered as a duplicate"
+            # And reported once, not once per matching signal.
+            assert len(found) == 1
+        finally:
+            client.delete(f"/people/{a['id']}", headers=h)
+            client.delete(f"/people/{b['id']}", headers=h)
+
+
+class TestMergeableTypesAreTheOnesThatMerge:
+    """The button was offered where the API answers 400.
+
+    `Record` renders Merge for every object with an `entityType`, which includes
+    `moment` and `metric_group` — neither of which `TYPE_TO_MODEL` knows. The
+    request schema now names the set, so the generated client carries it and a
+    call site passing something broader stops compiling. This keeps the Literal
+    and the map from drifting apart, which is the only way the narrowing helps.
+    """
+
+    def test_the_literal_matches_the_map(self) -> None:
+        from typing import get_args
+
+        from wild_life.routers.merge import TYPE_TO_MODEL, MergeableType
+
+        assert set(get_args(MergeableType)) == set(TYPE_TO_MODEL)
+
+    def test_an_unmergeable_type_is_refused(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        r = client.post(
+            "/merge",
+            headers=auth_headers,
+            json={
+                "type": "moment",
+                "survivor_id": "00000000-0000-0000-0000-000000000001",
+                "loser_id": "00000000-0000-0000-0000-000000000002",
+            },
+        )
+        assert r.status_code == 422, r.text

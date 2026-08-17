@@ -29,6 +29,7 @@ import type {
   MetricGroup,
   GroupMember,
   GroupReading,
+  MergeableType,
   MetricEntry,
   Moment,
   MomentKind,
@@ -158,7 +159,7 @@ export function useMergeEntities() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (v: {
-      type: EntityType
+      type: MergeableType
       survivor_id: string
       loser_id: string
       fill_fields?: boolean
@@ -170,7 +171,7 @@ export function useMergeEntities() {
 
 export function useMergePreview() {
   return useMutation({
-    mutationFn: (v: { type: EntityType; survivor_id: string; loser_id: string }) =>
+    mutationFn: (v: { type: MergeableType; survivor_id: string; loser_id: string }) =>
       apiClient.post<MergePreview>("/merge/preview", v),
   })
 }

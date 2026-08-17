@@ -3,7 +3,10 @@ import { Check, GitMerge, NotebookPen, RotateCcw, Trash2 } from "lucide-react"
 import { Backlinks } from "@/components/Backlinks"
 import { Log } from "@/components/Log"
 import { Section } from "@/components/detail/kit"
+import { useNavigate } from "react-router-dom"
 import { MergeDialog } from "@/components/MergeDialog"
+import { isMergeable } from "@/services/api/mergeable"
+import { routeFor } from "@/services/api/routes"
 import { Ancestry } from "@/components/record/Ancestry"
 import { InvolvesControl } from "@/components/record/InvolvesControl"
 import { RelatedPanel } from "@/components/graph/RelatedPanel"
@@ -12,7 +15,7 @@ import { Button } from "@/components/ui/primitives"
 import { formatInstant } from "@/lib/date"
 import type { Body } from "@/services/api/crud"
 import { optionalPanels, REGISTRY_BY_TYPE, type EntityDef } from "@/services/api/registry"
-import type { Entity } from "@/services/api/types"
+import type { Entity, EntityType } from "@/services/api/types"
 
 /**
  * The record surface: chrome around a layout the entity owns.
@@ -36,6 +39,7 @@ export function Record({
   onClose,
   onDelete,
   omit = [],
+  ownsLog = false,
   onCoverage,
   children,
 }: {
@@ -46,6 +50,22 @@ export function Record({
   onDelete?: () => void
   /** Keys deliberately not rendered, each for a stated reason. */
   omit?: readonly string[]
+  /**
+   * The entity places the Log itself, with `<RecordLog>`, instead of receiving
+   * it as a band here.
+   *
+   * Only for a layout whose *order* is the point. An occasion that has started
+   * leads with the composer, because "what happened?" is the whole job once it
+   * has — and a band is by definition after the layout, so no amount of styling
+   * inside `children` could put it there.
+   *
+   * It does not weaken the guarantee that made the band a band. Being
+   * declarable meant being forgettable, and nine objects grew a `notes` column
+   * instead; so `record layout coverage` asserts every detail renders a Log
+   * whichever way it gets one. Opting out of the *position* is not opting out
+   * of the Log.
+   */
+  ownsLog?: boolean
   /** Test seam: receives the unrendered, unexcused keys. */
   onCoverage?: (missing: string[]) => void
   children: ReactNode
@@ -53,6 +73,7 @@ export function Record({
   const update = def.crud.useUpdate()
   const remove = def.crud.useRemove()
   const [merging, setMerging] = useState(false)
+  const navigate = useNavigate()
   const registry = useRef<Set<string>>(new Set())
   const row = entity as unknown as Record<string, unknown>
 
@@ -126,13 +147,21 @@ export function Record({
             Moments are not excluded. They were, back when they had no band for
             it to jump to; giving them one and leaving this behind is how a
             record ends up with the place to write and no way to be taken there.
-            The two conditions have to be the same condition. */}
-        {def.entityType && (
+            The two conditions have to be the same condition.
+
+            Absent when the entity owns its Log placement: what this button is
+            for is the distance, and a layout that put the composer where you
+            can already see it has none to close. */}
+        {def.entityType && !ownsLog && (
           <Button variant="ghost" size="sm" onClick={writeInLog}>
             <NotebookPen size={14} /> Write
           </Button>
         )}
-        {def.entityType && (
+        {/* Only where a merge is possible. The button used to appear on every
+            registered object, so `moment` and `metric_group` offered a gesture
+            the API refuses — and, before the dialog showed errors, refused in
+            silence. */}
+        {def.entityType && isMergeable(def.entityType) && (
           <Button variant="ghost" size="sm" onClick={() => setMerging(true)}>
             <GitMerge size={14} /> Merge
           </Button>
@@ -202,8 +231,10 @@ export function Record({
           is what let `ProgramTimeline` go. A program showed events here and the
           Log there with nothing to say which you should add to; that
           unexplainable choice was the modelling defect this inversion fixes,
-          surfacing as a UX one. */}
-      {def.entityType && (
+          surfacing as a UX one.
+
+          `ownsLog` moves it, and only moves it — see the prop's note. */}
+      {def.entityType && !ownsLog && (
         <div ref={logRef}>
           <Section title="Log">
             <Log
@@ -221,14 +252,46 @@ export function Record({
         Created {formatInstant(entity.created_at)} · Updated {formatInstant(entity.updated_at)}
       </div>
 
-      {merging && def.entityType && (
+      {merging && def.entityType && isMergeable(def.entityType) && (
         <MergeDialog
           type={def.entityType}
           survivor={{ id: entity.id, label: def.title(entity) }}
           onClose={() => setMerging(false)}
+          // Swap, then merge, and the row you are standing on is the one that
+          // goes — leaving `RecordPage` on "Not found." with nothing pointing at
+          // the survivor. Neither call site passed this.
+          onMerged={(id) => navigate(routeFor(def.entityType!, id) ?? ".")}
         />
       )}
     </div>
+  )
+}
+
+/**
+ * The Log band, placed by the entity rather than by `<Record ownsLog>`.
+ *
+ * Same band, same subject, same composer — the only thing an entity gains by
+ * rendering it here is where it sits. `heading` is omitted so it reads as part
+ * of the layout it was placed into; pass `title` to keep the "LOG" rule when it
+ * is still a section rather than the lead.
+ */
+export function RecordLog({
+  type,
+  id,
+  title = "Log",
+  autoFocus = false,
+}: {
+  type: EntityType
+  id: string
+  /** Absent when the composer *is* the lead and a heading over it would be
+   *  naming the obvious. */
+  title?: string
+  autoFocus?: boolean
+}) {
+  return (
+    <Section title={title}>
+      <Log subject={{ type, id }} base="/moments" autoFocus={autoFocus} />
+    </Section>
   )
 }
 

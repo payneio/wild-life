@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { GitMerge } from "lucide-react"
 import { MergeDialog } from "@/components/MergeDialog"
+import { isMergeable } from "@/services/api/mergeable"
 import { EntityRef } from "@/components/graph/EntityRef"
 import { Badge, Button, Card, EmptyState } from "@/components/ui/primitives"
 import { useDuplicates, type DuplicateGroup } from "@/services/api/hooks"
@@ -48,12 +49,15 @@ export function DuplicatesPage() {
         </div>
       )}
 
-      {active && (
+      {active && isMergeable(active.type) && (
         <MergeDialog
           type={active.type}
           survivor={{ id: active.members[0].id, label: active.members[0].name }}
           loser={{ id: active.members[1].id, label: active.members[1].name }}
           onClose={() => setActive(null)}
+          // A group of six merges two at a time; without this the list keeps
+          // showing the row that no longer exists until you reload.
+          onMerged={() => setActive(null)}
         />
       )}
     </div>

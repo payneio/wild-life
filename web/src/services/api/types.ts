@@ -105,6 +105,11 @@ export type ReviewType = Review["review_type"]
 // in the model: every involvement flows through one, so the union cannot name a
 // type a moment link can't point at.
 export type EntityType = MomentLink["entity_type"]
+/** The types `/merge` accepts — narrower than `EntityType`, and taken from the
+ *  API's own schema so the two cannot drift. `Record` offered Merge for every
+ *  registered object, including `moment` and `metric_group`, which the API
+ *  refuses. */
+export type MergeableType = components["schemas"]["MergeRequest"]["type"]
 
 // --- moments ----------------------------------------------------------------
 /** The act a moment *is* — never its subject, its target type, or its tense. */
