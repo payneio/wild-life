@@ -119,23 +119,48 @@ def _is_self(link: MomentLinkRef) -> bool:
 async def _reconcile_links(
     session: AsyncSession, moment_id: UUID, links: list[MomentLinkRef]
 ) -> None:
-    """Replace a moment's links with exactly ``links`` (deduped, self dropped).
+    """Make a moment's links exactly ``links`` (deduped, self dropped).
 
     Self links are dropped here rather than rejected, because the composer sends
     what the prose says and the prose may well mention its own author. 325
     attendee edges and 15 journal mentions pointed at Paul before the backfill,
     all of them asserting that the writer was present at his own life. Keeping
     them would crowd out the link that carries information: who *else*.
+
+    **A link that survives keeps its row, and therefore its payload.** This used
+    to delete every link and re-insert, which is the same end state for the edge
+    and catastrophic for what hangs off it: `moment_doses` and `moment_readings`
+    key on `link_id` with `ON DELETE CASCADE`, so saying what a dose was *about*
+    destroyed how much you took. `MomentLinkRef` carries no amount, so nothing in
+    the request could restore it — the write was lossy no matter what the client
+    sent. `backfill_payloads.py` can replay it from `routine_instances`, but
+    nothing runs that on a PATCH, so the moment simply disagreed with its source
+    until someone noticed.
+
+    Diffing rather than replacing also means an unchanged link keeps its id,
+    which is what makes the payload a stable thing to point at.
     """
-    await session.execute(delete(MomentLink).where(MomentLink.moment_id == moment_id))
-    seen: set[tuple[str, str, UUID]] = set()
+    desired: dict[tuple[str, str, UUID], MomentLinkRef] = {}
     for link in links:
         if _is_self(link):
             continue
-        key = (link.role, link.entity_type, link.entity_id)
-        if key in seen:
+        desired.setdefault((link.role, link.entity_type, link.entity_id), link)
+
+    existing = {
+        (row.role, row.entity_type, row.entity_id): row
+        for row in (
+            await session.execute(
+                select(MomentLink).where(MomentLink.moment_id == moment_id)
+            )
+        ).scalars()
+    }
+
+    gone = [row.id for key, row in existing.items() if key not in desired]
+    if gone:
+        await session.execute(delete(MomentLink).where(MomentLink.id.in_(gone)))
+    for key, link in desired.items():
+        if key in existing:
             continue
-        seen.add(key)
         session.add(
             MomentLink(
                 moment_id=moment_id,

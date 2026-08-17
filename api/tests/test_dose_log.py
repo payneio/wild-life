@@ -145,3 +145,122 @@ def test_intakes(client: TestClient, auth_headers: dict, require_db: None) -> No
             client.delete(f"/protocols/{pid}", headers=h)
         for mid in made["meds"]:
             client.delete(f"/medications/{mid}", headers=h)
+
+
+class TestFilingADoseKeepsItsAmount:
+    """Saying what a dose was *about* must not destroy how much you took.
+
+    `moment_doses` and `moment_readings` hang off `moment_links.id` with
+    `ON DELETE CASCADE`, and `_reconcile_links` used to delete every link and
+    re-insert. So one use of the About picker on a dose or a panel — the ordinary
+    act `ui-architecture.md` calls filing — silently emptied the payload, and
+    `MomentLinkRef` carries no amount, so nothing the client sent could have
+    restored it. `backfill_payloads.py` can replay it from `routine_instances`,
+    but nothing runs on a PATCH, so the moment just disagreed with its source.
+
+    The links now reconcile by diff: a link that survives keeps its row, and
+    therefore its payload.
+    """
+
+    def test_adding_a_subject_leaves_the_recorded_amount_alone(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        h = auth_headers
+        med = _post(client, h, "/medications", name=f"{MARK} filing med")
+        area = _post(client, h, "/areas", name=f"{MARK} filing area")
+        try:
+            _post(client, h, "/intakes", medication_id=med["id"], amount=250, unit="mg")
+            doses = client.get(
+                "/moments", headers=h, params={"kind": "dose", "limit": "25"}
+            ).json()
+            moment = next(
+                m
+                for m in doses
+                if any(
+                    link["entity_type"] == "medication"
+                    and link["entity_id"] == med["id"]
+                    for link in m["links"]
+                )
+            )
+
+            # What `Involvement`'s About picker sends: the links it knows about,
+            # restated, plus the new one. It cannot send an amount.
+            links = [
+                {
+                    "role": link["role"],
+                    "entity_type": link["entity_type"],
+                    "entity_id": link["entity_id"],
+                }
+                for link in moment["links"]
+            ]
+            links.append(
+                {"role": "mention", "entity_type": "area", "entity_id": area["id"]}
+            )
+            r = client.patch(
+                f"/moments/{moment['id']}", headers=h, json={"links": links}
+            )
+            assert r.status_code == 200, r.text
+
+            after = r.json()
+            subject = next(x for x in after["links"] if x["role"] == "subject")
+            assert subject["amount"] == 250, "filing the dose destroyed its amount"
+            assert subject["unit"] == "mg"
+            assert any(x["role"] == "mention" for x in after["links"])
+        finally:
+            client.delete(f"/medications/{med['id']}", headers=h)
+            client.delete(f"/areas/{area['id']}", headers=h)
+
+    def test_dropping_a_link_still_drops_it(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """The diff must still be a reconcile, not an append."""
+        h = auth_headers
+        med = _post(client, h, "/medications", name=f"{MARK} drop med")
+        area = _post(client, h, "/areas", name=f"{MARK} drop area")
+        try:
+            _post(client, h, "/intakes", medication_id=med["id"], amount=10, unit="mg")
+            doses = client.get(
+                "/moments", headers=h, params={"kind": "dose", "limit": "25"}
+            ).json()
+            moment = next(
+                m
+                for m in doses
+                if any(
+                    link["entity_type"] == "medication"
+                    and link["entity_id"] == med["id"]
+                    for link in m["links"]
+                )
+            )
+            base = [
+                {
+                    "role": link["role"],
+                    "entity_type": link["entity_type"],
+                    "entity_id": link["entity_id"],
+                }
+                for link in moment["links"]
+            ]
+            client.patch(
+                f"/moments/{moment['id']}",
+                headers=h,
+                json={
+                    "links": [
+                        *base,
+                        {
+                            "role": "mention",
+                            "entity_type": "area",
+                            "entity_id": area["id"],
+                        },
+                    ]
+                },
+            )
+            r = client.patch(
+                f"/moments/{moment['id']}", headers=h, json={"links": base}
+            )
+            assert r.status_code == 200, r.text
+            after = r.json()
+            assert not any(x["role"] == "mention" for x in after["links"])
+            subject = next(x for x in after["links"] if x["role"] == "subject")
+            assert subject["amount"] == 10
+        finally:
+            client.delete(f"/medications/{med['id']}", headers=h)
+            client.delete(f"/areas/{area['id']}", headers=h)
