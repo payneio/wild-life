@@ -10,10 +10,19 @@ import type { DashRow, EntityType, ReviewDashboard } from "@/services/api/types"
 interface Cat {
   key: keyof ReviewDashboard
   title: string
-  type: EntityType
+  /**
+   * Where a row links. A function when the rows are of mixed type — the row
+   * carries its own, and reading it off the *category* sent every program and
+   * project on the Unexamined card to `/areas/<id>`, which is a 404. The row
+   * already knew; the link ignored it.
+   */
+  type: EntityType | ((r: DashRow) => EntityType)
   label: (r: DashRow) => string
   sub?: (r: DashRow) => string
 }
+
+const linkType = (c: Cat, r: DashRow): EntityType =>
+  typeof c.type === "function" ? c.type(r) : c.type
 
 const CATS: Cat[] = [
   { key: "overdue_tasks", title: "Overdue tasks", type: "task", label: (r) => String(r.title ?? ""), sub: (r) => (r.due_date ? `due ${formatDate(asDay(String(r.due_date)))}` : "") },
@@ -30,8 +39,8 @@ const CATS: Cat[] = [
   // Attention failure at every altitude, replacing "areas with no work in them".
   // The row already knows which rung it is, so one section covers all three and
   // the reader sees them ranked by how late rather than split by type.
-  { key: "unexamined_scopes", title: "Unexamined", type: "area", label: (r) => String(r.name ?? ""), sub: (r) => `${r.type} · ${r.days_overdue}d overdue` },
-  { key: "inert_objectives", title: "Objectives nothing can evaluate", type: "area", label: (r) => String(r.name ?? ""), sub: (r) => `on ${r.type} · no metric, no review cadence` },
+  { key: "unexamined_scopes", title: "Unexamined", type: (r) => String(r.type) as EntityType, label: (r) => String(r.name ?? ""), sub: (r) => `${r.type} · ${r.days_overdue}d past its cadence` },
+  { key: "inert_objectives", title: "Objectives nothing can evaluate", type: "outcome", label: (r) => String(r.name ?? ""), sub: (r) => `on ${r.type} · no metric, no review cadence` },
   { key: "overdue_delegations", title: "Overdue delegations", type: "delegation", label: (r) => String(r.requested_outcome ?? "") },
   { key: "delegation_followups", title: "Delegation follow-ups", type: "delegation", label: (r) => String(r.requested_outcome ?? "") },
   { key: "unreviewed_deliverables", title: "Deliverables to review", type: "delegation", label: (r) => String(r.requested_outcome ?? "") },
@@ -118,7 +127,7 @@ export function ReviewDashboardView({
               {rows.map((r) => (
                 <li key={r.id} className="flex items-start justify-between gap-2">
                   <EntityRef
-                    type={c.type}
+                    type={linkType(c, r)}
                     id={String(r.id)}
                     className="min-w-0 flex-1 break-words text-slate-700"
                   >
