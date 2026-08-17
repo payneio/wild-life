@@ -108,7 +108,10 @@ SEARCH_FIELDS: dict[str, tuple[str, list[str]]] = {
     ),
     "area": ("name", ["name", "purpose"]),
     "program": ("name", ["name", "purpose"]),
-    "project": ("name", ["name", "purpose", "next_action"]),
+    # No `next_action`: it is the title of a task this project already holds, so
+    # searching it would return the project as a second hit for text the task
+    # itself answers with.
+    "project": ("name", ["name", "purpose"]),
     "task": ("title", ["title", "description"]),
     "routine": ("name", ["name", "frequency", "tracking_method", "rationale"]),
     "outcome": ("statement", ["statement", "description"]),

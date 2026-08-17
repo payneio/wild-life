@@ -122,10 +122,23 @@ export function ProjectsPage() {
                             <StatusBadge status={p.status} />
                             <PriorityBadge priority={p.priority} />
                             <DateText value={p.target_date} />
-                            {!p.next_action && (
-                              <span className="text-amber-600">— set a next action</span>
-                            )}
                           </div>
+                          {/* GTD's Weekly Review check, and the only thing this
+                              page can say that the project's own name cannot:
+                              what happens next here, or that nothing can. The
+                              API derives it from the task list, so an amber row
+                              means the project genuinely has no available task
+                              — not that a text field was left blank. Closed
+                              projects are meant to have nothing left. */}
+                          {!isTerminal("project", p.status) && (
+                            <div className="mt-0.5 truncate text-xs">
+                              {p.next_action ? (
+                                <span className="text-slate-500">→ {p.next_action}</span>
+                              ) : (
+                                <span className="text-amber-600">— no available action</span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
                     </li>

@@ -96,6 +96,23 @@ reported as inert rather than carried silently among claims that mean something.
 and optional; not everything you do serves a declared end. Drafting, editing and
 submitting do not publish the paper.
 
+**A next action is a reading of a scope's intentions, never a fact about the
+scope.** It is the first *available* one — available meaning you could begin it
+now: not ended, not blocked, and past its `not_before`. First means first by
+rank, since rank is the only ordering the scope carries that you authored. A
+scope with no available intention is *stalled*, and that is a third failure
+beside overdue and unexamined: nothing is late and nothing is neglected, there is
+simply nothing you could pick up.
+
+This follows GTD, where the Weekly Review's question is whether every project has
+a next action — but Allen's projects list is an *index*, and the action itself
+lives on the list you work from. [OmniFocus](https://www.omnigroup.com/omnifocus)
+is the faithful implementation and makes "next action" a derived designation of a
+task, with sequential ordering and deferral deciding it; Things and Kanban both
+read it off list order. **Nobody stores it**, and the reason is that no act can
+clear a stored one: completing the task it named leaves the prose behind,
+asserting an action that no longer exists.
+
 **Endings have causes**: *discharged*, *abandoned*, *voided*. Not *revised* — a
 revised commitment continues, so recording a revision as an ending closes
 something still owed. Not *lapsed* — a lapse is a silence, derived from absence,

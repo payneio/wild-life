@@ -107,7 +107,6 @@ class ProjectCreate(BaseModel):
     target_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
-    next_action: str | None = None
     last_activity_date: date | None = None
     review_frequency: str | None = None
 
@@ -125,7 +124,6 @@ class ProjectUpdate(BaseModel):
     target_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
-    next_action: str | None = None
     last_activity_date: date | None = None
     review_frequency: str | None = None
 
@@ -140,6 +138,9 @@ class ProjectRead(Entity):
     target_date: date | None
     accountable_owner_id: uuid.UUID | None
     responsible_lead_id: uuid.UUID | None
+    # Read-only: the title of the first available task in this project, computed
+    # per read by `models.core`. Absent from Create and Update on purpose — the
+    # way to change it is to re-rank the tasks, which is where the answer lives.
     next_action: str | None
     last_activity_date: date | None
     review_frequency: str | None

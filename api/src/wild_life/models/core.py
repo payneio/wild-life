@@ -21,17 +21,22 @@ moves Responsible; Accountable does not move.
 
 `Project.last_activity_date` records **activity, not examination**: a project can
 look alive because something touched it and still be unexamined.
+
+`Project.next_action` is **derived, not stored** — the first available task in the
+project. It is defined below the class rather than in it, because it is a query.
 """
 
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Text
+from sqlalchemy import Date, DateTime, ForeignKey, Text, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
 from wild_life.db.base import Base
+from wild_life.lifecycle import closed_statuses, statuses_in
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+from wild_life.models.tasks import Task
 
 
 def _person_fk() -> Mapped[uuid.UUID | None]:
@@ -119,13 +124,61 @@ class Project(UUIDPrimaryKey, TimestampMixin, Base):
     target_date: Mapped[date | None] = mapped_column(Date)
     accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()
     responsible_lead_id: Mapped[uuid.UUID | None] = _person_fk()
-    next_action: Mapped[str | None] = mapped_column(Text)
     last_activity_date: Mapped[date | None] = mapped_column(Date)
     # How often this project expects to be *examined*. Distinct from
     # `last_activity_date`, which says whether work happened inside it — a
     # project can be busy and unattended, and that is the neglect worth
     # reporting. Usually null: cadence inherits from the program above (A10).
     review_frequency: Mapped[str | None] = mapped_column(Text)
+
+
+# `Project.next_action` — read-only, computed, never stored.
+#
+# GTD's Weekly Review turns on one question: does every project have a next
+# action? That question is real; a column holding the answer is not. It was one
+# for a year and nothing could make it true — no completion cleared it, no rank
+# ordered it, and ten of its sixteen non-empty rows were written by a single
+# import on 2026-07-17 and never touched again (one still read "(DONE)"). Their
+# text is preserved as an `observation` on each project's timeline;
+# `scripts/preserve_next_actions.py` is the record of that.
+#
+# Nobody who has modelled this stores it either. Allen's projects list is an
+# *index* — the action lives on the list you work from, not on the project.
+# OmniFocus, the most GTD-faithful implementation, makes "next action" a derived
+# designation of a task: the first **available** one, where availability excludes
+# deferred and sequence-blocked items. Things 3 and Kanban both read it off list
+# order. So does this, and every input already existed:
+#
+#   available = in the project, phase neither blocked nor terminal, `not_before`
+#               arrived (S12), no unfinished blocker
+#   next      = the first of those by `position` (S13's drag rank)
+#
+# `blocked` is excluded and `delegated` is not, which is the same line GTD draws:
+# "waiting for" is off the next-action lists because you cannot act on it, while
+# work someone else is holding still means the project is not stalled.
+#
+# `func.current_date()` rather than `date.today()`: the latter would be evaluated
+# once, at import, and the API process runs for weeks.
+_UNAVAILABLE = statuses_in("task", "blocked", "done", "cancelled")
+_blocker = aliased(Task)
+Project.next_action = column_property(
+    select(Task.title)
+    .where(
+        Task.scope_type == "project",
+        Task.scope_id == Project.id,
+        Task.status.notin_(_UNAVAILABLE),
+        or_(Task.not_before.is_(None), Task.not_before <= func.current_date()),
+        ~exists(
+            select(_blocker.id).where(
+                _blocker.id == Task.blocked_by_task_id,
+                _blocker.status.notin_(closed_statuses("task")),
+            )
+        ),
+    )
+    .order_by(Task.position, Task.created_at)
+    .limit(1)
+    .scalar_subquery(),
+)
 
 
 class ProjectContributor(Base):

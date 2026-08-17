@@ -22,7 +22,9 @@ const CATS: Cat[] = [
   // attention failing at the top; this is attention failing at the bottom.
   { key: "untouched_tasks", title: "Captured, never returned to", type: "task", label: (r) => String(r.title ?? "") },
   { key: "stale_projects", title: "Stale projects", type: "project", label: (r) => String(r.name ?? "") },
-  { key: "projects_missing_next_action", title: "Missing next action", type: "project", label: (r) => String(r.name ?? "") },
+  // Derived, not a blank field: an active project with no task you could pick up
+  // today. GTD's Weekly Review check, asked of the task list rather than of prose.
+  { key: "projects_missing_next_action", title: "No available action", type: "project", label: (r) => String(r.name ?? "") },
   { key: "unclear_ownership", title: "Unclear ownership", type: "project", label: (r) => String(r.name ?? "") },
   { key: "inactive_programs", title: "Inactive programs", type: "program", label: (r) => String(r.name ?? "") },
   // Attention failure at every altitude, replacing "areas with no work in them".

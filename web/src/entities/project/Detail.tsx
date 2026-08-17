@@ -12,14 +12,21 @@ const F = recordFields<Project>()
 /**
  * A container you operate: the progress ring and task board are the §5 view and
  * carry the page, so they sit high, with the framing fields beneath.
- *
- * `next_action` is a plain field here. The board renders its own next-action
- * input with a Save button — the one place in the app that still had an explicit
- * save — so the two are the same column reached two ways; editing either works.
  */
 export function ProjectDetail({ entity, onClose }: { entity: Entity; onClose: () => void }) {
   return (
-    <Record def={REGISTRY.project} entity={entity} onClose={onClose}>
+    <Record
+      def={REGISTRY.project}
+      entity={entity}
+      onClose={onClose}
+      omit={[
+        // Derived by the API from the task list — the first available task's
+        // title. The board below renders it as that task, marked "Next", which
+        // is the thing you can actually reorder or complete. A field beside it
+        // would be a second, uneditable copy of a row already on the page.
+        "next_action",
+      ]}
+    >
       <RecordSection>
         <F.Title field="name" placeholder="Project name" />
       </RecordSection>
@@ -29,7 +36,6 @@ export function ProjectDetail({ entity, onClose }: { entity: Entity; onClose: ()
       <RecordSection>
         <F.Select field="status" label="Status" options={PROJECT_STATUS} />
         <F.Select field="priority" label="Priority" options={PRIORITIES} />
-        <F.Text field="next_action" label="Next action" full />
       </RecordSection>
 
       <RecordSection title="Purpose">

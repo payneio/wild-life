@@ -175,11 +175,18 @@ async def review_dashboard(
             | (Project.last_activity_date < stale_before),
         ),
     )
+    # GTD's Weekly Review check: an active project with no next action is
+    # stalled. `Project.next_action` is derived (see `models.core`), so null here
+    # means the project genuinely has no *available* task — not that a text field
+    # was left blank. Under the column this reported 12 of 25 open projects while
+    # 14 had no task at all: it caught the wrong ones in both directions, because
+    # prose could assert an action that did not exist and its absence could deny
+    # one that did.
     missing_next_action = await _rows(
         session,
         select(Project).where(
             Project.status == "active",
-            (Project.next_action.is_(None)) | (func.length(Project.next_action) == 0),
+            Project.next_action.is_(None),
         ),
     )
     unclear_ownership = await _rows(

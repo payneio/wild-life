@@ -9791,17 +9791,6 @@
             "title": "Name",
             "type": "string"
           },
-          "next_action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Action"
-          },
           "priority": {
             "default": "medium",
             "enum": [
@@ -10097,17 +10086,6 @@
               }
             ],
             "title": "Name"
-          },
-          "next_action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Action"
           },
           "priority": {
             "anyOf": [

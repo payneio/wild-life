@@ -29,6 +29,11 @@ export const appEventHandlers: Record<string, (e: Envelope) => void> = {}
 export const DERIVED_FROM: Record<string, readonly string[]> = {
   "metric-entries": ["outcomes"],
   "group_readings": ["group-readings", "metric-entries", "outcomes"],
+  // A project's `next_action` is the first available task in it, computed per
+  // read. Completing, ranking or deferring a task changes it without touching
+  // the `projects` row, so S45's "no available action" would keep reporting a
+  // project you just unstalled.
+  tasks: ["projects"],
 }
 
 /**

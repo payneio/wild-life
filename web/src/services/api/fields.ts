@@ -225,7 +225,8 @@ export const PROJECT_FIELDS: FieldSpec[] = [
   { name: "program_id", label: "Program", type: "entity", lookup: "program" },
   { name: "intended_outcome", label: "Intended outcome", type: "textarea", full: true },
   { name: "completion_criteria", label: "Completion criteria", type: "textarea", full: true },
-  { name: "next_action", label: "Next action", full: true },
+  // No `next_action`: it is derived from the task list, so searching a project
+  // by it finds text the task itself already answers with.
   { name: "start_date", label: "Start", type: "date" },
   { name: "target_date", label: "Target", type: "date" },
   { name: "last_activity_date", label: "Last activity", type: "date" },

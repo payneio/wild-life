@@ -109,7 +109,7 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
     },
 }
 
-_CLOSED_PHASES = {"done", "cancelled"}
+_CLOSED_PHASES: set[LifecyclePhase] = {"done", "cancelled"}
 
 
 def phase_of(entity_type: str, status: str | None) -> LifecyclePhase | None:
@@ -137,7 +137,18 @@ def closed_statuses(entity_type: str) -> set[str]:
     The set form the query layer wants (``status.notin_(...)``); derived so a
     router can never drift from the table the way ``tasks.py`` once did.
     """
-    return {s for s, p in LIFECYCLE.get(entity_type, {}).items() if p in _CLOSED_PHASES}
+    return statuses_in(entity_type, *_CLOSED_PHASES)
+
+
+def statuses_in(entity_type: str, *phases: LifecyclePhase) -> set[str]:
+    """The statuses of ``entity_type`` sitting in any of ``phases``.
+
+    The general form of ``closed_statuses``, for callers whose question is not
+    "is it over". ``Project.next_action`` asks a wider one — a task that is
+    blocked is not *available*, which is the same distinction GTD draws by
+    keeping "waiting for" off the next-action lists.
+    """
+    return {s for s, p in LIFECYCLE.get(entity_type, {}).items() if p in phases}
 
 
 # api/src/wild_life/lifecycle.py → api/lifecycle.json

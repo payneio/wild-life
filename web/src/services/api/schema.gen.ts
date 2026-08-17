@@ -5357,8 +5357,6 @@ export interface components {
             last_activity_date?: CalendarDay | null;
             /** Name */
             name: string;
-            /** Next Action */
-            next_action?: string | null;
             /**
              * Priority
              * @default medium
@@ -5446,8 +5444,6 @@ export interface components {
             last_activity_date?: CalendarDay | null;
             /** Name */
             name?: string | null;
-            /** Next Action */
-            next_action?: string | null;
             /** Priority */
             priority?: ("low" | "medium" | "high" | "urgent") | null;
             /** Program Id */

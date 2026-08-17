@@ -179,6 +179,20 @@ value — rather than carry it silently among claims that mean something.
 and have that examination count against the cadence — activity inside it does not.
 *Guards:* activity mistaken for attention; a busy project nobody has looked at.
 
+**S45 · The project you cannot pick up.** Sunday, scanning twenty-five open
+projects. Some have something you could start this minute; some have nothing —
+every task done, or every one waiting on somebody. Nothing is overdue and nothing
+is unexamined, so neither of S17's failures fires.
+*Must work:* see, per project, what the next thing to do actually *is*, and see
+plainly which projects have no such thing — as a fact read off the tasks, not an
+assurance typed somewhere. Ranking the tasks is how you change the answer.
+*Guards:* the answer stored as prose. `projects.next_action` was a text column
+for a year; nothing could clear it, ten of its sixteen values came from one
+import and never moved, one still read "(DONE)", and it reported 12 of 25 open
+projects stalled while 14 had no task at all — wrong in both directions, because
+prose can assert an action that does not exist and its absence can deny one that
+does.
+
 ---
 
 ## E · Other people
@@ -354,9 +368,9 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Today | S6 |
 | Timeline, moments, backlinks | S7, S8, S25 |
 | Tasks: create, schedule, bound, rank, block | S10–S14 |
-| Areas, Programs, Projects | S16, S20 |
+| Areas, Programs, Projects | S16, S20, S45 |
 | Outcomes, evaluations, means-end | S15, S16, S18, S19 |
-| Reviews, review dashboard | S17, S18, S20 |
+| Reviews, review dashboard | S17, S18, S20, S45 |
 | Delegations, requests, assignment | S21, S22 |
 | People, Organizations | S23, S24, S25 |
 | Merge, Duplicates | S24 |
