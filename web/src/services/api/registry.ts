@@ -346,3 +346,16 @@ export function entityTypeForResource(resource: string): EntityType | undefined 
   }
   return _typeByResource[resource]
 }
+
+/** `crud.resource` → the whole `EntityDef`, so a generic list page can read
+ *  `titleField` and `createRequires` rather than guessing them from its display
+ *  columns. Lazy for the same import-cycle reason as `entityTypeForResource`. */
+let _defByResource: Record<string, EntityDef> | null = null
+export function defForResource(resource: string): EntityDef | undefined {
+  if (!_defByResource) {
+    _defByResource = Object.fromEntries(
+      Object.values(REGISTRY).map((d) => [d.crud.resource, d]),
+    )
+  }
+  return _defByResource[resource]
+}

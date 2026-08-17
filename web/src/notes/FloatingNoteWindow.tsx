@@ -114,9 +114,10 @@ export function FloatingNoteWindow() {
         // rather than a lack. Filing it is the composer's About picker, or
         // triage later.
         kind="capture"
-        onSubmit={(b, pending) => {
-          void submitCreate(b, pending).then((n) => setActiveNoteId(n.id))
-        }}
+        // Returned, not fire-and-forget: the composer waits on this before it
+        // clears, so a capture that fails to save is still in the box. Swallowing
+        // the promise here is what made a failed write destroy the thought.
+        onSubmit={(b, pending) => submitCreate(b, pending).then((n) => setActiveNoteId(n.id))}
       />
     )
   }

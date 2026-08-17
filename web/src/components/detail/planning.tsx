@@ -1,6 +1,6 @@
-import { useState } from "react"
 import { Check } from "lucide-react"
-import { Button, Input } from "@/components/ui/primitives"
+import { Button } from "@/components/ui/primitives"
+import { QuickCreate } from "@/components/QuickCreate"
 import {
   projects,
   tasks,
@@ -39,7 +39,6 @@ export function ProjectDetail({ entity }: { entity: Entity }) {
   const project = entity as Project
   const { data } = tasks.useList({ project_id: project.id, include_closed: "true" })
   const createTask = tasks.useCreate()
-  const [newTask, setNewTask] = useState("")
   const list = data ?? []
   const done = list.filter((t) => t.status === "completed")
   const cancelled = list.filter((t) => t.status === "cancelled")
@@ -74,22 +73,19 @@ export function ProjectDetail({ entity }: { entity: Entity }) {
           two-renderers-one-field arrangement `Record` exists to prevent. */}
 
       <Section title="Tasks">
-        <Input
-          value={newTask}
+        {/* `QuickCreate`, not a bare input with a keydown test. A raw `Enter`
+            handler never fires on a phone — GBoard and iOS deliver return as a
+            composition keydown (`keyCode: 229`) — and with no button beside it
+            there was no way to add a task to a project from a phone at all.
+            `QuickCreate` submits through a real `<form>`, which is what the
+            keyboard's Go key drives; its docstring holds the full reasoning. */}
+        <QuickCreate
           placeholder="Add a task…"
-          onChange={(e) => setNewTask(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && newTask.trim()) {
-              // The project and nothing else. Copying an area down beside it is
-              // exactly what let the two drift apart; the area is a join away.
-              // Rank is left off too — the API puts a new capture last.
-              createTask.mutate({
-                title: newTask.trim(),
-                project_id: project.id,
-                status: "planned",
-              })
-              setNewTask("")
-            }
+          onCreate={(title) => {
+            // The project and nothing else. Copying an area down beside it is
+            // exactly what let the two drift apart; the area is a join away.
+            // Rank is left off too — the API puts a new capture last.
+            createTask.mutate({ title, project_id: project.id, status: "planned" })
           }}
         />
         <TaskBoard tasks={list} />

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import type { createCrud } from "@/services/api/crud"
 import type { Body } from "@/services/api/crud"
 import type { Entity, EntityType } from "@/services/api/types"
-import { entityTypeForResource } from "@/services/api/registry"
+import { defForResource, entityTypeForResource } from "@/services/api/registry"
 
 type Crud<T extends Entity> = ReturnType<typeof createCrud<T>>
 
@@ -49,6 +49,7 @@ export function SimpleEntityPage<T extends Entity>({
   emptyText = "Nothing here yet.",
   extraFilters,
   entityType,
+  createDefaults,
 }: {
   title: string
   subtitle?: string
@@ -64,6 +65,10 @@ export function SimpleEntityPage<T extends Entity>({
    *  select filters. Receives current filter values so options can depend on
    *  another filter (e.g. narrow Program to the selected Area). */
   extraFilters?: (values: Record<string, string>) => FilterDef[]
+  /** Context the Create schema demands beyond the title — whatever this type's
+   *  `createRequires` names. Without it the capture line is withheld rather than
+   *  offered and refused. */
+  createDefaults?: Body
 }) {
   const navigate = useNavigate()
   const { id: selectedId } = useParams()
@@ -74,6 +79,17 @@ export function SimpleEntityPage<T extends Entity>({
   const create = crud.useCreate()
   const rows = useMemo(() => data ?? [], [data])
 
+  // The registry is the object model; the display columns are a view of it.
+  // Posting `columns[0].key` conflated the two, and `createRequires` — which the
+  // registry already declares and the picker already honours — was invisible
+  // here. `/metrics` and `/metric-groups` are rooted at birth, so their capture
+  // line posted `{name}` and took a 422 every time: a control that is rendered,
+  // accepts text, clears on Enter, and can never succeed. Now the offer is
+  // conditional on the page having what the type asks for, exactly as
+  // `PickerBody`'s `equipped` does.
+  const def = defForResource(crud.resource)
+  const titleField = def?.titleField ?? columns[0]?.key ?? "name"
+  const equipped = (def?.createRequires ?? []).every((f) => createDefaults?.[f] != null)
   const primaryKey = columns[0]?.key ?? "name"
   const { filtered, toolbarProps, closedCount } = useListFilter(
     rows as unknown as Record<string, unknown>[],
@@ -97,11 +113,17 @@ export function SimpleEntityPage<T extends Entity>({
       </div>
 
       {/* Capture, not form-filling: the name is all that's required, and every
-          other field lives in the detail this row opens. */}
-      <QuickCreate
-        placeholder={`${newLabel}…`}
-        onCreate={(title) => create.mutate({ [primaryKey]: title } as Body)}
-      />
+          other field lives in the detail this row opens. Withheld entirely when
+          the type needs context this page has no way to supply — an absent
+          control is honest, a failing one teaches you the app is broken. */}
+      {equipped && (
+        <QuickCreate
+          placeholder={`${newLabel}…`}
+          onCreate={(title) =>
+            create.mutate({ [titleField]: title, ...createDefaults } as Body)
+          }
+        />
+      )}
 
       <ListToolbar {...toolbarProps} />
 

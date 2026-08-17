@@ -68,7 +68,12 @@ function CheckRow({
             "shrink-0 rounded p-0.5 transition",
             skipped
               ? "text-amber-600"
-              : "text-slate-300 opacity-0 group-hover:opacity-100 hover:text-amber-600",
+              : // Visible by default; hidden until hover only where hover exists.
+                // The reverse — `opacity-0 group-hover:opacity-100` — never
+                // resolves on a phone, and S26 names a phone: the control was
+                // present, tappable and permanently invisible. `Log.tsx` had the
+                // right form of this already.
+                "text-slate-300 opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 hover:text-amber-600",
           )}
         >
           <SkipForward size={13} />
@@ -88,7 +93,9 @@ function CheckRow({
         <button
           onClick={onLogDose}
           title="Log an extra dose"
-          className="shrink-0 rounded-md p-1 text-slate-400 opacity-0 transition hover:bg-slate-200 hover:text-slate-700 focus:opacity-100 group-hover:opacity-100"
+          // The only control that records a dose other than the prescribed one.
+          // Hover-gated, it did not exist on the device S26 is written for.
+          className="shrink-0 rounded-md p-1 text-slate-400 opacity-100 transition hover:bg-slate-200 hover:text-slate-700 focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
         >
           <Plus size={14} />
         </button>

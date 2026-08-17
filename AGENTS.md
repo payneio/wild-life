@@ -180,6 +180,12 @@ wildpc secret set WILD_LIFE_TOKEN      # prompts for value
   Answering from the current schema is the failure mode: it is a hypothesis under
   test, so it cannot be its own evidence. Read @api/docs/domain.md and go find
   who has modelled this before.
+- **Judging whether a surface actually works** goes through the `walk-a-scenario`
+  skill. `docs/scenarios.md` asserts only that an answer *exists*; the walkthrough
+  costs the path in decisions and navigations against the budget the scenario
+  states, scores six dimensions, and returns ranked fixes. It is analytic on
+  purpose — one user who is also the author adapts to friction faster than usage
+  data accumulates.
 - **Say which kind of claim you are making**: what the code does, what the domain
   requires, or what you believe and on what grounds. The first does not stand in
   for the second — this is a system one person is building, so the current schema

@@ -61,7 +61,10 @@ export function MomentComposer({
    *  because you fixed a typo; re-filing it is what the About picker does. */
   kind: MomentKind
   initial?: Moment | null
-  onSubmit: (body: Body, pending: PendingImage[]) => void
+  /** Commit. **Return the write's promise** if you have one: the composer waits
+   *  on it before clearing, so a rejected save leaves the writing in the box.
+   *  Returning `void` keeps the old clear-immediately behaviour, which loses it. */
+  onSubmit: (body: Body, pending: PendingImage[]) => void | Promise<unknown>
   onCancel?: () => void
   mode: "create" | "edit"
   autoFocus?: boolean
@@ -94,6 +97,9 @@ export function MomentComposer({
   const [details, setDetails] = useState(false)
   const [preview, setPreview] = useState(false)
   const [pending, setPending] = useState<PendingImage[]>([])
+  // The write is in flight. Needed because the box no longer empties on submit:
+  // the text staying put is what would otherwise let a second Enter post twice.
+  const [busy, setBusy] = useState(false)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const imgInputRef = useRef<HTMLInputElement>(null)
 
@@ -202,8 +208,9 @@ export function MomentComposer({
     return r.label && r.label !== "…" ? r.label : (resolve(r.type, r.id) ?? r.label)
   }
 
-  function submit() {
+  async function submit() {
     if (mode === "create" && !body.trim()) return
+    if (busy) return
     // A reflection is writing turned inward, so it is about nothing else — one
     // carrying a subject is an observation wearing the wrong name, and the API
     // rejects the pair. Saying what the writing is about is therefore the act
@@ -223,8 +230,14 @@ export function MomentComposer({
         entity_id: r.id,
       })),
     ]
-    onSubmit(
-      {
+    // Awaited, and the clear happens only on success. Clearing synchronously
+    // meant a rejected write emptied the box and the toast said "the change was
+    // undone" — of writing that no longer existed anywhere. S1/S39: a surface
+    // that loses what you wrote is a surface you stop using.
+    setBusy(true)
+    try {
+      await onSubmit(
+        {
         // Prose is day-precision — "what day did you write that" is the question,
         // and the clock time isn't the point. Noon rather than midnight so the
         // day can't slide across the date line when rendered locally.
@@ -236,10 +249,17 @@ export function MomentComposer({
         // Only on create: the surface declares the act once, and an edit that
         // restated it would let a typo fix reclassify a reflection. The one
         // exception is the re-filing above, which *is* the writer asking.
-        ...(mode === "create" ? { kind: refiled ?? kind } : refiled ? { kind: refiled } : {}),
-      },
-      pending,
-    )
+          ...(mode === "create" ? { kind: refiled ?? kind } : refiled ? { kind: refiled } : {}),
+        },
+        pending,
+      )
+    } catch {
+      // The write failed and said so through its own toast. Keep everything —
+      // the body, the images, the subject — so it can be retried or copied out.
+      return
+    } finally {
+      setBusy(false)
+    }
     if (mode === "create") {
       setBody("")
       setManual([])
@@ -255,7 +275,7 @@ export function MomentComposer({
   function onKeyDown(e: React.KeyboardEvent) {
     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      submit()
+      void submit()
     }
   }
 
@@ -410,7 +430,10 @@ export function MomentComposer({
             <Button variant="secondary" onClick={onCancel}>Cancel</Button>
           )}
           <span className="hidden text-xs text-slate-300 sm:inline">⌘⏎</span>
-          <Button onClick={submit} disabled={mode === "create" && !body.trim()}>
+          <Button
+            onClick={() => void submit()}
+            disabled={busy || (mode === "create" && !body.trim())}
+          >
             {mode === "edit" ? "Save" : createLabel}
           </Button>
         </div>
