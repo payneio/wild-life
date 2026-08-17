@@ -100,3 +100,44 @@ describe("inline capture is only offered when it can succeed", () => {
     expect(screen.getByPlaceholderText("New…")).toBeTruthy()
   })
 })
+
+describe("every type that cannot be captured from its list has a door", () => {
+  /**
+   * Withholding a capture line that would always 422 is right, and on its own it
+   * left `metric_group` with no way in at all: all nine in the database were
+   * made by a backfill on the day the feature landed. Metrics recovered a path
+   * because a program declares a Metrics panel; groups declared nothing.
+   *
+   * So the class-level rule is not "don't offer a broken control" but "a type
+   * you cannot create here is creatable somewhere that has the context". A
+   * `soft-backref` panel supplies `entity_type`/`entity_id` from the record it
+   * sits on; `fk-children` supplies its `fkField` plus whatever it inherits; and
+   * both can carry literal `defaults`. This asserts the supply covers the demand.
+   */
+  const supplied = (r: NonNullable<(typeof registered)[number]["relations"]>[number]) =>
+    new Set(
+      r.mode === "soft-backref"
+        ? ["entity_type", "entity_id", ...Object.keys(r.defaults ?? {})]
+        : [r.fkField, ...(r.inherit ?? []), ...Object.keys(r.defaults ?? {})],
+    )
+
+  it.each(
+    registered
+      .filter((d) => (d.createRequires ?? []).length > 0)
+      .map((d) => [d.key, d] as const),
+  )("%s is creatable from a panel that can satisfy it", (_key, def) => {
+    const doors = registered.flatMap((host) =>
+      (host.relations ?? [])
+        .filter((r) => r.type === def.entityType && !("readOnly" in r && r.readOnly))
+        .map((r) => ({ host: host.key, has: supplied(r) })),
+    )
+    const usable = doors.filter((d) =>
+      (def.createRequires ?? []).every((f) => d.has.has(f)),
+    )
+    expect(
+      usable.map((d) => d.host),
+      `${def.key} needs ${(def.createRequires ?? []).join(", ")} and no panel supplies them — ` +
+        `its own list withholds the capture line, so there is no way to create one`,
+    ).not.toEqual([])
+  })
+})

@@ -254,6 +254,12 @@ export const REGISTRY: Record<string, EntityDef> = {
     { mode: "soft-backref", label: "Outcomes", type: "outcome", defaults: { kind: "standard" } },
     { mode: "fk-children", label: "Routines", type: "routine", fkField: "area_id" },
     { mode: "soft-backref", label: "Metrics", type: "metric" },
+    // A panel is rooted like the metrics in it. Without this there was no door:
+    // `metric_group` needs `entity_type`/`entity_id`, so `SimpleEntityPage`
+    // withholds its capture line (correctly — it used to offer one that 422'd
+    // every time), and no other surface offered a way in. All nine groups in the
+    // database were made by backfill on the day the feature landed.
+    { mode: "soft-backref", label: "Panels", type: "metric_group", hideWhenEmpty: true },
   ] },
   // No "Done when" panel: it asked every project for a completion criterion and
   // got prose about the project back, because before every record carried a Log
@@ -281,6 +287,12 @@ export const REGISTRY: Record<string, EntityDef> = {
   program: { key: "program", label: "Program", crud: programs, fields: PROGRAM_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["area_id", "area"]), entityType: "program", titleField: "name", quickCreate: true, detail: ProgramRecord, relations: [
     { mode: "fk-children", label: "Projects", type: "project", fkField: "program_id" },
     { mode: "soft-backref", label: "Metrics", type: "metric" },
+    // A panel is rooted like the metrics in it. Without this there was no door:
+    // `metric_group` needs `entity_type`/`entity_id`, so `SimpleEntityPage`
+    // withholds its capture line (correctly — it used to offer one that 422'd
+    // every time), and no other surface offered a way in. All nine groups in the
+    // database were made by backfill on the day the feature landed.
+    { mode: "soft-backref", label: "Panels", type: "metric_group", hideWhenEmpty: true },
     { mode: "soft-backref", label: "Outcomes", type: "outcome", defaults: { kind: "target" } },
     // A condition is a program, so the clinical panels live here. They stay out
     // of the way on the programs that have nothing to do with them — see
