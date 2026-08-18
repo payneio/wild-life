@@ -8,6 +8,7 @@ import { moments, useDeleteOccurrence } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
 import { KIND_LABEL } from "@/lib/moments"
 import { asInstant } from "@/lib/date"
+import { useIsDesktop } from "@/lib/viewport"
 import type { RecurrenceScope } from "@/services/api/types"
 
 /**
@@ -49,6 +50,7 @@ export function CalendarEventRoute() {
   // the first editable field inside, and printing it twice in a 380px drawer
   // spends the most valuable line on a repeat.
   const title = event ? KIND_LABEL[event.kind] : def.label
+  const Frame = useIsDesktop() ? Modal : DetailDrawer
 
   const onDelete = () => {
     if (!event) return
@@ -86,19 +88,15 @@ export function CalendarEventRoute() {
 
   return (
     <>
-      {/* Canvas pattern: the calendar is a spatial surface, so detail floats on top
-          rather than displacing the grid. Desktop = centered modal; mobile collapses
-          to a full-screen drawer (same as every other page on a phone). */}
-      <div className="hidden lg:block">
-        <Modal title={title} onClose={close}>
-          {content}
-        </Modal>
-      </div>
-      <div className="lg:hidden">
-        <DetailDrawer title={title} onClose={close}>
-          {content}
-        </DetailDrawer>
-      </div>
+      {/* Canvas pattern: the calendar is a spatial surface, so detail floats on
+          top rather than displacing the grid. Desktop = centered modal; mobile
+          collapses to a full-screen drawer (as every other page does on a
+          phone). **One of the two, mounted** — rendering both and hiding one
+          with a class gave the record two of every hook and `Escape` two
+          listeners, so closing went back twice (`lib/viewport.ts`). */}
+      <Frame title={title} onClose={close}>
+        {content}
+      </Frame>
 
       {deleting && (
         <RecurrenceScopeDialog

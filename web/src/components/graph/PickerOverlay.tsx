@@ -1,5 +1,6 @@
 import { useCallback, useEffect, type ReactNode } from "react"
 import { createPortal } from "react-dom"
+import { useIsDesktop } from "@/lib/viewport"
 
 /**
  * Responsive shell for the entity picker. On `lg+` it renders an anchored
@@ -9,7 +10,8 @@ import { createPortal } from "react-dom"
  *
  * Positioning is imperative (a ref callback measures the anchor at commit),
  * which keeps the anchor out of render and avoids setState-in-effect. Both
- * variants close on Escape and on backdrop click.
+ * variants close on Escape and on backdrop click, and exactly one of them is
+ * ever mounted.
  */
 export function PickerOverlay({
   getAnchor,
@@ -43,10 +45,14 @@ export function PickerOverlay({
     [getAnchor],
   )
 
-  return createPortal(
-    <>
-      {/* Mobile: bottom sheet */}
-      <div className="fixed inset-0 z-[60] lg:hidden">
+  // One shell, mounted — not both with one hidden by a class. The picker body
+  // holds a query, a highlighted row and an autofocused input, and a second copy
+  // of it is a second search running against every mention source to render into
+  // `display: none` (`lib/viewport.ts`).
+  if (!useIsDesktop())
+    return createPortal(
+      // Mobile: bottom sheet, so the search lands near the thumb.
+      <div className="fixed inset-0 z-[60]">
         <div
           className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm motion-safe:animate-[fadeIn_120ms_ease-out]"
           onClick={onClose}
@@ -55,19 +61,21 @@ export function PickerOverlay({
         <div className="absolute inset-x-0 bottom-0 max-h-[80vh] overflow-hidden rounded-t-3xl border-t border-slate-200 bg-surface pb-[env(safe-area-inset-bottom)] shadow-floating motion-safe:animate-[slideUp_200ms_ease-out]">
           {children}
         </div>
-      </div>
+      </div>,
+      document.body,
+    )
 
-      {/* Desktop: anchored popover */}
-      <div className="fixed inset-0 z-[60] hidden lg:block">
-        <div className="absolute inset-0" onClick={onClose} aria-hidden />
-        <div
-          ref={place}
-          className="absolute overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-floating motion-safe:animate-[popIn_120ms_ease-out]"
-        >
-          {children}
-        </div>
+  return createPortal(
+    // Desktop: anchored popover under the trigger.
+    <div className="fixed inset-0 z-[60]">
+      <div className="absolute inset-0" onClick={onClose} aria-hidden />
+      <div
+        ref={place}
+        className="absolute overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-floating motion-safe:animate-[popIn_120ms_ease-out]"
+      >
+        {children}
       </div>
-    </>,
+    </div>,
     document.body,
   )
 }

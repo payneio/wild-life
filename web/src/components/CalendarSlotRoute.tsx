@@ -12,6 +12,7 @@ import {
 import type { Body } from "@/services/api/crud"
 import { asInstant, compareInstants, dayOf, endOfDay, startOfDay } from "@/lib/date"
 import type { PendingImage } from "@/services/api/momentImages"
+import { useIsDesktop } from "@/lib/viewport"
 
 /**
  * A slot in a series that nothing has happened to yet — `/calendar/slot/:ruleId?occ=…`.
@@ -135,19 +136,11 @@ export function CalendarSlotRoute() {
     )
 
   const title = "Occasion"
+  const Frame = useIsDesktop() ? Modal : DetailDrawer
   return (
-    <>
-      <div className="hidden lg:block">
-        <Modal title={title} onClose={close}>
-          {content}
-        </Modal>
-      </div>
-      <div className="lg:hidden">
-        <DetailDrawer title={title} onClose={close}>
-          {content}
-        </DetailDrawer>
-      </div>
-    </>
+    <Frame title={title} onClose={close}>
+      {content}
+    </Frame>
   )
 }
 

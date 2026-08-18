@@ -15,6 +15,7 @@ import { dayOf, instantToLocalInput, localInputToInstant, nowInstant } from "@/l
 import { SLOTS } from "@/lib/slots"
 import { cn } from "@/lib/utils"
 import { showActionToast } from "@/lib/toast"
+import { useIsDesktop } from "@/lib/viewport"
 
 // Common multiples of the prescribed dose, for one-tap adjustment (e.g. took a half).
 const MULTIPLES: [string, number][] = [
@@ -164,19 +165,11 @@ export function LogDoseModal({
   )
 
   const title = `Log a dose · ${label}`
+  const Frame = useIsDesktop() ? Modal : DetailDrawer
   return (
-    <>
-      <div className="hidden lg:block">
-        <Modal title={title} onClose={onClose}>
-          {body}
-        </Modal>
-      </div>
-      <div className="lg:hidden">
-        <DetailDrawer title={title} onClose={onClose}>
-          {body}
-        </DetailDrawer>
-      </div>
-    </>
+    <Frame title={title} onClose={onClose}>
+      {body}
+    </Frame>
   )
 }
 
