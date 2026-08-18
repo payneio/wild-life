@@ -28,12 +28,14 @@ preserved here under `web/` and `api/`.
   the failure it guards against. **A change is legitimate only if every one still
   has an answer** — that is the test the whole design is held to, so cite a scenario
   when justifying one.
-- **@docs/assignment.md** — the spec for what an assignment *is*: one loop
-  (offer, counter, accept, decline, deliver, settle, withdraw) over one intention,
-  and the rules that keep a decline from reading as an ending. **Nothing here is
-  built** — it exists so the concept is settled once, in a form implementable
-  either side of a system boundary. Read it before touching `tasks`, `requests`,
-  `commitments` or `delegations`; it is what the migration will cite.
+- **`/data/repos/docket/docs/assignment.md`** — the spec for what an assignment
+  *is*: one loop (offer, counter, accept, decline, deliver, settle, withdraw) over
+  one intention, and the rules that keep a decline from reading as an ending.
+  **Nothing here implements it yet.** It lives in `docket`, the separate service
+  that will hold what is owed between parties; wild-life keeps the intention and
+  writes a moment for every move you are a party to. Read it before touching
+  `tasks`, `requests`, `commitments` or `delegations` — it is what the migration
+  will cite, and `/data/repos/docket/docs/plan.md` is the order of work.
 - **`api/`** — the authoritative model and REST surface. Read **@api/CLAUDE.md**
   before non-trivial backend work: it documents the Area→Program→Project→Task
   hierarchy, every entity/router, the pure-ASGI bearer auth, the isolated
