@@ -62,9 +62,9 @@ def test_accepting_an_assignment_queues_the_work(
             client,
             owner,
             f"/tasks/{task['id']}/assignment",
-            event="accepted",
+            event="accept",
             person_id=me["id"],
-        )
+        )["task"]
         assert accepted["responsible_id"] == me["id"]
         assert accepted["assignee_id"] is None, (
             "the endpoint moves responsible only — if this changes, the read "

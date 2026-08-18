@@ -130,13 +130,41 @@ class TaskRead(Entity):
     claimed_at: datetime | None = None
 
 
-class AssignmentEvent(BaseModel):
-    """A change in who is *responsible*, never in who is accountable.
+AssignmentMove = Literal[
+    "offer", "counter", "accept", "decline", "withdraw", "deliver", "settle", "return", "redirect"
+]
 
-    `offered`/`accepted` put responsibility on someone; `declined`/`withdrawn`
-    return it. The commitment is untouched either way — A7.
+
+class AssignmentEvent(BaseModel):
+    """One move in the conversation for action — `docket/docs/assignment.md`.
+
+    A change in who is *responsible*, never in who is accountable. The commitment
+    is untouched by any of them: a decline ends the assignment and returns
+    responsibility, it does not end what is owed.
+
+    These were past-tense names — `offered`, `accepted` — which were *states*.
+    They are moves now, because a move is what a person makes and because
+    `return` is the one that does not name its own state: returning a delivery
+    puts the work back at `accepted`, and calling it "returned" invented a state
+    nobody ever sits in.
     """
 
-    event: Literal["offered", "accepted", "declined", "withdrawn"]
+    event: AssignmentMove
     person_id: uuid.UUID | None = None
     note: str | None = None
+    #: What specifically is asked. Set on an offer, revised by a counter.
+    terms: str | None = None
+
+
+class AssignmentResult(BaseModel):
+    """The task after the move, and what docket made of it.
+
+    `docket_error` is populated rather than raised: the moment is written
+    unconditionally because it is your record of something you did, and losing
+    it because another service was restarting would be the wrong trade. But a
+    failure nobody is told about is the defect S44 exists for, so it is returned.
+    """
+
+    task: TaskRead
+    entry: dict | None = None
+    docket_error: str | None = None

@@ -2442,11 +2442,21 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Read Assignment
+         * @description The open conversation about this task, proxied from docket.
+         *
+         *     The browser never calls docket directly: one bearer token, no CORS, one
+         *     contract for the SPA. The cost is that wild-life's API has a runtime
+         *     dependency on docket here, which is why `reachable` is reported separately
+         *     from `entry` — **docket being unreachable must never render as unassigned.**
+         *     Silence is not a fact.
+         */
+        get: operations["tasks_assignment_read"];
         put?: never;
         /**
          * Record Assignment
-         * @description Offer, accept, decline or withdraw responsibility for a commitment.
+         * @description Make one move in the conversation about who is discharging this.
          *
          *     **Delegation moves Responsible and never Accountable.** That is the whole of
          *     A7, and it is why this is not a status: a decline ends the *assignment* and
@@ -2970,21 +2980,48 @@ export interface components {
         };
         /**
          * AssignmentEvent
-         * @description A change in who is *responsible*, never in who is accountable.
+         * @description One move in the conversation for action — `docket/docs/assignment.md`.
          *
-         *     `offered`/`accepted` put responsibility on someone; `declined`/`withdrawn`
-         *     return it. The commitment is untouched either way — A7.
+         *     A change in who is *responsible*, never in who is accountable. The commitment
+         *     is untouched by any of them: a decline ends the assignment and returns
+         *     responsibility, it does not end what is owed.
+         *
+         *     These were past-tense names — `offered`, `accepted` — which were *states*.
+         *     They are moves now, because a move is what a person makes and because
+         *     `return` is the one that does not name its own state: returning a delivery
+         *     puts the work back at `accepted`, and calling it "returned" invented a state
+         *     nobody ever sits in.
          */
         AssignmentEvent: {
             /**
              * Event
              * @enum {string}
              */
-            event: "offered" | "accepted" | "declined" | "withdrawn";
+            event: "offer" | "counter" | "accept" | "decline" | "withdraw" | "deliver" | "settle" | "return" | "redirect";
             /** Note */
             note?: string | null;
             /** Person Id */
             person_id?: string | null;
+            /** Terms */
+            terms?: string | null;
+        };
+        /**
+         * AssignmentResult
+         * @description The task after the move, and what docket made of it.
+         *
+         *     `docket_error` is populated rather than raised: the moment is written
+         *     unconditionally because it is your record of something you did, and losing
+         *     it because another service was restarting would be the wrong trade. But a
+         *     failure nobody is told about is the defect S44 exists for, so it is returned.
+         */
+        AssignmentResult: {
+            /** Docket Error */
+            docket_error?: string | null;
+            /** Entry */
+            entry?: {
+                [key: string]: unknown;
+            } | null;
+            task: components["schemas"]["TaskRead"];
         };
         /** Body_upload_moment_image_moments__item_id__images_post */
         Body_upload_moment_image_moments__item_id__images_post: {
@@ -12965,6 +13002,39 @@ export interface operations {
             };
         };
     };
+    tasks_assignment_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     tasks_assignment: {
         parameters: {
             query?: never;
@@ -12986,7 +13056,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TaskRead"];
+                    "application/json": components["schemas"]["AssignmentResult"];
                 };
             };
             /** @description Validation Error */

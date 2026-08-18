@@ -15,6 +15,7 @@ from wild_life.authz import (
     directly_owned_scopes,
     scope_task_create,
 )
+from wild_life import docket
 from wild_life.db.session import get_session
 from wild_life.record_moments import (
     forget_for,
@@ -38,6 +39,7 @@ from wild_life.models.outcomes import Outcome
 from wild_life.schemas.outcomes import OutcomeRead
 from wild_life.schemas.tasks import (
     AssignmentEvent,
+    AssignmentResult,
     TaskCreate,
     TaskMove,
     TaskRead,
@@ -486,15 +488,15 @@ async def delete_task(
 
 @router.post(
     "/{item_id}/assignment",
-    response_model=TaskRead,
+    response_model=AssignmentResult,
     operation_id="tasks_assignment",
 )
 async def record_assignment(
     item_id: UUID,
     payload: AssignmentEvent,
     session: AsyncSession = Depends(get_session),
-) -> Task:
-    """Offer, accept, decline or withdraw responsibility for a commitment.
+) -> AssignmentResult:
+    """Make one move in the conversation about who is discharging this.
 
     **Delegation moves Responsible and never Accountable.** That is the whole of
     A7, and it is why this is not a status: a decline ends the *assignment* and
@@ -511,13 +513,16 @@ async def record_assignment(
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
 
-    if payload.event in ("offered", "accepted"):
+    # Who is holding it. `counter`, `deliver`, `settle` and `return` move the
+    # conversation without moving responsibility, so they leave this alone —
+    # clearing it on every non-accepting move queued the task for nobody.
+    if payload.event in ("offer", "accept", "redirect"):
         task.responsible_id = payload.person_id
-    else:
-        # Declined or withdrawn: responsibility returns. Accountability never
-        # moved, so there is nothing to restore.
+    elif payload.event in ("decline", "withdraw"):
         task.responsible_id = None
 
+    # The moment is written first and unconditionally. It is *your* record of
+    # something you did and it is the half that survives docket being deleted.
     mid = await upsert_moment(
         session,
         f"task:{task.id}:assignment:{datetime.now(timezone.utc).isoformat()}",
@@ -533,7 +538,53 @@ async def record_assignment(
 
     await session.flush()
     await session.refresh(task)
-    return task
+
+    # Then the shared half, which another party can also read. Soft by design:
+    # docket being down must not cost you the moment above.
+    entry, err = await docket.record(
+        task.id,
+        payload.event,
+        person_id=payload.person_id,
+        label=task.title,
+        terms=payload.terms,
+        note=payload.note,
+    )
+    return AssignmentResult(task=TaskRead.model_validate(task), entry=entry, docket_error=err)
+
+
+@router.get(
+    "/{item_id}/assignment",
+    operation_id="tasks_assignment_read",
+)
+async def read_assignment(
+    item_id: UUID,
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """The open conversation about this task, proxied from docket.
+
+    The browser never calls docket directly: one bearer token, no CORS, one
+    contract for the SPA. The cost is that wild-life's API has a runtime
+    dependency on docket here, which is why `reachable` is reported separately
+    from `entry` — **docket being unreachable must never render as unassigned.**
+    Silence is not a fact.
+    """
+    task = await session.get(Task, item_id)
+    if task is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    if not docket.enabled():
+        return {"configured": False, "reachable": False, "entry": None}
+    entry = await docket.entry_for(item_id)
+    reachable = entry is not None or await _docket_reachable()
+    return {"configured": True, "reachable": reachable, "entry": entry}
+
+
+async def _docket_reachable() -> bool:
+    """Tell "no open conversation" apart from "cannot ask"."""
+    try:
+        await docket._call("GET", "/health")
+        return True
+    except Exception:
+        return False
 
 
 # --- means and ends (A9) ----------------------------------------------------

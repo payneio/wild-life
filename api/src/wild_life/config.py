@@ -131,6 +131,13 @@ class Settings(BaseSettings):
     # loop sleeps this long before its first pass, so tests never trigger it.
     mail_poll_seconds: int = 300
 
+    # Docket — the register of what is owed between parties. External in the
+    # domain.md sense: wild-life holds the intention and your own moments, and
+    # works with docket absent. Empty URL or token disables the mirror entirely,
+    # which is what dev and the test suite run with.
+    docket_url: str = ""
+    docket_token: str = ""
+
     model_config = {
         "env_prefix": "WILD_LIFE_",
         "env_file": ".env",

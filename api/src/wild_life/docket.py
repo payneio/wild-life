@@ -1,0 +1,157 @@
+"""Talking to docket.
+
+Docket holds what is owed *between parties*; wild-life holds the intention and
+your own record of what you did. `api/docs/domain.md` -> *Core and external*
+places this exactly where the iCalendar record sits relative to a moment: the
+moment is yours and survives docket's deletion, the entry is the state a second
+party can also read.
+
+**Every failure here is soft, and that is not laziness.** The rule is that core
+may not depend on external. A moment is authored; losing it because another
+service was restarting would be losing your record of something you did. So the
+moment is written first and unconditionally, this is attempted after, and a
+failure is reported rather than raised — silence about a failure is the thing
+S44 exists to prevent, so it is returned to the caller instead of swallowed.
+"""
+
+import logging
+import uuid
+from typing import Any
+
+import httpx
+
+from wild_life.config import settings
+
+log = logging.getLogger(__name__)
+
+
+#: Wild-life's half of the reference vocabulary. Docket never resolves these.
+def task_ref(task_id: uuid.UUID) -> str:
+    return f"wild-life:task:{task_id}"
+
+
+def person_ref(person_id: uuid.UUID) -> str:
+    return f"wild-life:person:{person_id}"
+
+
+def enabled() -> bool:
+    return bool(settings.docket_url and settings.docket_token)
+
+
+class DocketError(Exception):
+    """Docket said no, or said nothing. Never raised into a write path."""
+
+
+async def _call(method: str, path: str, **kw: Any) -> Any:
+    async with httpx.AsyncClient(base_url=settings.docket_url, timeout=5.0) as c:
+        r = await c.request(
+            method,
+            path,
+            headers={"Authorization": f"Bearer {settings.docket_token}"},
+            **kw,
+        )
+        if r.status_code >= 400:
+            raise DocketError(f"{r.status_code} {r.text[:200]}")
+        return r.json()
+
+
+async def open_entry_for(task_id: uuid.UUID) -> dict | None:
+    """The live conversation about this task, if there is one."""
+    rows = await _call("GET", "/entries", params={"subject": task_ref(task_id)})
+    return rows[0] if rows else None
+
+
+async def entry_for(task_id: uuid.UUID) -> dict | None:
+    """Read-only, for display. Returns None when docket is off or unreachable —
+    the caller must render that as *unknown*, never as *unassigned*."""
+    if not enabled():
+        return None
+    try:
+        return await open_entry_for(task_id)
+    except (DocketError, httpx.HTTPError) as exc:
+        log.warning("docket unreachable reading task %s: %s", task_id, exc)
+        return None
+
+
+async def offer(
+    task_id: uuid.UUID,
+    *,
+    delegate: str,
+    label: str | None,
+    terms: str | None,
+    note: str | None,
+) -> dict:
+    return await _call(
+        "POST",
+        "/entries",
+        json={
+            "subject": task_ref(task_id),
+            "subject_label": label,
+            "delegate": delegate,
+            "terms": terms,
+            "note": note,
+        },
+    )
+
+
+#: Moves only the delegate may make. Wild-life always calls as *you*, so when you
+#: press "Declined" you are writing down what they did — docket keeps whose move
+#: it was separate from who typed it, and marks the difference unattested.
+DELEGATE_MOVES = frozenset({"counter", "accept", "decline", "deliver", "redirect"})
+
+
+async def move(
+    entry_id: str,
+    verb: str,
+    *,
+    note: str | None = None,
+    to: str | None = None,
+    on_behalf_of: str | None = None,
+) -> dict:
+    body: dict[str, Any] = {"move": verb, "note": note}
+    if to:
+        body["to"] = to
+    if on_behalf_of:
+        body["on_behalf_of"] = on_behalf_of
+    return await _call("POST", f"/entries/{entry_id}/moves", json=body)
+
+
+async def record(
+    task_id: uuid.UUID,
+    verb: str,
+    *,
+    person_id: uuid.UUID | None,
+    label: str | None,
+    terms: str | None,
+    note: str | None,
+) -> tuple[dict | None, str | None]:
+    """Mirror one move into docket. Returns ``(entry, error)`` — never raises.
+
+    An ``offer`` opens the conversation; everything else advances the open one.
+    If there is no open entry to advance, that is reported rather than invented:
+    a move about a conversation nobody is having is a defect worth seeing.
+    """
+    if not enabled():
+        return None, None
+    try:
+        if verb == "offer":
+            if person_id is None:
+                return None, "offer needs someone to offer it to"
+            return await offer(
+                task_id,
+                delegate=person_ref(person_id),
+                label=label,
+                terms=terms,
+                note=note,
+            ), None
+        entry = await open_entry_for(task_id)
+        if entry is None:
+            return None, f"no open entry for this task to {verb}"
+        to = person_ref(person_id) if (verb == "redirect" and person_id) else None
+        behalf = entry.get("delegate") if verb in DELEGATE_MOVES else None
+        return await move(
+            entry["id"], verb, note=note, to=to, on_behalf_of=behalf
+        ), None
+    except (DocketError, httpx.HTTPError) as exc:
+        log.warning("docket move %s on task %s failed: %s", verb, task_id, exc)
+        return None, str(exc)

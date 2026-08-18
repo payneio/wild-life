@@ -923,14 +923,19 @@
         "type": "object"
       },
       "AssignmentEvent": {
-        "description": "A change in who is *responsible*, never in who is accountable.\n\n`offered`/`accepted` put responsibility on someone; `declined`/`withdrawn`\nreturn it. The commitment is untouched either way \u2014 A7.",
+        "description": "One move in the conversation for action \u2014 `docket/docs/assignment.md`.\n\nA change in who is *responsible*, never in who is accountable. The commitment\nis untouched by any of them: a decline ends the assignment and returns\nresponsibility, it does not end what is owed.\n\nThese were past-tense names \u2014 `offered`, `accepted` \u2014 which were *states*.\nThey are moves now, because a move is what a person makes and because\n`return` is the one that does not name its own state: returning a delivery\nputs the work back at `accepted`, and calling it \"returned\" invented a state\nnobody ever sits in.",
         "properties": {
           "event": {
             "enum": [
-              "offered",
-              "accepted",
-              "declined",
-              "withdrawn"
+              "offer",
+              "counter",
+              "accept",
+              "decline",
+              "withdraw",
+              "deliver",
+              "settle",
+              "return",
+              "redirect"
             ],
             "title": "Event",
             "type": "string"
@@ -957,12 +962,59 @@
               }
             ],
             "title": "Person Id"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Terms"
           }
         },
         "required": [
           "event"
         ],
         "title": "AssignmentEvent",
+        "type": "object"
+      },
+      "AssignmentResult": {
+        "description": "The task after the move, and what docket made of it.\n\n`docket_error` is populated rather than raised: the moment is written\nunconditionally because it is your record of something you did, and losing\nit because another service was restarting would be the wrong trade. But a\nfailure nobody is told about is the defect S44 exists for, so it is returned.",
+        "properties": {
+          "docket_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Docket Error"
+          },
+          "entry": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry"
+          },
+          "task": {
+            "$ref": "#/components/schemas/TaskRead"
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "title": "AssignmentResult",
         "type": "object"
       },
       "Body_upload_moment_image_moments__item_id__images_post": {
@@ -24324,8 +24376,52 @@
       }
     },
     "/tasks/{item_id}/assignment": {
+      "get": {
+        "description": "The open conversation about this task, proxied from docket.\n\nThe browser never calls docket directly: one bearer token, no CORS, one\ncontract for the SPA. The cost is that wild-life's API has a runtime\ndependency on docket here, which is why `reachable` is reported separately\nfrom `entry` \u2014 **docket being unreachable must never render as unassigned.**\nSilence is not a fact.",
+        "operationId": "tasks_assignment_read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Tasks Assignment Read",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Assignment",
+        "tags": [
+          "tasks"
+        ]
+      },
       "post": {
-        "description": "Offer, accept, decline or withdraw responsibility for a commitment.\n\n**Delegation moves Responsible and never Accountable.** That is the whole of\nA7, and it is why this is not a status: a decline ends the *assignment* and\nreturns responsibility to whoever is accountable \u2014 it does not end the\ncommitment. Sharing one state machine with the task would make \"they said\nno\" read as \"it is over\", which is the case the axiom exists to prevent.\n\nThe event itself is written as a moment about the task, the same way an\nappraisal is (A6). Assignment has a history for the same reason intention\ndoes: an audit of how work actually moved needs to see the offer that was\ndeclined, not only where it came to rest.",
+        "description": "Make one move in the conversation about who is discharging this.\n\n**Delegation moves Responsible and never Accountable.** That is the whole of\nA7, and it is why this is not a status: a decline ends the *assignment* and\nreturns responsibility to whoever is accountable \u2014 it does not end the\ncommitment. Sharing one state machine with the task would make \"they said\nno\" read as \"it is over\", which is the case the axiom exists to prevent.\n\nThe event itself is written as a moment about the task, the same way an\nappraisal is (A6). Assignment has a history for the same reason intention\ndoes: an audit of how work actually moved needs to see the offer that was\ndeclined, not only where it came to rest.",
         "operationId": "tasks_assignment",
         "parameters": [
           {
@@ -24354,7 +24450,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TaskRead"
+                  "$ref": "#/components/schemas/AssignmentResult"
                 }
               }
             },

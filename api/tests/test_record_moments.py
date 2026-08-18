@@ -437,16 +437,16 @@ class TestAssignmentIsItsOwnLifecycle:
             r = client.post(
                 f"/tasks/{t['id']}/assignment",
                 headers=h,
-                json={"event": "offered", "person_id": person["id"]},
+                json={"event": "offer", "person_id": person["id"]},
             )
             assert r.status_code == 200, r.text
-            assert r.json()["responsible_id"] == person["id"]
+            assert r.json()["task"]["responsible_id"] == person["id"]
 
             r = client.post(
-                f"/tasks/{t['id']}/assignment", headers=h, json={"event": "declined"}
+                f"/tasks/{t['id']}/assignment", headers=h, json={"event": "decline"}
             )
             assert r.status_code == 200, r.text
-            body = r.json()
+            body = r.json()["task"]
             assert body["responsible_id"] is None, "responsibility returns"
             assert body["status"] != "cancelled", "the commitment survives"
             assert body["ending_cause"] is None, "a decline is not an ending"
