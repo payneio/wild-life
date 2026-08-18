@@ -62,8 +62,24 @@ beforeEach(() => {
 describe("a moment's Log band", () => {
   it("is there, on an occasion", () => {
     mount(OCCASION)
-    expect(screen.getByText("Log")).toBeInTheDocument()
     expect(screen.getByPlaceholderText("What's on your mind?")).toBeInTheDocument()
+  })
+
+  /**
+   * On an occasion that has happened the composer *is* the record, so the band
+   * loses its heading — a rule reading "LOG" over the first thing on the page
+   * names the obvious. The previous assertion here was for that heading, which
+   * tested where the band sat rather than that it existed; what has to stay
+   * true is that there is somewhere to write.
+   */
+  it("leads, with no heading, once the occasion has happened", () => {
+    mount(OCCASION)
+    expect(screen.queryByText("Log")).not.toBeInTheDocument()
+  })
+
+  it("keeps its heading on an occasion still to come", () => {
+    mount({ ...OCCASION, started_at: "2099-01-01T17:00:00Z" } as Moment)
+    expect(screen.getByText("Log")).toBeInTheDocument()
   })
 
   // Not occasions-only: the exclusion was replaced by no rule at all, because

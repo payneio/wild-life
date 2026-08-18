@@ -460,7 +460,11 @@ export function Log({
   const seenMonths = new Set<number>()
 
   return (
-    <div className="space-y-4">
+    // Marked so `record layout coverage` can assert every record has a Log
+    // wherever it chose to put one. The band became placeable when an occasion
+    // needed the composer to lead, and a placeable band is a forgettable one
+    // unless something fails when it goes missing.
+    <div className="space-y-4" data-testid="log">
       <div className="flex items-end justify-between gap-3">
         <div>
           {heading && <h1 className="text-lg font-semibold text-slate-900">{heading}</h1>}

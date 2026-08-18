@@ -60,4 +60,27 @@ describe("record layout coverage", () => {
     const neverRendered = perShape[0].filter((f) => perShape.every((m) => m.includes(f)))
     expect(neverRendered).toEqual([])
   })
+
+  /**
+   * Every record can be written into, however it places the band.
+   *
+   * `<Record>` used to render the Log itself for everyone, so this was true by
+   * construction. `ownsLog` gave an entity the *position* — an occasion that has
+   * started leads with the composer, which a trailing band cannot do — and a
+   * position an entity chooses is a band an entity can forget. Being forgettable
+   * is exactly how nine objects ended up growing a `notes` column.
+   */
+  it.each(converted.map((d) => d.key))("%s: can be written into", (key) => {
+    const def = REGISTRY[key]
+    const shapes = VARIANTS[key] ?? [FIXTURES[key]]
+    for (const shape of shapes) {
+      const Detail = def.detail!
+      const { container, unmount } = mount(<Detail entity={shape as Entity} onClose={() => {}} />)
+      expect(
+        container.querySelector('[data-testid="log"]'),
+        `"${key}" renders no Log — every object that can be a moment's subject has somewhere to write`,
+      ).not.toBeNull()
+      unmount()
+    }
+  })
 })

@@ -402,6 +402,26 @@ export const MOMENT: Moment = {
  *  deadline to miss and only a target has a baseline — so no single row
  *  can exercise the whole layout. */
 export const VARIANTS: Record<string, Entity[]> = {
+  // An occasion is its own representation, and its lead moves with the clock:
+  // before it starts the job is settling the outside world, after it starts the
+  // job is what happened. Three shapes, because the branch that renders the
+  // RSVP is not the branch that renders what came of it.
+  moment: [
+    MOMENT,
+    { ...MOMENT, kind: "occasion", title: "Team sync", ended_at: "2026-07-21T13:00:00Z" as Instant, all_day: false } satisfies Moment,
+    {
+      ...MOMENT,
+      kind: "occasion",
+      title: "Orientation",
+      // Far enough out that the "before" branch is stable however long this
+      // suite outlives the person who wrote it.
+      started_at: "2099-01-01T17:00:00Z" as Instant,
+      ended_at: "2099-01-01T18:00:00Z" as Instant,
+      all_day: false,
+      withdrawn_at: "2098-12-01T09:00:00Z" as Instant,
+      withdrawal_reason: "The venue closed",
+    } satisfies Moment,
+  ],
   // A derived metric has no entry box and no cadence to be nagged about, so its
   // layout differs from a hand-logged one.
   metric: [
