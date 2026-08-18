@@ -5,7 +5,7 @@
 A single-user life-management app — CRM / Calendar / Journal / Planner. One
 person's system for areas, programs, projects, tasks, people, routines, goals,
 metrics, notes, health, and reviews. This is a monorepo: a FastAPI backend
-(`api/`) and a React SPA (`web/`), deployed together by [Wild PC](https://github.com/payneio/castle).
+(`api/`) and a React SPA (`web/`), deployed together by [Wild PC](https://git.civilsociety.dev/wild-cloud/wild-pc).
 
 It was previously two separate repos (web and API); their histories are
 preserved here under `web/` and `api/`.
@@ -23,11 +23,17 @@ preserved here under `web/` and `api/`.
   only — it says nothing about what is built, so a claim there may be unmet but
   cannot be out of date. Read it before proposing a change to how planning,
   commitment or scope work.
-- **@docs/scenarios.md** — S1–S43, the situations this system must survive: what
+- **@docs/scenarios.md** — S1–S48, the situations this system must survive: what
   it must be able to *represent* and what a person must be able to *do*, each with
   the failure it guards against. **A change is legitimate only if every one still
   has an answer** — that is the test the whole design is held to, so cite a scenario
   when justifying one.
+- **@docs/assignment.md** — the spec for what an assignment *is*: one loop
+  (offer, counter, accept, decline, deliver, settle, withdraw) over one intention,
+  and the rules that keep a decline from reading as an ending. **Nothing here is
+  built** — it exists so the concept is settled once, in a form implementable
+  either side of a system boundary. Read it before touching `tasks`, `requests`,
+  `commitments` or `delegations`; it is what the migration will cite.
 - **`api/`** — the authoritative model and REST surface. Read **@api/CLAUDE.md**
   before non-trivial backend work: it documents the Area→Program→Project→Task
   hierarchy, every entity/router, the pure-ASGI bearer auth, the isolated
@@ -83,11 +89,12 @@ Iterate with the dev servers; they never touch the live URLs. Publish separately
 
 ## Deploy & operate (Wild PC)
 
-This box runs [Wild PC](https://github.com/payneio/castle) (`/data/repos/castle`,
-CLI: `wildpc`). It builds, runs, routes, and supervises every app on the machine
-from source. You don't hand-write systemd units, Caddy routes, or env files —
-you edit **manifests** and run `wildpc apply`, which renders and reconciles the
-running system. Full model + docs: `/data/repos/castle/AGENTS.md`.
+This box runs [Wild PC](https://git.civilsociety.dev/wild-cloud/wild-pc)
+(`/data/repos/wild-pc`, CLI: `wildpc`). It builds, runs, routes, and supervises
+every app on the machine from source. You don't hand-write systemd units, Caddy
+routes, or env files — you edit **manifests** and run `wildpc apply`, which
+renders and reconciles the running system. Full model + docs:
+`/data/repos/wild-pc/AGENTS.md`.
 
 ### The two layers (where this app is declared)
 

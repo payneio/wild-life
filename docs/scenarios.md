@@ -212,6 +212,18 @@ else one.
 undecided — `api/docs/domain.md` → *What the domain has not decided*. This
 scenario is the test any answer must pass.
 
+**S46 · The commitment whose assignment lives elsewhere.** You owe a paper. The
+assignment is held somewhere that is not this system — another tool, a service you
+run separately, someone else's inbox. Three weeks of nothing, then they decline.
+*Must work:* the decline ends the assignment and reaches you as a decline, not as
+a deletion; the commitment is still yours and still due; and the whole exchange —
+who was asked, when, what was said, and the silence in between — is readable from
+the commitment without opening the other system.
+*Guards:* a coordination boundary that makes S21 unanswerable by putting the
+assignment's history out of reach. Splitting a system is legitimate; splitting a
+commitment from its own record is not. Note also what the split must *not* cost:
+S25 still has to answer in one query.
+
 **S23 · A meeting that generates commitments.** At a recurring meeting three
 decisions are made; you leave with two commitments, one yours and one on the
 team's behalf.
@@ -334,6 +346,26 @@ your behalf.
 *Open:* a moment has no actor — `api/docs/domain.md` → *Whose attention did a
 moment consume?* This scenario is the test.
 
+**S47 · Who actually did this.** A record was written on your behalf and you need
+to know by whom — not because you suspect anything, but because the answer has to
+be worth something on the day you do.
+*Must work:* the actor on the record is corroborated by something that actor did
+not write. An actor who could have named itself anything has not been identified.
+*Guards:* self-reported provenance. A bearer credential asserts the actor and
+nothing checks the assertion, so an actor holding two credentials, or one it was
+never issued, leaves a record indistinguishable from an honest one. S41 asks only
+that you can *see* what an agent did; this asks that it could not have been
+someone else — `api/docs/domain.md` → *Whose attention did a moment consume?*
+
+**S48 · The agent that subcontracts.** An agent you delegated to hands part of the
+work to a second agent you never chose, which hands part of it on again.
+*Must work:* see the chain — who asked whom, and for what — however long it gets,
+with accountability staying where it started. Withdrawing the first agent's
+authority must leave nothing downstream still working.
+*Guards:* accountability fanning out along the chain, which is the rule delegation
+is supposed to keep; and authority that outlives its grant, which is what happens
+when a delegate holds a credential of its own rather than one derived from yours.
+
 **S42 · Two screens.** The laptop is open on the timeline; you log a dose on the
 phone.
 *Must work:* the laptop shows it, without a refresh.
@@ -371,7 +403,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Areas, Programs, Projects | S16, S20, S45 |
 | Outcomes, evaluations, means-end | S15, S16, S18, S19 |
 | Reviews, review dashboard | S17, S18, S20, S45 |
-| Delegations, requests, assignment | S21, S22 |
+| Delegations, requests, assignment | S21, S22, S46 |
 | People, Organizations | S23, S24, S25 |
 | Merge, Duplicates | S24 |
 | Medications, Protocols, Routines, doses | S26, S27, S29 |
@@ -385,7 +417,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Whiteboard (the scratch buffer) | S1, S2, S39 |
 | Search | S38 |
 | History / change log | S40 |
-| Agents, API tokens | S41 |
+| Agents, API tokens | S41, S47, S48 |
 | SSE stream | S42 |
 | Settings, preferences | S43 |
 | Scheduled jobs, the job ledger | S44 |

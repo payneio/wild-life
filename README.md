@@ -5,7 +5,7 @@ CRM / Calendar / Journal / Planner.
 
 ## Layout
 
-| Path   | What                     | Stack             | Castle program  |
+| Path   | What                     | Stack             | Wild PC program |
 | ------ | ------------------------ | ----------------- | --------------- |
 | `api/` | Backend HTTP API         | FastAPI + SQLAlchemy (async), Postgres | `wild-life-api`  |
 | `web/` | Frontend SPA             | React + Vite + TanStack Query | `wild-life`      |
@@ -27,13 +27,13 @@ See `api/CLAUDE.md` for backend architecture, models, and migrations.
 
 ## Deploy
 
-Deployed by [castle](https://github.com/payneio/castle) as two programs that
-point at the subdirectories:
+Deployed by [Wild PC](https://git.civilsociety.dev/wild-cloud/wild-pc) as two
+programs that point at the subdirectories:
 
 - `wild-life-api` → `api/` (systemd service, `https://wild-life-api.civil.payne.io`)
 - `wild-life` → `web/` (static build served by the gateway, `https://wild-life.civil.payne.io`)
 
 ```bash
-castle apply wild-life-api   # rebuild + restart the API service
-castle apply wild-life       # rebuild + publish the web bundle
+wildpc apply wild-life-api   # rebuild + restart the API service
+wildpc apply wild-life       # rebuild + publish the web bundle
 ```

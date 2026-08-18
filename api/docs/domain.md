@@ -238,6 +238,54 @@ Two rules follow, and both are worth keeping:
 
 ---
 
+## Delegation asks four questions
+
+Delegation is four questions, not one, and only the last of them is this model's.
+
+| | the question | answered by |
+|---|---|---|
+| **identity** | who is this actor | a Person, and whatever portable form vouches for them |
+| **authority** | what may they do, on whose behalf | a grant, held apart from the thing granted |
+| **enforcement** | what can they in fact touch | the machine — a uid, a mode bit, a socket |
+| **commitment** | what is owed, by when, to what end, and what survives a refusal | **this model, and only this** |
+
+The first three are *external* by the test above: they exist only because other
+actors exist, and they are older and better solved than anything here. The fourth
+is core — it would still mean something if every other actor disappeared, because
+you make commitments to yourself.
+
+**They are separate because they are checked at different times.** Authority is
+ambient and instantaneous; it answers *may this act happen now*. A commitment is
+outstanding over an interval and is answered by whether it was discharged. A
+system that expresses delegation as permission can say who may act and can never
+say who owes what — and the substitution is silent, because **permission is not
+promise**.
+
+**The prior art covers the assignment and not the commitment, without exception.**
+The line is unbroken: [Winograd & Flores](https://en.wikipedia.org/wiki/Understanding_Computers_and_Cognition)'s
+conversation for action (1986); [FIPA-Request](https://www.fipa.org/specs/fipa00028/SC00028H.html)'s
+request/agree/refuse/inform-done and [Contract Net](https://www.fipa.org/specs/fipa00029/XC00029G.html)'s
+allocation by bid; iCalendar's `VTODO` with `PARTSTAT`, `DELEGATED-TO` and iTIP's
+`REQUEST`/`REPLY`/`COUNTER` ([RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html),
+[RFC 5546](https://datatracker.ietf.org/doc/rfc5546/)); [WS-HumanTask](https://docs.oasis-open.org/bpel4people/ws-humantask-1.1-spec-cs-01.html)'s
+claim/start/complete; and [A2A](https://a2a-protocol.org/v0.2.5/specification/)'s
+task lifecycle. Every one standardises who holds the work and whether they took
+it. None carries what is owed, to what end, or what becomes of the obligation when
+the holder refuses. Surveyed against a governance taxonomy the same hole appears
+from the other side — *"agent community governance constitutes a missing
+architectural layer above current interoperability standards, not a missing
+feature within them"* ([Kang & Diponegoro, 2026](https://arxiv.org/abs/2606.31498)).
+
+Two consequences. **Assignment is expressible in a standard and commitment is
+not**, which is why the loop may live behind a boundary while the obligation does
+not. And **every operating system's built-in way to act for someone else is
+impersonation** — `sudo -u`, a service account, a shared login. Each one drops
+the delegator from the record, inverting the rule that delegation moves
+Responsible and never Accountable. Whatever carries an assignment must name both
+parties; anything that makes the act look like the delegate's own cannot.
+
+---
+
 ## The scenarios
 
 They live in **`docs/scenarios.md`**, at the repository root, and a change to this
@@ -274,6 +322,12 @@ state machine**, or "they said no" reads as "it is over". The second is currentl
 violated in one place — `TaskStatus` contains `delegated` and `delivered` — and
 no row uses either value, so it is cheaper to fix now than it will ever be.
 
+What the prior-art survey narrows, without closing: *assignment* is the half every
+standard already speaks, so an answer that names it as one concept can be
+expressed in one, and an answer that keeps three cannot be expressed in any. That
+is an argument about legibility rather than a decision — the question is still
+whether asking, assigning and delegating differ in kind or only in payload.
+
 **Is a person assigned, or responsible, or both?** `tasks` carries
 `assignee_id` and `responsible_id` and they name the same person on every row.
 Either they are one concept with two names, or they are the RACI *R* and a
@@ -294,3 +348,10 @@ distinction or a duplication.
 **Whose attention did a moment consume?** A moment has a duration and no actor.
 That is a saving while one person writes every moment, and a defect the first
 time an agent writes one.
+
+Undecided beneath it, and only visible once there is more than one actor: whether
+an actor is *asserted* or *attested*. A bearer credential asserts — the writer
+names itself and nothing checks the claim, so the record is exactly as good as the
+writer's honesty. An attested actor is corroborated by something the actor did not
+write. The two are the same column and different evidence, and which one the model
+requires has never been stated.

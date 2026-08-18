@@ -1,11 +1,11 @@
 ---
 name: walk-a-scenario
-description: Read before judging whether a surface actually works. Runs an analytic walkthrough of one scenario from docs/scenarios.md against the real code — traces the path, costs it in decisions and navigations, scores six dimensions, and returns ranked fixes. Use this whenever a scenario is named (S1–S44), whenever the question is whether something is clunky, confusing, slow, expensive or missing, whenever a surface is being evaluated without usage data, and whenever a change needs checking against a scenario. The scenario set tests only whether an answer *exists*; this is what tests what the answer *costs*.
+description: Read before judging whether a surface actually works. Runs an analytic walkthrough of one scenario from docs/scenarios.md against the real code — traces the path, costs it in decisions and navigations, scores six dimensions, and returns ranked fixes. Use this whenever a scenario is named (S1–S48), whenever the question is whether something is clunky, confusing, slow, expensive or missing, whenever a surface is being evaluated without usage data, and whenever a change needs checking against a scenario. The scenario set tests only whether an answer *exists*; this is what tests what the answer *costs*.
 ---
 
 # Walking a scenario
 
-`docs/scenarios.md` is a floor, not a gradient. Every one of S1–S44 can have an
+`docs/scenarios.md` is a floor, not a gradient. Every one of S1–S48 can have an
 answer while the app is exhausting to use, because "has an answer" and "costs
 what it should" are different questions and only the first is written down.
 

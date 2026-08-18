@@ -16,7 +16,7 @@ repository spent an evening deleting rotted.
 
 ## 1. Which scenario forces this?
 
-`docs/scenarios.md` holds S1–S43 and states the test: *a change is legitimate
+`docs/scenarios.md` holds S1–S48 and states the test: *a change is legitimate
 only if every scenario still has an answer.* Run it **before** the migration, not
 after. `api/docs/domain.md` holds the definitions those scenarios exercise.
 

@@ -41,7 +41,7 @@ them, so the structure can be judged rather than admired.
 was used here it was named correctly and then short-circuited — motivating
 scenarios were taken from the current schema because it was to hand, which
 imported every distortion of the design under test. `docs/scenarios.md` holds
-S1–S43; a change is legitimate only if every one still has an answer. Adding a
+S1–S48; a change is legitimate only if every one still has an answer. Adding a
 scenario is how the system grows.
 
 The schema is not evidence. See `change-the-model` -> *The schema is not
