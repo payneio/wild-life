@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react"
 import { Outlet, useNavigate } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react"
 import FullCalendar from "@fullcalendar/react"
 import dayGridPlugin from "@fullcalendar/daygrid"
 import timeGridPlugin from "@fullcalendar/timegrid"
@@ -14,7 +14,7 @@ import type {
   EventDropArg,
   EventInput,
 } from "@fullcalendar/core"
-import type { EventResizeDoneArg } from "@fullcalendar/interaction"
+import type { DateClickArg, EventResizeDoneArg } from "@fullcalendar/interaction"
 import { Button, Modal } from "@/components/ui/primitives"
 import { Segmented } from "@/components/detail/kit"
 import { QuickCreate } from "@/components/QuickCreate"
@@ -108,6 +108,31 @@ interface PendingMove {
   revert: () => void
 }
 
+/**
+ * The range a single tap proposes.
+ *
+ * **A tap has to reach this, not only a drag.** FullCalendar's `select` needs a
+ * pointer drag, and on touch a *long press* — `longPressDelay` is 1000ms — so on
+ * a phone the only gesture for "put something here" was to hold a cell for a
+ * second and hope. Nothing said so, and there was no other way in: `select` was
+ * the sole route to the create modal, and the agenda is a list with no cell to
+ * press at all.
+ *
+ * It agrees with what `select` produces for a click deliberately: on a desktop
+ * both fire for the same click, and two paths from one gesture that proposed
+ * different events would be a coin toss over how long the thing you made is.
+ * One slot, which is what clicking a timed cell selects; a whole day in a grid
+ * that has no times.
+ */
+const SLOT_MINUTES = 30
+
+function slotFor(date: Date, allDay: boolean) {
+  const end = new Date(date)
+  if (allDay) end.setDate(end.getDate() + 1)
+  else end.setMinutes(end.getMinutes() + SLOT_MINUTES)
+  return { start: date.toISOString(), end: end.toISOString(), allDay }
+}
+
 /** The range the drag selected, shown back as the dialog's title. */
 function rangeLabel({
   start,
@@ -166,6 +191,27 @@ export function CalendarPage() {
     const now = new Date()
     return now >= view.activeStart && now < view.activeEnd ? now : view.currentStart
   }
+  /**
+   * What "New" proposes: the next half hour if today is on screen, otherwise
+   * nine in the morning on the day you are looking at.
+   *
+   * A button rather than only a gesture, because the agenda has no cell to tap
+   * and a month cell is a poor way to say a time — and because a surface whose
+   * only route to creating something is a gesture you have to already know
+   * about has, for anyone who does not, no route at all.
+   */
+  const proposedSlot = () => {
+    // A copy: `focusDate` hands back FullCalendar's own `currentStart`.
+    const start = new Date(focusDate() ?? new Date())
+    if (start.toDateString() === new Date().toDateString()) {
+      start.setSeconds(0, 0)
+      start.setMinutes(start.getMinutes() + (SLOT_MINUTES - (start.getMinutes() % SLOT_MINUTES)))
+    } else {
+      start.setHours(9, 0, 0, 0)
+    }
+    return slotFor(start, false)
+  }
+
   const swipe = useRef<{ x: number; y: number } | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
 
@@ -355,6 +401,15 @@ export function CalendarPage() {
               >
                 Today
               </Button>
+              <Button
+                size="sm"
+                className="shrink-0"
+                title="New event"
+                onClick={() => setCreating(proposedSlot())}
+              >
+                <Plus size={14} />
+                New
+              </Button>
             </div>
             <Segmented
               options={VIEWS}
@@ -414,6 +469,12 @@ export function CalendarPage() {
               setShowsToday(now >= arg.view.activeStart && now < arg.view.activeEnd)
             }}
             eventClick={onClick}
+            // A tap on a cell, which `select` does not answer on touch.
+            dateClick={(arg: DateClickArg) => setCreating(slotFor(arg.date, arg.allDay))}
+            // Still reachable by holding to drag a range out — at half the wait,
+            // since the tap now carries the common case and a full second of
+            // holding a phone reads as nothing happening.
+            selectLongPressDelay={500}
             select={(arg: DateSelectArg) =>
               setCreating({
                 start: arg.start.toISOString(),
