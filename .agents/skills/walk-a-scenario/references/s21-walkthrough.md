@@ -11,7 +11,6 @@ Read it for the shape, not the verdicts. The code will have moved.
 **Cost:** route A 3 decisions, 3 navigations ≈ 3×1.35 + 3×1.0 = 7.1 s to reach and
 offer the task; route B 2 decisions, 1 navigation. Measured, not scored.
 **Traced:** `web/src/components/AssignmentBar.tsx`,
-`web/src/entities/delegation/Detail.tsx`, `web/src/pages/DelegationsPage.tsx`,
 `web/src/components/OutcomeTasks.tsx`, `web/src/entities/outcome/Detail.tsx`,
 `api/src/wild_life/routers/tasks.py`, `api/src/wild_life/routers/reviews.py`,
 `api/src/wild_life/models/tasks.py`.

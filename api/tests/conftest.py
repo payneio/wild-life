@@ -234,3 +234,34 @@ def client(temp_data_dir: Path) -> Generator[TestClient, None, None]:
 def auth_headers() -> dict[str, str]:
     """Authorization header carrying the configured bearer token."""
     return {"Authorization": f"Bearer {settings.token}"}
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _purge_docket_test_entries() -> Generator[None, None, None]:
+    """Take the suite's docket entries back out of the live register.
+
+    The tests write to the real docket, because a test that skips when the thing
+    it tests is unavailable is the failure `require_db` above exists to prevent.
+    But a register is a record people read, and leaving eight fictions in it is
+    its own kind of wrong. Erasing is owner-only and is not how a conversation
+    ends -- see docket's `DELETE /entries/{id}`.
+    """
+    yield
+    if not (settings.docket_url and settings.docket_token):
+        return
+    import httpx
+
+    try:
+        with httpx.Client(base_url=settings.docket_url, timeout=5.0) as c:
+            h = {"Authorization": f"Bearer {settings.docket_token}"}
+            rows = c.get("/entries", params={"open_only": False}, headers=h).json()
+            for e in rows:
+                label = (e.get("subject_label") or "") + (e.get("terms") or "")
+                if any(m in label for m in _TEST_MARKS):
+                    c.delete(f"/entries/{e['id']}", headers=h)
+    except Exception as exc:  # never fail a green run on cleanup
+        print(f"warning: could not purge docket test entries: {exc}")
+
+
+#: Every prefix the suite stamps on things it creates.
+_TEST_MARKS = ("ZZ-", "[scenario-gap-test]", "MARK", "test:mark")
