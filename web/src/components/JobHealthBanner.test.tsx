@@ -73,4 +73,22 @@ describe("the banner that says the machinery stopped", () => {
     expect(screen.getByText("backup-data")).toBeInTheDocument()
     expect(screen.getByText(/has not run in 3 days/)).toBeInTheDocument()
   })
+
+  it("says minutes for a job whose silence is under an hour", () => {
+    // `calendar-reminders` ticks every 15 minutes and is the job S44's guard is
+    // about. Flooring to hours made its first hour of silence read "has not run
+    // in 0 hours" — a sentence that reports the failure and denies it at once.
+    standings.push(
+      job({ job: "calendar-reminders", state: "stale", silent_for_seconds: 20 * 60 }),
+    )
+    mount()
+    expect(screen.getByText(/has not run in 20 minutes/)).toBeInTheDocument()
+    expect(screen.queryByText(/0 hours/)).toBeNull()
+  })
+
+  it("does not say '1 hours'", () => {
+    standings.push(job({ job: "calendar-digest", state: "stale", silent_for_seconds: 3600 }))
+    mount()
+    expect(screen.getByText(/has not run in 1 hour\b/)).toBeInTheDocument()
+  })
 })

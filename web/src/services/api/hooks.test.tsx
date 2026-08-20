@@ -13,6 +13,7 @@
 // invisible by inspection: the key looks right, it just names the endpoint's
 // parent instead of the resource whose changes matter.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { todayISO } from "@/lib/date"
 import { renderHook, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -23,6 +24,7 @@ vi.mock("@/services/api/client", () => ({ apiClient: { get: (...a: unknown[]) =>
 
 const {
   useMetricEntries,
+  useRegimen,
   useRoutineInstances,
   usePersonAffiliations,
   useOrganizationAffiliations,
@@ -36,6 +38,8 @@ function wrapper(qc: QueryClient) {
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   )
 }
+
+const TODAY = todayISO()
 
 beforeEach(() => get.mockClear())
 
@@ -108,5 +112,33 @@ describe("the rule has teeth", () => {
     await qc.invalidateQueries({ queryKey: ["metrics"] })
     await new Promise((r) => setTimeout(r, 20))
     expect(get).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("a derived key is reachable by what actually changes it", () => {
+  /**
+   * `DERIVED_FROM` declares "a change to X should also refresh Y". The lookup
+   * runs *after* `entity_type` is normalised from the table name, so a key
+   * written with an underscore can never match — `group_readings` sat there
+   * unreachable, and its dependants were rescued only accidentally because
+   * recording a panel also writes entry rows through the ORM.
+   */
+  it("declares no key the normaliser can never produce", async () => {
+    const { DERIVED_FROM } = await import("@/services/api/live")
+    const bad = Object.keys(DERIVED_FROM).filter((k) => k.includes("_"))
+    expect(
+      bad,
+      "an entity_type reaches live.ts with hyphens, so an underscored key is dead",
+    ).toEqual([])
+  })
+
+  it("refreshes today's regimen when a rule changes", async () => {
+    // What is due today is computed from the rules and their protocols, so
+    // neither writes a `routine_instances` row when it changes. Nothing
+    // invalidated `["regimen", day]` at all.
+    const { DERIVED_FROM } = await import("@/services/api/live")
+    expect(DERIVED_FROM["routines"]).toContain("regimen")
+    expect(DERIVED_FROM["protocols"]).toContain("regimen")
+    await refetchesWhenChanges(() => useRegimen(TODAY), "regimen")
   })
 })

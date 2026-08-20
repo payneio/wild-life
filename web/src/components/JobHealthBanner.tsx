@@ -17,8 +17,19 @@ import type { JobStanding } from "@/services/api/types"
  */
 function describe(job: JobStanding): string {
   if (job.state === "stale") {
-    const hours = Math.floor((job.silent_for_seconds ?? 0) / 3600)
-    const since = hours >= 48 ? `${Math.floor(hours / 24)} days` : `${hours} hours`
+    // Minutes below an hour, or the tightest-cadence job reads "has not run in
+    // 0 hours" for the whole first hour of exactly the silence this exists to
+    // announce — `calendar-reminders` ticks every 15 minutes, and S44's guard is
+    // about that job.
+    const secs = job.silent_for_seconds ?? 0
+    const mins = Math.floor(secs / 60)
+    const hours = Math.floor(secs / 3600)
+    const since =
+      hours >= 48
+        ? `${Math.floor(hours / 24)} days`
+        : hours >= 1
+          ? `${hours} hour${hours === 1 ? "" : "s"}`
+          : `${mins} minute${mins === 1 ? "" : "s"}`
     return `has not run in ${since}`
   }
   if (job.state === "never_run") return "has never succeeded"

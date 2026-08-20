@@ -368,7 +368,14 @@ export function Log({
   const { data: focused } = moments.useGet(id ?? undefined)
   const focusedWhen = focused ? whenOf(focused) : null
   const permalinkYear = focusedWhen ? Number(focusedWhen.slice(0, 4)) : null
-  const year = permalinkYear ?? picked ?? years[0] ?? new Date().getFullYear()
+  // The year you are in, not the newest one present. `years[0]` is descending,
+  // so a single thing scheduled next year opened the band on *that* year — "1 in
+  // 2027" — with this year's history behind a select.
+  const thisYear = new Date().getFullYear()
+  const year =
+    permalinkYear ??
+    picked ??
+    (years.includes(thisYear) ? thisYear : (years[0] ?? thisYear))
 
   // Browse: year-scoped (fast first paint). Search (≥3 chars): fetch the whole
   // scoped corpus once and filter on the client so typing is instant.

@@ -28,7 +28,19 @@ export const appEventHandlers: Record<string, (e: Envelope) => void> = {}
  */
 export const DERIVED_FROM: Record<string, readonly string[]> = {
   "metric-entries": ["outcomes"],
-  "group_readings": ["group-readings", "metric-entries", "outcomes"],
+  // Hyphens, not underscores: the lookup happens *after* `entity_type` is
+  // normalised (`replace(/_/g, "-")`), so a key written the table's way can
+  // never match. `group_readings` sat here unreachable — its dependants were
+  // rescued only accidentally, because recording a panel also writes the entry
+  // rows through the ORM.
+  "group-readings": ["metric-entries", "outcomes"],
+  // What is due today is computed from the rules and the protocols that own
+  // them, so changing either changes the answer without touching a
+  // `routine_instances` row. Nothing invalidated this at all: a protocol edited
+  // on the phone left the laptop's Today saying the old thing until the tab was
+  // hidden for a minute.
+  routines: ["regimen"],
+  protocols: ["regimen"],
   // A project's `next_action` is the first available task in it, computed per
   // read. Completing, ranking or deferring a task changes it without touching
   // the `projects` row, so S45's "no available action" would keep reporting a
