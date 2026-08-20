@@ -2,9 +2,7 @@ import type { CalendarDay, Instant, WallTime } from "@/lib/date"
 import type {
   Allergy,
   Area,
-  Commitment,
   Decision,
-  Delegation,
   Entity,
   Outcome,
   InsurancePlan,
@@ -17,7 +15,6 @@ import type {
   Program,
   Project,
   Protocol,
-  Request,
   Resource,
   Review,
   Routine,
@@ -49,7 +46,6 @@ export const TASK: Task = {
   position: 1024,
   accountable_owner_id: null,
   responsible_id: null,
-  assignee_id: null,
   due_date: "2026-08-01" as CalendarDay,
   scheduled_date: "2026-07-28" as CalendarDay,
   not_before: null,
@@ -62,8 +58,6 @@ export const TASK: Task = {
   completed_at: null,
   ending_cause: null,
   ending_note: null,
-  claimed_by_id: null,
-  claimed_at: null,
   scope_type: "project" as const,
   scope_id: "33333333-3333-3333-3333-333333333333",
 }
@@ -135,40 +129,6 @@ export const PROGRAM: Program = {
   responsible_lead_id: null,
   review_frequency: "monthly",
   reporting_cadence: null,
-}
-
-export const COMMITMENT: Commitment = {
-  ...BASE,
-  description: "Send the signed lease back",
-  status: "open",
-  owner_id: null,
-  responsible_id: null,
-  beneficiary_id: null,
-  date_made: "2026-07-10" as CalendarDay,
-  due_date: "2026-07-30" as CalendarDay,
-  acceptance_status: null,
-  evidence: null,
-  entity_type: null,
-  entity_id: null,
-}
-
-export const REQUEST: Request = {
-  ...BASE,
-  subject: "Need the updated floor plan",
-  kind: "deliverable",
-  status: "open",
-  body: "The one with the revised kitchen wall",
-  requester_id: null,
-  addressee_id: null,
-  external_label: null,
-  needed_by: "2026-08-05" as CalendarDay,
-  follow_up_date: null,
-  resolved_at: null,
-  next_action: "Chase by email",
-  last_communication: null,
-  resolution: null,
-  entity_type: null,
-  entity_id: null,
 }
 
 export const REVIEW: Review = {
@@ -351,29 +311,6 @@ export const ROUTINE: Routine = {
   rationale: null,
 }
 
-export const DELEGATION: Delegation = {
-  ...BASE,
-  requested_outcome: "Draft the vendor comparison",
-  status: "requested",
-  priority: "medium",
-  delegator_id: null,
-  responsible_id: null,
-  accountable_owner_id: null,
-  date_delegated: "2026-07-15" as CalendarDay,
-  accepted_date: null,
-  expected_completion_date: "2026-08-01" as CalendarDay,
-  delivered_date: null,
-  follow_up_date: null,
-  last_contact_date: null,
-  acceptance_required: true,
-  escalation_level: 0,
-  instructions: "Three vendors, total cost of ownership",
-  latest_update: null,
-  completion_evidence: null,
-  entity_type: null,
-  entity_id: null,
-}
-
 export const MOMENT: Moment = {
   ...BASE,
   kind: "observation",
@@ -479,7 +416,6 @@ export const FIXTURES: Record<string, Entity> = {
   project: PROJECT,
   outcome: OUTCOME,
   routine: ROUTINE,
-  delegation: DELEGATION,
   moment: MOMENT,
   medication: MEDICATION,
   allergy: ALLERGY,
@@ -493,8 +429,6 @@ export const FIXTURES: Record<string, Entity> = {
   decision: DECISION,
   area: AREA,
   program: PROGRAM,
-  commitment: COMMITMENT,
-  request: REQUEST,
   review: REVIEW,
   organization: ORGANIZATION,
 }

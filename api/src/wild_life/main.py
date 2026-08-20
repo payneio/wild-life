@@ -25,6 +25,7 @@ from wild_life.db.session import AsyncSessionLocal
 from wild_life.identity import registry
 from wild_life.mail import scheduler as mail_scheduler
 from wild_life.routers import (
+    docket as docket_router,
     me,
     admin,
     calendar_mail,
@@ -49,13 +50,11 @@ from wild_life.routers import (
     protocols,
     push,
     reminders,
-    requests,
     reviews,
     routines,
     search,
     stream,
     tasks,
-    tracking,
     whiteboard,
 )
 from wild_life.routers import health as health_routes
@@ -183,6 +182,7 @@ async def health() -> JSONResponse:
 
 
 app.include_router(admin.router)
+app.include_router(docket_router.router)
 app.include_router(export.router)
 app.include_router(me.router)
 app.include_router(core.router)
@@ -205,8 +205,6 @@ app.include_router(whiteboard.router)
 app.include_router(moments.router)
 app.include_router(moments.images_router)
 app.include_router(occurrences.router)
-app.include_router(tracking.router)
-app.include_router(requests.router)
 app.include_router(reviews.router)
 app.include_router(knowledge.router)
 app.include_router(health_routes.router)
@@ -258,7 +256,7 @@ mcp_app = mcp.http_app(path="/")
 
 # --- Scoped worker MCP ----------------------------------------------------
 # A second, leaner MCP surface for delegated assistants at /mcp-worker: read
-# tools plus only the writes a worker may perform (tasks/notes/requests/
+# tools plus only the writes a worker may perform (tasks/notes/
 # delegations). Auth + row/field scope are enforced by the API itself —
 # FastMCP forwards the caller's bearer token to the internal call, so the
 # worker's identity and its limits apply. No owner token is baked in here (a
@@ -271,9 +269,6 @@ _WORKER_ROUTES = [
     RouteMap(methods=["POST"], pattern=r"^/tasks/[^/]+/claim$", mcp_type=_TOOL),
     RouteMap(methods=["POST"], pattern=r"^/tasks/[^/]+/release$", mcp_type=_TOOL),
     RouteMap(methods=["POST"], pattern=r"^/notes$", mcp_type=_TOOL),
-    RouteMap(methods=["POST"], pattern=r"^/requests$", mcp_type=_TOOL),
-    RouteMap(methods=["PATCH"], pattern=r"^/requests/[^/]+$", mcp_type=_TOOL),
-    RouteMap(methods=["POST"], pattern=r"^/requests/[^/]+/resolve$", mcp_type=_TOOL),
     RouteMap(methods=["POST"], pattern=r"^/delegations$", mcp_type=_TOOL),
     RouteMap(methods=["PATCH"], pattern=r"^/delegations/[^/]+$", mcp_type=_TOOL),
     # infra / admin never exposed to workers

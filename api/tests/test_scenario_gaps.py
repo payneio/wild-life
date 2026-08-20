@@ -539,22 +539,32 @@ class TestResolvingARequestUnblocksItsTask:
         h = auth_headers
         task = _mk(client, h, cleanup, "tasks", title=f"{MARK} blocked on an answer")
         client.patch(f"/tasks/{task['id']}", json={"status": "waiting"}, headers=h)
-        req = _mk(
-            client,
-            h,
-            cleanup,
-            "requests",
-            subject=f"{MARK} can we ship on the 5th?",
-            entity_type="task",
-            entity_id=task["id"],
-        )
-        client.post(
-            f"/requests/{req['id']}/resolve", json={"resolution": "yes"}, headers=h
-        )
+        # The question is an entry: someone owes an answer about this task.
+        who = _mk(client, h, cleanup, "people", name=f"{MARK} answerer")
+        posted = client.post(
+            f"/tasks/{task['id']}/assignment",
+            json={
+                "event": "offer",
+                "person_id": who["id"],
+                "terms": f"{MARK} can we ship on the 5th?",
+            },
+            headers=h,
+        ).json()
+        if posted.get("entry") is None:
+            pytest.skip(f"docket unavailable: {posted.get('docket_error')}")
+        eid, them = posted["entry"]["id"], f"wild-life:person:{who['id']}"
+        # They answer (recorded by us, since they have no account here), then we
+        # declare ourselves satisfied. That last move is what releases the task.
+        for move in ("accept", "deliver"):
+            client.post(
+                f"/docket/entries/{eid}/moves",
+                json={"move": move, "on_behalf_of": them},
+                headers=h,
+            )
+        client.post(f"/docket/entries/{eid}/moves", json={"move": "settle"}, headers=h)
 
-        assert client.get(f"/requests/{req['id']}", headers=h).json()["status"] == (
-            "resolved"
-        )
+        settled = client.get(f"/tasks/{task['id']}/assignment", headers=h).json()
+        assert settled["entry"] is None, "a settled conversation is no longer open"
         after = client.get(f"/tasks/{task['id']}", headers=h).json()
         assert after["status"] != "waiting", (
             "the answer arrived and the task is still blocked"

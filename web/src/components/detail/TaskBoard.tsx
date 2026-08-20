@@ -56,7 +56,6 @@ const SECTIONS: {
   { key: "in_progress", title: "In progress", statuses: ["in_progress"], drop: true },
   { key: "todo", title: "To do", statuses: ["inbox", "planned"], drop: true },
   { key: "waiting", title: "Waiting", statuses: ["waiting"] },
-  { key: "delegated", title: "Delegated", statuses: ["delegated", "delivered"] },
   { key: "done", title: "Done", statuses: ["completed"], capped: true },
 ]
 

@@ -6,8 +6,6 @@ import { LocationDetail as LocationRecord } from "@/entities/location/Detail"
 import { DecisionDetail as DecisionRecord } from "@/entities/decision/Detail"
 import { AreaDetail as AreaRecord } from "@/entities/area/Detail"
 import { ProgramDetail as ProgramRecord } from "@/entities/program/Detail"
-import { CommitmentDetail as CommitmentRecord } from "@/entities/commitment/Detail"
-import { RequestDetail as RequestRecord } from "@/entities/request/Detail"
 import { ReviewDetail as ReviewRecord } from "@/entities/review/Detail"
 import { OrganizationDetail as OrganizationRecord } from "@/entities/organization/Detail"
 import { MedicationDetail as MedicationRecord } from "@/entities/medication/Detail"
@@ -19,16 +17,13 @@ import { MetricGroupDetail as MetricGroupRecord } from "@/entities/metricGroup/D
 import { ProjectDetail as ProjectRecord } from "@/entities/project/Detail"
 import { OutcomeRecord } from "@/entities/outcome/Detail"
 import { RoutineDetail as RoutineRecord } from "@/entities/routine/Detail"
-import { DelegationDetail as DelegationRecord } from "@/entities/delegation/Detail"
 import { MomentDetail as MomentRecord } from "@/entities/moment/Detail"
 import type { createCrud } from "@/services/api/crud"
 import type { Entity, EntityType } from "@/services/api/types"
 import {
   allergies,
   areas,
-  commitments,
   decisions,
-  delegations,
   outcomes,
   insurancePlans,
   locations,
@@ -44,7 +39,6 @@ import {
   reviews,
   routines,
   tasks,
-  requests,
 } from "@/services/api/hooks"
 
 type Crud<T extends Entity> = ReturnType<typeof createCrud<T>>
@@ -223,9 +217,7 @@ export interface EntityDef {
 import {
   ALLERGY_FIELDS,
   AREA_FIELDS,
-  COMMITMENT_FIELDS,
   DECISION_FIELDS,
-  DELEGATION_FIELDS,
   OUTCOME_FIELDS,
   INSURANCE_FIELDS,
   LOCATION_FIELDS,
@@ -241,7 +233,6 @@ import {
   REVIEW_FIELDS,
   ROUTINE_FIELDS,
   TASK_FIELDS,
-  REQUEST_FIELDS,
 } from "@/services/api/fields"
 
 export const REGISTRY: Record<string, EntityDef> = {
@@ -308,8 +299,6 @@ export const REGISTRY: Record<string, EntityDef> = {
   // Tightest first, though the API now guarantees only one is ever set.
   task: { key: "task", label: "Task", crud: tasks, fields: TASK_FIELDS, title: (e) => e.title, parent: (e) => scopeOf(e), entityType: "task", titleField: "title", quickCreate: true, detail: TaskRecord, relations: [
   ] },
-  delegation: { key: "delegation", label: "Delegation", crud: delegations, fields: DELEGATION_FIELDS, title: (e) => e.requested_outcome, entityType: "delegation", titleField: "requested_outcome", quickCreate: true, detail: DelegationRecord, relations: [
-  ] },
   review: { key: "review", label: "Review", crud: reviews, fields: REVIEW_FIELDS, title: (e) => `${e.review_type} review`, entityType: "review", titleField: "review_type", detail: ReviewRecord, relations: [
   ] },
   organization: { key: "organization", label: "Organization", crud: organizations, fields: ORGANIZATION_FIELDS, title: (e) => e.name, context: (e) => e.org_type ?? undefined, entityType: "organization", titleField: "name", quickCreate: true, detail: OrganizationRecord, relations: [
@@ -322,10 +311,6 @@ export const REGISTRY: Record<string, EntityDef> = {
   // read off a privileged column — which is what lets one moment concern the
   // program and the medication both.
   moment: { key: "moment", label: "Moment", crud: moments, fields: MOMENT_FIELDS, title: (e) => e.title || "(untitled)", entityType: "moment", titleField: "title", detail: MomentRecord },
-  commitment: { key: "commitment", label: "Commitment", crud: commitments, fields: COMMITMENT_FIELDS, title: (e) => e.description, entityType: "commitment", titleField: "description", quickCreate: true, detail: CommitmentRecord, relations: [
-  ] },
-  request: { key: "request", label: "Request", crud: requests, fields: REQUEST_FIELDS, title: (e) => e.subject, entityType: "request", titleField: "subject", quickCreate: true, detail: RequestRecord, relations: [
-  ] },
   decision: { key: "decision", label: "Decision", crud: decisions, fields: DECISION_FIELDS, title: (e) => e.question, entityType: "decision", titleField: "question", quickCreate: true, detail: DecisionRecord, relations: [
   ] },
   resource: { key: "resource", label: "Resource", crud: resources, fields: RESOURCE_FIELDS, title: (e) => e.title, context: (e) => e.resource_type ?? undefined, entityType: "resource", titleField: "title", quickCreate: true, detail: ResourceRecord },

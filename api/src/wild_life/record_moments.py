@@ -28,10 +28,11 @@ import uuid
 from datetime import date, datetime, time, timezone
 from typing import Any, Iterable
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, literal_column, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wild_life.models.history import ChangeLog
 from wild_life.models.intentions import IntentionMoment
 from wild_life.models.moments import Moment, MomentDose, MomentLink, MomentReading
 
@@ -56,6 +57,43 @@ def instant(d: date | datetime | None) -> datetime | None:
     if isinstance(d, datetime):
         return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
     return datetime.combine(d, time(12, 0), tzinfo=timezone.utc)
+
+
+async def _log_moment(
+    session: AsyncSession,
+    action: str,
+    moment_id: uuid.UUID,
+    label: str | None,
+    changes: dict[str, Any] | None = None,
+) -> None:
+    """Write the `change_log` row the ORM listener cannot see.
+
+    `db/audit.py` hooks `Session.before_flush`, so it observes the unit of work
+    and nothing else — its own docstring says a Core statement "never reaches
+    this listener at all". Every writer in this module is Core, by design: the
+    upsert is what makes a derived moment idempotent against its source row. The
+    consequence was that **every** dose, completion, measurement and visit was
+    written silently: no `change_log` row, so no `pg_notify`, so no SSE, so a
+    second screen never learned (S42) and the history feed never contained one
+    (S40). ~80% of recent moment writes went this way.
+
+    Written here rather than as a database trigger deliberately. A trigger cannot
+    be forgotten, but it also fires on backfills and migrations — `LocationPing`
+    is already exempted from auditing for exactly that volume reason — and it
+    would put the mechanism somewhere no reader of this module would find it.
+    What stops the *next* Core writer forgetting is the check in
+    `tests/test_moment_invariants.py`, which enumerates the `source_ref` prefixes
+    present in the database rather than a hand-written list of writers.
+    """
+    await session.execute(
+        insert(ChangeLog).values(
+            entity_type="moments",
+            entity_id=moment_id,
+            entity_label=label,
+            action=action,
+            changes=changes or {},
+        )
+    )
 
 
 async def upsert_moment(
@@ -93,9 +131,21 @@ async def upsert_moment(
             index_elements=[Moment.source_ref],
             set_={k: v for k, v in values.items() if k != "source_ref"},
         )
-        .returning(Moment.id)
+        # `xmax = 0` is true only for a row this statement inserted; on the
+        # conflict path it carries the updating transaction's id. That is what
+        # lets one statement say which of the two happened, so the history feed
+        # can distinguish a dose being recorded from one being corrected.
+        .returning(Moment.id, literal_column("xmax = 0").label("inserted"))
     )
-    return (await session.execute(stmt)).scalar_one()
+    mid, inserted = (await session.execute(stmt)).one()
+    await _log_moment(
+        session,
+        "insert" if inserted else "update",
+        mid,
+        title,
+        {"kind": kind, "source_ref": source_ref},
+    )
+    return mid
 
 
 async def set_links(
@@ -135,8 +185,20 @@ async def forget(session: AsyncSession, *source_refs: str) -> None:
     Deleting the row an act was derived from should take its moment with it;
     otherwise the timeline keeps asserting something that no longer happened.
     """
-    if source_refs:
-        await session.execute(delete(Moment).where(Moment.source_ref.in_(source_refs)))
+    if not source_refs:
+        return
+    doomed = (
+        await session.execute(
+            select(Moment.id, Moment.title, Moment.kind).where(
+                Moment.source_ref.in_(source_refs)
+            )
+        )
+    ).all()
+    await session.execute(delete(Moment).where(Moment.source_ref.in_(source_refs)))
+    # After the delete, so a failed delete cannot announce itself. Un-checking a
+    # mis-tapped dose used to leave the other screen asserting it indefinitely.
+    for mid, title, kind in doomed:
+        await _log_moment(session, "delete", mid, title, {"kind": kind})
 
 
 async def link_intention(
@@ -364,12 +426,10 @@ async def record_metric_entry(session: AsyncSession, entry: Any) -> None:
 # the table is called.
 FINISHES: dict[str, tuple[str, str, str]] = {
     # entity_type: (date attribute, label attribute, kind)
-    "request": ("resolved_at", "subject", "completion"),
     "outcome": ("satisfied_at", "statement", "completion"),
     "review": ("completed_at", "review_type", "completion"),
     "decision": ("decided_on", "question", "decision"),
     "allergy": ("noted_on", "substance", "observation"),
-    "commitment": ("date_made", "description", "exchange"),
 }
 
 

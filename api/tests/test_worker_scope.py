@@ -95,7 +95,7 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
 
         # reassign (disallowed field) even in scope -> 403
         r = client.patch(
-            f"/tasks/{t_in['id']}", headers=wh, json={"assignee_id": person["id"]}
+            f"/tasks/{t_in['id']}", headers=wh, json={"responsible_id": person["id"]}
         )
         assert r.status_code == 403, r.text
 
@@ -108,7 +108,7 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
         # create with no scope -> assignee forced to self
         own = _post(client, wh, "/tasks", title=f"{MARK} own")
         made["tasks"].append(own["id"])
-        assert own["assignee_id"] == person["id"]
+        assert own["responsible_id"] == person["id"]
 
         # coarse denials
         assert client.delete(f"/tasks/{t_in['id']}", headers=wh).status_code == 403
@@ -189,7 +189,7 @@ def test_actionable_queue(
             owner,
             "/tasks",
             title=f"{MARK} assigned-coder",
-            assignee_id=coder["id"],
+            responsible_id=coder["id"],
             project_id=proj["id"],
         )
         t_planner = _post(
@@ -197,7 +197,7 @@ def test_actionable_queue(
             owner,
             "/tasks",
             title=f"{MARK} assigned-planner",
-            assignee_id=planner["id"],
+            responsible_id=planner["id"],
         )
         t_area = _post(
             client, owner, "/tasks", title=f"{MARK} unassigned-area", area_id=area["id"]
@@ -214,7 +214,7 @@ def test_actionable_queue(
             owner,
             "/tasks",
             title=f"{MARK} blocked",
-            assignee_id=planner["id"],
+            responsible_id=planner["id"],
             status="waiting",
         )
         m["tasks"] += [

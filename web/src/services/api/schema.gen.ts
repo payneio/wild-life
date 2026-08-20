@@ -189,43 +189,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/commitments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List All */
-        get: operations["commitments_list"];
-        put?: never;
-        /** Create */
-        post: operations["commitments_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/commitments/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get One */
-        get: operations["commitments_get"];
-        put?: never;
-        post?: never;
-        /** Delete */
-        delete: operations["commitments_delete"];
-        options?: never;
-        head?: never;
-        /** Update */
-        patch: operations["commitments_update"];
-        trace?: never;
-    };
     "/decisions": {
         parameters: {
             query?: never;
@@ -263,43 +226,6 @@ export interface paths {
         patch: operations["decisions_update"];
         trace?: never;
     };
-    "/delegations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List All */
-        get: operations["delegations_list"];
-        put?: never;
-        /** Create */
-        post: operations["delegations_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/delegations/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get One */
-        get: operations["delegations_get"];
-        put?: never;
-        post?: never;
-        /** Delete */
-        delete: operations["delegations_delete"];
-        options?: never;
-        head?: never;
-        /** Update */
-        patch: operations["delegations_update"];
-        trace?: never;
-    };
     "/derivations": {
         parameters: {
             query?: never;
@@ -312,6 +238,74 @@ export interface paths {
          * @description The computations a derived metric can name, for a picker to offer.
          */
         get: operations["list_derivations_derivations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docket/entries/{entry_id}/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make Move
+         * @description Answer. Refusals come back as-is: docket decides what may be moved from
+         *     where, and restating that rule here would let the two disagree.
+         *
+         *     One thing happens on this side, because it is about a task and tasks are
+         *     ours: **answering releases the work that was waiting for it** (S22). A task
+         *     parked in `waiting` because somebody owed you an answer is not waiting any
+         *     more once they have given it, and nothing else would ever clear it.
+         */
+        post: operations["docket_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docket/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inbox
+         * @description Open entries where you are the delegate — what somebody is waiting on you
+         *     for. An agent that needs a decision opens one of these (S22).
+         */
+        get: operations["docket_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/docket/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outbox
+         * @description Open entries where you are the requester — what you are waiting on, and
+         *     how long it has been quiet.
+         */
+        get: operations["docket_outbox"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2017,83 +2011,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/requests": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Requests */
-        get: operations["requests_list"];
-        put?: never;
-        /** Create Request */
-        post: operations["requests_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/requests/inbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * My Inbox
-         * @description Open Requests addressed to the caller — their inbox.
-         */
-        get: operations["requests_inbox"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/requests/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Request */
-        get: operations["requests_get"];
-        put?: never;
-        post?: never;
-        /** Delete Request */
-        delete: operations["requests_delete"];
-        options?: never;
-        head?: never;
-        /** Update Request */
-        patch: operations["requests_update"];
-        trace?: never;
-    };
-    "/requests/{item_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Resolve Request
-         * @description Answer a Request — only its addressee (or the owner) may resolve it.
-         */
-        post: operations["requests_resolve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/resources": {
         parameters: {
             query?: never;
@@ -2476,26 +2393,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/tasks/{item_id}/claim": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Claim Task
-         * @description Atomically claim a task so exactly one worker/agent works it (409 if taken).
-         */
-        post: operations["tasks_claim"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/tasks/{item_id}/move": {
         parameters: {
             query?: never;
@@ -2556,26 +2453,6 @@ export interface paths {
         post?: never;
         /** Unserve Objective */
         delete: operations["tasks_unserve_objective"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/tasks/{item_id}/release": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Release Task
-         * @description Release a claim (only your own, or a stale one, unless you're the owner).
-         */
-        post: operations["tasks_release"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3126,103 +3003,6 @@ export interface components {
              */
             id: string;
         };
-        /** CommitmentCreate */
-        CommitmentCreate: {
-            /** Acceptance Status */
-            acceptance_status?: string | null;
-            /** Beneficiary Id */
-            beneficiary_id?: string | null;
-            /** Date Made */
-            date_made?: CalendarDay | null;
-            /** Description */
-            description: string;
-            /** Due Date */
-            due_date?: CalendarDay | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Evidence */
-            evidence?: string | null;
-            /** Owner Id */
-            owner_id?: string | null;
-            /** Responsible Id */
-            responsible_id?: string | null;
-            /**
-             * Status
-             * @default open
-             * @enum {string}
-             */
-            status: "open" | "in_progress" | "waiting" | "fulfilled" | "broken" | "cancelled";
-        };
-        /** CommitmentRead */
-        CommitmentRead: {
-            /** Acceptance Status */
-            acceptance_status: string | null;
-            /** Beneficiary Id */
-            beneficiary_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: Instant;
-            /** Date Made */
-            date_made: CalendarDay | null;
-            /** Description */
-            description: string;
-            /** Due Date */
-            due_date: CalendarDay | null;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Entity Type */
-            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Evidence */
-            evidence: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Owner Id */
-            owner_id: string | null;
-            /** Responsible Id */
-            responsible_id: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "in_progress" | "waiting" | "fulfilled" | "broken" | "cancelled";
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: Instant;
-        };
-        /** CommitmentUpdate */
-        CommitmentUpdate: {
-            /** Acceptance Status */
-            acceptance_status?: string | null;
-            /** Beneficiary Id */
-            beneficiary_id?: string | null;
-            /** Date Made */
-            date_made?: CalendarDay | null;
-            /** Description */
-            description?: string | null;
-            /** Due Date */
-            due_date?: CalendarDay | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Evidence */
-            evidence?: string | null;
-            /** Owner Id */
-            owner_id?: string | null;
-            /** Responsible Id */
-            responsible_id?: string | null;
-            /** Status */
-            status?: ("open" | "in_progress" | "waiting" | "fulfilled" | "broken" | "cancelled") | null;
-        };
         /**
          * ContactMethod
          * @description A phone or email with an optional type label (mobile/home/work…).
@@ -3262,7 +3042,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Options Considered */
             options_considered?: string | null;
             /** Owner Id */
@@ -3290,7 +3070,7 @@ export interface components {
             /** Entity Id */
             entity_id: string | null;
             /** Entity Type */
-            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /**
              * Id
              * Format: uuid
@@ -3323,7 +3103,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Options Considered */
             options_considered?: string | null;
             /** Owner Id */
@@ -3334,164 +3114,6 @@ export interface components {
             rationale?: string | null;
             /** Review Date */
             review_date?: CalendarDay | null;
-        };
-        /** DelegationCreate */
-        DelegationCreate: {
-            /**
-             * Acceptance Required
-             * @default false
-             */
-            acceptance_required: boolean;
-            /** Accepted Date */
-            accepted_date?: CalendarDay | null;
-            /** Accountable Owner Id */
-            accountable_owner_id?: string | null;
-            /** Completion Evidence */
-            completion_evidence?: string | null;
-            /** Date Delegated */
-            date_delegated?: CalendarDay | null;
-            /** Delegator Id */
-            delegator_id?: string | null;
-            /** Delivered Date */
-            delivered_date?: CalendarDay | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /**
-             * Escalation Level
-             * @default 0
-             */
-            escalation_level: number;
-            /** Expected Completion Date */
-            expected_completion_date?: CalendarDay | null;
-            /** Follow Up Date */
-            follow_up_date?: CalendarDay | null;
-            /** Instructions */
-            instructions?: string | null;
-            /** Last Contact Date */
-            last_contact_date?: CalendarDay | null;
-            /** Latest Update */
-            latest_update?: string | null;
-            /**
-             * Priority
-             * @default medium
-             * @enum {string}
-             */
-            priority: "low" | "medium" | "high" | "urgent";
-            /** Requested Outcome */
-            requested_outcome: string;
-            /** Responsible Id */
-            responsible_id?: string | null;
-            /**
-             * Status
-             * @default draft
-             * @enum {string}
-             */
-            status: "draft" | "requested" | "accepted" | "in_progress" | "waiting_for_update" | "blocked" | "delivered" | "revision_requested" | "accepted_as_complete" | "declined" | "reassigned" | "cancelled";
-        };
-        /** DelegationRead */
-        DelegationRead: {
-            /** Acceptance Required */
-            acceptance_required: boolean;
-            /** Accepted Date */
-            accepted_date: CalendarDay | null;
-            /** Accountable Owner Id */
-            accountable_owner_id: string | null;
-            /** Completion Evidence */
-            completion_evidence: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: Instant;
-            /** Date Delegated */
-            date_delegated: CalendarDay | null;
-            /** Delegator Id */
-            delegator_id: string | null;
-            /** Delivered Date */
-            delivered_date: CalendarDay | null;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Entity Type */
-            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Escalation Level */
-            escalation_level: number;
-            /** Expected Completion Date */
-            expected_completion_date: CalendarDay | null;
-            /** Follow Up Date */
-            follow_up_date: CalendarDay | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Instructions */
-            instructions: string | null;
-            /** Last Contact Date */
-            last_contact_date: CalendarDay | null;
-            /** Latest Update */
-            latest_update: string | null;
-            /**
-             * Priority
-             * @enum {string}
-             */
-            priority: "low" | "medium" | "high" | "urgent";
-            /** Requested Outcome */
-            requested_outcome: string;
-            /** Responsible Id */
-            responsible_id: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "draft" | "requested" | "accepted" | "in_progress" | "waiting_for_update" | "blocked" | "delivered" | "revision_requested" | "accepted_as_complete" | "declined" | "reassigned" | "cancelled";
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: Instant;
-        };
-        /** DelegationUpdate */
-        DelegationUpdate: {
-            /** Acceptance Required */
-            acceptance_required?: boolean | null;
-            /** Accepted Date */
-            accepted_date?: CalendarDay | null;
-            /** Accountable Owner Id */
-            accountable_owner_id?: string | null;
-            /** Completion Evidence */
-            completion_evidence?: string | null;
-            /** Date Delegated */
-            date_delegated?: CalendarDay | null;
-            /** Delegator Id */
-            delegator_id?: string | null;
-            /** Delivered Date */
-            delivered_date?: CalendarDay | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Escalation Level */
-            escalation_level?: number | null;
-            /** Expected Completion Date */
-            expected_completion_date?: CalendarDay | null;
-            /** Follow Up Date */
-            follow_up_date?: CalendarDay | null;
-            /** Instructions */
-            instructions?: string | null;
-            /** Last Contact Date */
-            last_contact_date?: CalendarDay | null;
-            /** Latest Update */
-            latest_update?: string | null;
-            /** Priority */
-            priority?: ("low" | "medium" | "high" | "urgent") | null;
-            /** Requested Outcome */
-            requested_outcome?: string | null;
-            /** Responsible Id */
-            responsible_id?: string | null;
-            /** Status */
-            status?: ("draft" | "requested" | "accepted" | "in_progress" | "waiting_for_update" | "blocked" | "delivered" | "revision_requested" | "accepted_as_complete" | "declined" | "reassigned" | "cancelled") | null;
         };
         /** DerivationInfo */
         DerivationInfo: {
@@ -4235,7 +3857,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "person" | "organization" | "location" | "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy";
+            type: "person" | "organization" | "location" | "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy";
         };
         /** MetricCreate */
         MetricCreate: {
@@ -4254,7 +3876,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4347,7 +3969,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /** Name */
             name: string;
         };
@@ -4369,7 +3991,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4390,7 +4012,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Name */
             name?: string | null;
         };
@@ -4416,7 +4038,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4458,7 +4080,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4571,7 +4193,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Role
              * @enum {string}
@@ -4596,7 +4218,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Role
              * @enum {string}
@@ -4909,7 +4531,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Kind
              * @enum {string}
@@ -5007,7 +4629,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -5056,7 +4678,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Kind */
             kind?: ("standard" | "target") | null;
             /** Metric Id */
@@ -5294,7 +4916,7 @@ export interface components {
              * Involves
              * @default []
              */
-            involves: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            involves: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
             /** Name */
             name: string;
             /** Purpose */
@@ -5335,7 +4957,7 @@ export interface components {
              */
             id: string;
             /** Involves */
-            involves: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            involves: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
             /** Name */
             name: string;
             /** Purpose */
@@ -5370,7 +4992,7 @@ export interface components {
             /** Ended Date */
             ended_date?: CalendarDay | null;
             /** Involves */
-            involves?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[] | null;
+            involves?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[] | null;
             /** Name */
             name?: string | null;
             /** Purpose */
@@ -5690,135 +5312,6 @@ export interface components {
             /** Subscriptions */
             subscriptions: number;
         };
-        /** RequestCreate */
-        RequestCreate: {
-            /** Addressee Id */
-            addressee_id?: string | null;
-            /** Body */
-            body?: string | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** External Label */
-            external_label?: string | null;
-            /** Follow Up Date */
-            follow_up_date?: CalendarDay | null;
-            /**
-             * Kind
-             * @default question
-             * @enum {string}
-             */
-            kind: "question" | "decision" | "input" | "deliverable";
-            /** Last Communication */
-            last_communication?: string | null;
-            /** Needed By */
-            needed_by?: CalendarDay | null;
-            /** Next Action */
-            next_action?: string | null;
-            /** Requester Id */
-            requester_id?: string | null;
-            /** Resolution */
-            resolution?: string | null;
-            /**
-             * Status
-             * @default open
-             * @enum {string}
-             */
-            status: "open" | "resolved" | "cancelled";
-            /** Subject */
-            subject: string;
-        };
-        /** RequestRead */
-        RequestRead: {
-            /** Addressee Id */
-            addressee_id: string | null;
-            /** Body */
-            body: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: Instant;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Entity Type */
-            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** External Label */
-            external_label: string | null;
-            /** Follow Up Date */
-            follow_up_date: CalendarDay | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "question" | "decision" | "input" | "deliverable";
-            /** Last Communication */
-            last_communication: string | null;
-            /** Needed By */
-            needed_by: CalendarDay | null;
-            /** Next Action */
-            next_action: string | null;
-            /** Requester Id */
-            requester_id: string | null;
-            /** Resolution */
-            resolution: string | null;
-            /** Resolved At */
-            resolved_at: Instant | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "resolved" | "cancelled";
-            /** Subject */
-            subject: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: Instant;
-        };
-        /** RequestResolve */
-        RequestResolve: {
-            /** Resolution */
-            resolution?: string | null;
-        };
-        /** RequestUpdate */
-        RequestUpdate: {
-            /** Addressee Id */
-            addressee_id?: string | null;
-            /** Body */
-            body?: string | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** External Label */
-            external_label?: string | null;
-            /** Follow Up Date */
-            follow_up_date?: CalendarDay | null;
-            /** Kind */
-            kind?: ("question" | "decision" | "input" | "deliverable") | null;
-            /** Last Communication */
-            last_communication?: string | null;
-            /** Needed By */
-            needed_by?: CalendarDay | null;
-            /** Next Action */
-            next_action?: string | null;
-            /** Resolution */
-            resolution?: string | null;
-            /** Resolved At */
-            resolved_at?: Instant | null;
-            /** Status */
-            status?: ("open" | "resolved" | "cancelled") | null;
-            /** Subject */
-            subject?: string | null;
-        };
         /** ResourceCreate */
         ResourceCreate: {
             /** Description */
@@ -5826,7 +5319,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Resource Type */
             resource_type?: string | null;
             /** Title */
@@ -5846,7 +5339,7 @@ export interface components {
             /** Entity Id */
             entity_id: string | null;
             /** Entity Type */
-            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /**
              * Id
              * Format: uuid
@@ -5871,7 +5364,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Resource Type */
             resource_type?: string | null;
             /** Title */
@@ -5902,7 +5395,7 @@ export interface components {
              * Review Type
              * @enum {string}
              */
-            review_type: "daily" | "weekly" | "monthly" | "quarterly" | "area" | "program" | "project" | "delegation";
+            review_type: "daily" | "weekly" | "monthly" | "quarterly" | "area" | "program" | "project";
             /** Risks */
             risks?: string | null;
         };
@@ -5911,6 +5404,10 @@ export interface components {
          * @description Everything a periodic review should catch, grouped by what's wrong.
          */
         ReviewDashboard: {
+            /** Awaiting Me */
+            awaiting_me: components["schemas"]["DashRow"][];
+            /** Awaiting Them */
+            awaiting_them: components["schemas"]["DashRow"][];
             /** Claims Awaiting Evaluation */
             claims_awaiting_evaluation: components["schemas"]["DashRow"][];
             /** Completed With Open Tasks */
@@ -5919,8 +5416,8 @@ export interface components {
             conditions_without_protocol: components["schemas"]["DashRow"][];
             /** Delegated Without Owner */
             delegated_without_owner: components["schemas"]["DashRow"][];
-            /** Delegation Followups */
-            delegation_followups: components["schemas"]["DashRow"][];
+            /** Docket Reachable */
+            docket_reachable: boolean;
             /** Due Today */
             due_today: components["schemas"]["DashRow"][];
             /**
@@ -5936,28 +5433,22 @@ export interface components {
             low_adherence: components["schemas"]["DashRow"][];
             /** Metrics Overdue */
             metrics_overdue: components["schemas"]["DashRow"][];
-            /** My Inbox */
-            my_inbox: components["schemas"]["DashRow"][];
-            /** Open Requests */
-            open_requests: components["schemas"]["DashRow"][];
             /** Outcomes Overdue */
             outcomes_overdue: components["schemas"]["DashRow"][];
-            /** Overdue Delegations */
-            overdue_delegations: components["schemas"]["DashRow"][];
+            /** Overdue Entries */
+            overdue_entries: components["schemas"]["DashRow"][];
             /** Overdue Tasks */
             overdue_tasks: components["schemas"]["DashRow"][];
             /** Projects Missing Next Action */
             projects_missing_next_action: components["schemas"]["DashRow"][];
-            /** Request Followups */
-            request_followups: components["schemas"]["DashRow"][];
+            /** Quiet Entries */
+            quiet_entries: components["schemas"]["DashRow"][];
             /** Stale Projects */
             stale_projects: components["schemas"]["DashRow"][];
             /** Unclear Ownership */
             unclear_ownership: components["schemas"]["DashRow"][];
             /** Unexamined Scopes */
             unexamined_scopes: components["schemas"]["DashRow"][];
-            /** Unreviewed Deliverables */
-            unreviewed_deliverables: components["schemas"]["DashRow"][];
             /** Untouched Tasks */
             untouched_tasks: components["schemas"]["DashRow"][];
             /** Waiting Without Blocker */
@@ -5993,7 +5484,7 @@ export interface components {
              * Review Type
              * @enum {string}
              */
-            review_type: "daily" | "weekly" | "monthly" | "quarterly" | "area" | "program" | "project" | "delegation";
+            review_type: "daily" | "weekly" | "monthly" | "quarterly" | "area" | "program" | "project";
             /** Risks */
             risks: string | null;
             /**
@@ -6019,7 +5510,7 @@ export interface components {
             /** Period Start */
             period_start?: CalendarDay | null;
             /** Review Type */
-            review_type?: ("daily" | "weekly" | "monthly" | "quarterly" | "area" | "program" | "project" | "delegation") | null;
+            review_type?: ("daily" | "weekly" | "monthly" | "quarterly" | "area" | "program" | "project") | null;
             /** Risks */
             risks?: string | null;
         };
@@ -6387,8 +5878,6 @@ export interface components {
             accountable_owner_id?: string | null;
             /** Area Id */
             area_id?: string | null;
-            /** Assignee Id */
-            assignee_id?: string | null;
             /** Blocked By Task Id */
             blocked_by_task_id?: string | null;
             /** Completed At */
@@ -6430,13 +5919,13 @@ export interface components {
             /** Scope Id */
             scope_id?: string | null;
             /** Scope Type */
-            scope_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            scope_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /**
              * Status
              * @default inbox
              * @enum {string}
              */
-            status: "inbox" | "planned" | "in_progress" | "waiting" | "delegated" | "delivered" | "completed" | "cancelled";
+            status: "inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled";
             /** Title */
             title: string;
             /** Waiting On */
@@ -6460,7 +5949,7 @@ export interface components {
             /** Before Id */
             before_id?: string | null;
             /** Status */
-            status?: ("inbox" | "planned" | "in_progress" | "waiting" | "delegated" | "delivered" | "completed" | "cancelled") | null;
+            status?: ("inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled") | null;
         };
         /** TaskRead */
         TaskRead: {
@@ -6468,14 +5957,8 @@ export interface components {
             acceptance_required: boolean;
             /** Accountable Owner Id */
             accountable_owner_id: string | null;
-            /** Assignee Id */
-            assignee_id: string | null;
             /** Blocked By Task Id */
             blocked_by_task_id: string | null;
-            /** Claimed At */
-            claimed_at?: Instant | null;
-            /** Claimed By Id */
-            claimed_by_id?: string | null;
             /** Completed At */
             completed_at: Instant | null;
             /**
@@ -6518,12 +6001,12 @@ export interface components {
             /** Scope Id */
             scope_id: string | null;
             /** Scope Type */
-            scope_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            scope_type: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /**
              * Status
              * @enum {string}
              */
-            status: "inbox" | "planned" | "in_progress" | "waiting" | "delegated" | "delivered" | "completed" | "cancelled";
+            status: "inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled";
             /** Title */
             title: string;
             /**
@@ -6542,8 +6025,6 @@ export interface components {
             accountable_owner_id?: string | null;
             /** Area Id */
             area_id?: string | null;
-            /** Assignee Id */
-            assignee_id?: string | null;
             /** Blocked By Task Id */
             blocked_by_task_id?: string | null;
             /** Description */
@@ -6577,9 +6058,9 @@ export interface components {
             /** Scope Id */
             scope_id?: string | null;
             /** Scope Type */
-            scope_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            scope_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Status */
-            status?: ("inbox" | "planned" | "in_progress" | "waiting" | "delegated" | "delivered" | "completed" | "cancelled") | null;
+            status?: ("inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled") | null;
             /** Title */
             title?: string | null;
             /** Waiting On */
@@ -7293,154 +6774,6 @@ export interface operations {
             };
         };
     };
-    commitments_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommitmentRead"][];
-                };
-            };
-        };
-    };
-    commitments_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommitmentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommitmentRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    commitments_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommitmentRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    commitments_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    commitments_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CommitmentUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CommitmentRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     decisions_list: {
         parameters: {
             query?: never;
@@ -7589,154 +6922,6 @@ export interface operations {
             };
         };
     };
-    delegations_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationRead"][];
-                };
-            };
-        };
-    };
-    delegations_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DelegationCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delegations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delegations_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delegations_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DelegationUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_derivations_derivations_get: {
         parameters: {
             query?: never;
@@ -7753,6 +6938,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DerivationInfo"][];
+                };
+            };
+        };
+    };
+    docket_move: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    docket_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    docket_outbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -8753,7 +8021,7 @@ export interface operations {
     merge_duplicates: {
         parameters: {
             query?: {
-                type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             };
             header?: never;
             path?: never;
@@ -9489,7 +8757,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
-                linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
                 since?: Instant | null;
@@ -9558,7 +8826,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
-                linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
             };
@@ -9626,7 +8894,7 @@ export interface operations {
     moments_density: {
         parameters: {
             query?: {
-                linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "commitment" | "request" | "delegation" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "program" | "project" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
             };
             header?: never;
@@ -11778,233 +11046,6 @@ export interface operations {
             };
         };
     };
-    requests_list: {
-        parameters: {
-            query?: {
-                requester_id?: string | null;
-                addressee_id?: string | null;
-                status_filter?: ("open" | "resolved" | "cancelled") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    requests_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    requests_inbox: {
-        parameters: {
-            query?: {
-                include_resolved?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    requests_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    requests_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    requests_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    requests_resolve: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RequestResolve"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RequestRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     resources_list: {
         parameters: {
             query?: never;
@@ -12809,7 +11850,7 @@ export interface operations {
         parameters: {
             query?: {
                 queue?: "personal" | "delegated" | "all";
-                status_filter?: ("inbox" | "planned" | "in_progress" | "waiting" | "delegated" | "delivered" | "completed" | "cancelled") | null;
+                status_filter?: ("inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled") | null;
                 priority?: ("low" | "medium" | "high" | "urgent") | null;
                 area_id?: string | null;
                 program_id?: string | null;
@@ -13070,37 +12111,6 @@ export interface operations {
             };
         };
     };
-    tasks_claim: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TaskRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     tasks_move: {
         parameters: {
             query?: never;
@@ -13204,35 +12214,6 @@ export interface operations {
             path: {
                 item_id: string;
                 outcome_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    tasks_release: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
             };
             cookie?: never;
         };

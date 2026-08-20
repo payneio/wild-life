@@ -82,7 +82,7 @@ export function AssignmentBar({ task }: { task: Task }) {
   })
 
   const entry = data?.entry ?? null
-  const held = task.responsible_id ?? task.assignee_id ?? null
+  const held = task.responsible_id ?? null
 
   const send = async (event: Move, personId?: string) => {
     setBusy(true)

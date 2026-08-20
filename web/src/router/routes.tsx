@@ -9,7 +9,6 @@ import { ProgramsPage } from "@/pages/ProgramsPage"
 import { ProjectsPage } from "@/pages/ProjectsPage"
 import { TasksPage } from "@/pages/TasksPage"
 import { OutcomesPage } from "@/pages/OutcomesPage"
-import { DelegationsPage } from "@/pages/DelegationsPage"
 import { ReviewsPage } from "@/pages/ReviewsPage"
 import { PeoplePage } from "@/pages/PeoplePage"
 import { OrganizationsPage } from "@/pages/OrganizationsPage"
@@ -25,11 +24,9 @@ import { DuplicatesPage } from "@/pages/DuplicatesPage"
 import { AgentsPage } from "@/pages/AgentsPage"
 import { SettingsPage } from "@/pages/SettingsPage"
 import {
-  CommitmentsPage,
   DecisionsPage,
   MetricGroupsPage,
   ResourcesPage,
-  RequestsPage,
 } from "@/pages/simple"
 import {
   AllergiesPage,
@@ -65,10 +62,6 @@ export const router = createBrowserRouter([
       { path: "routines/:id", element: <RecordPage entityKey="routine" backTo="/protocols" backLabel="Protocols" /> },
       { path: "outcomes", element: <OutcomesPage /> },
       { path: "outcomes/:id", element: <RecordPage entityKey="outcome" backTo="/outcomes" backLabel="Outcomes" /> },
-      { path: "delegations", element: <DelegationsPage /> },
-      { path: "delegations/:id", element: <RecordPage entityKey="delegation" backTo="/delegations" backLabel="Delegations" /> },
-      { path: "requests", element: <RequestsPage /> },
-      { path: "requests/:id", element: <RecordPage entityKey="request" backTo="/requests" backLabel="Requests" /> },
       // Review is a Workbench (you work in a review) — deep-linkable full-page record.
       { path: "reviews", element: <ReviewsPage /> },
       { path: "reviews/:id", element: <RecordPage entityKey="review" backTo="/reviews" backLabel="Review" /> },
@@ -120,8 +113,6 @@ export const router = createBrowserRouter([
       // links (Today, Coming-up, push notifications, bookmarks) alive.
       { path: "events", element: <EventsRedirect /> },
       { path: "events/:id", element: <EventsRedirect /> },
-      { path: "commitments", element: <CommitmentsPage /> },
-      { path: "commitments/:id", element: <RecordPage entityKey="commitment" backTo="/commitments" backLabel="Commitments" /> },
       { path: "decisions", element: <DecisionsPage /> },
       { path: "decisions/:id", element: <RecordPage entityKey="decision" backTo="/decisions" backLabel="Decisions" /> },
       { path: "resources", element: <ResourcesPage /> },

@@ -14,7 +14,11 @@ offer the task; route B 2 decisions, 1 navigation. Measured, not scored.
 `web/src/entities/delegation/Detail.tsx`, `web/src/pages/DelegationsPage.tsx`,
 `web/src/components/OutcomeTasks.tsx`, `web/src/entities/outcome/Detail.tsx`,
 `api/src/wild_life/routers/tasks.py`, `api/src/wild_life/routers/reviews.py`,
-`api/src/wild_life/models/tracking.py`, `api/src/wild_life/models/tasks.py`.
+`api/src/wild_life/models/tasks.py`.
+
+**Superseded 2026-08-20.** The delegation tables this walkthrough read are gone;
+what is owed between parties is a docket entry now. The finding still stands and
+the paths no longer do.
 
 ## Step 0
 

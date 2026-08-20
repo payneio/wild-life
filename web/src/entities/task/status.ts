@@ -16,4 +16,4 @@ export const STEPS: { value: TaskStatus; label: string }[] = [
   { value: "completed", label: "Done" },
 ]
 
-export const OFF_LANE: TaskStatus[] = ["inbox", "delegated", "delivered", "cancelled"]
+export const OFF_LANE: TaskStatus[] = ["inbox", "cancelled"]

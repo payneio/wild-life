@@ -155,3 +155,18 @@ async def record(
     except (DocketError, httpx.HTTPError) as exc:
         log.warning("docket move %s on task %s failed: %s", verb, task_id, exc)
         return None, str(exc)
+
+
+def owner_party() -> str:
+    """The party the owner acts as in docket."""
+    return person_ref(settings.self_person_id) if settings.self_person_id else ""
+
+
+async def entries_for(party: str, *, as_delegate: bool | None = None) -> list[dict]:
+    """Open entries this party is in. `as_delegate` filters direction:
+    True is what you are being asked, False is what you are waiting on."""
+    rows = await _call("GET", "/entries", params={"party": party})
+    if as_delegate is None:
+        return rows
+    key = "delegate" if as_delegate else "requester"
+    return [r for r in rows if r.get(key) == party]

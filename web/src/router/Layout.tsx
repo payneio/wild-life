@@ -9,12 +9,10 @@ import {
   ClipboardCheck,
   FolderKanban,
   GitMerge,
-  HeartHandshake,
   Repeat,
   GalleryVerticalEnd,
   History,
   Home,
-  Hourglass,
   Layers,
   LayoutList,
   Bot,
@@ -29,7 +27,6 @@ import {
   Pill,
   Rocket,
   Scale,
-  Send,
   ShieldPlus,
   StickyNote,
   Sun,
@@ -92,8 +89,6 @@ const MEASURE: Item[] = [
 
 /** Work that leaves your hands. */
 const OTHERS: Item[] = [
-  { to: "/delegations", label: "Delegations", icon: Send },
-  { to: "/requests", label: "Requests", icon: Hourglass },
   { to: "/agents", label: "Agents", icon: Bot },
 ]
 
@@ -110,7 +105,6 @@ const REFERENCE: Item[] = [
   { to: "/organizations", label: "Organizations", icon: Building2 },
   { to: "/locations", label: "Locations", icon: MapPin },
   { to: "/places", label: "Places", icon: MapPinned },
-  { to: "/commitments", label: "Commitments", icon: HeartHandshake },
   { to: "/decisions", label: "Decisions", icon: Scale },
   { to: "/resources", label: "Resources", icon: Bookmark },
   { to: "/history", label: "History", icon: History },

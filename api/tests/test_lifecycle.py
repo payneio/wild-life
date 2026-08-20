@@ -14,12 +14,9 @@ from wild_life.lifecycle import (
 )
 from wild_life.schemas.common import (
     AreaStatus,
-    CommitmentStatus,
-    DelegationStatus,
     OutcomeStatus,
     ProgramStatus,
     ProjectStatus,
-    RequestStatus,
     RoutineStatus,
     TaskStatus,
 )
@@ -34,9 +31,6 @@ STATUS_UNIONS: dict[str, Any] = {
     "project": ProjectStatus,
     "program": ProgramStatus,
     "outcome": OutcomeStatus,
-    "request": RequestStatus,
-    "delegation": DelegationStatus,
-    "commitment": CommitmentStatus,
     "area": AreaStatus,
     "routine": RoutineStatus,
     "allergy": AllergyStatus,
@@ -50,8 +44,6 @@ def test_phase_mapping() -> None:
     assert phase_of("task", "completed") == "done"
     assert phase_of("task", "in_progress") == "active"
     assert phase_of("project", "paused") == "blocked"
-    assert phase_of("request", "open") == "active"
-    assert phase_of("request", "resolved") == "done"
     assert phase_of("task", "bogus") is None
     assert phase_of("unknown_entity", "x") is None
     assert phase_of("task", None) is None
@@ -62,8 +54,6 @@ def test_is_open() -> None:
     assert is_open("task", "waiting")
     assert not is_open("task", "completed")
     assert not is_open("task", "cancelled")
-    assert is_open("request", "open")
-    assert not is_open("request", "resolved")
 
 
 @pytest.mark.parametrize("entity_type,union", STATUS_UNIONS.items())

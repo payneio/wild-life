@@ -37,8 +37,6 @@ TaskStatus = Literal[
     "planned",
     "in_progress",
     "waiting",
-    "delegated",
-    "delivered",
     "completed",
     "cancelled",
 ]
@@ -83,26 +81,7 @@ OutcomeKind = Literal["standard", "target"]
 # passed with no act and no decision is a silence, and telling that apart from a
 # decision is the reason the other three are written down.
 EndingCause = Literal["discharged", "abandoned", "voided"]
-CommitmentStatus = Literal[
-    "open", "in_progress", "waiting", "fulfilled", "broken", "cancelled"
-]
-RequestKind = Literal["question", "decision", "input", "deliverable"]
-RequestStatus = Literal["open", "resolved", "cancelled"]
 # NOTE: the former WaitingItem/WaitingStatus is folded into Request (kind=deliverable).
-DelegationStatus = Literal[
-    "draft",
-    "requested",
-    "accepted",
-    "in_progress",
-    "waiting_for_update",
-    "blocked",
-    "delivered",
-    "revision_requested",
-    "accepted_as_complete",
-    "declined",
-    "reassigned",
-    "cancelled",
-]
 # --- moments ----------------------------------------------------------------
 # The act a moment *is*. Never its subject (which is what killed `note_type`),
 # never its target type (the links say that), and never its tense — a planned
@@ -152,13 +131,14 @@ ReviewType = Literal[
     "area",
     "program",
     "project",
-    "delegation",
 ]
 
 # Soft polymorphic-link target types.
 #
-# `event`, `note` and `protocol_item` are deliberately absent. Each names a table
-# that no longer exists — an event is an `occasion` moment, a note is a prose one,
+# `event`, `note`, `protocol_item`, `commitment`, `request` and `delegation` are
+# deliberately absent. Each names a table that no longer exists — an event is an
+# `occasion` moment, a note is a prose one, and what was owed between parties is
+# a docket entry,
 # and a dose line is a `Routine` since the unification (`d2f4a6c8e0b1`) — and a
 # type that can still be *named* but no longer constructed is a constructor for
 # something that cannot exist. Every consumer had to carry a branch for cases that
@@ -177,9 +157,6 @@ EntityType = Literal[
     "person",
     "organization",
     "location",
-    "commitment",
-    "request",
-    "delegation",
     "review",
     "resource",
     "decision",

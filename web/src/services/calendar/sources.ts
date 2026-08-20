@@ -4,13 +4,10 @@
 // field rendered as an all-day chip, drag-rescheduled by one PATCH.
 
 import {
-  commitments,
-  delegations,
   outcomes,
   moments,
   people,
   projects,
-  requests,
   tasks,
 } from "@/services/api/hooks"
 import {
@@ -32,9 +29,6 @@ export interface SourceMeta {
 export const SOURCES: SourceMeta[] = [
   { key: "task", label: "Tasks", color: "#6366f1" },
   { key: "outcome", label: "Outcomes", color: "#10b981" },
-  { key: "commitment", label: "Commitments", color: "#f59e0b" },
-  { key: "request", label: "Requests", color: "#eab308" },
-  { key: "delegation", label: "Delegations", color: "#8b5cf6" },
   { key: "reflection", label: "Journal", color: "#64748b" },
   { key: "birthday", label: "Birthdays", color: "#ec4899" },
   { key: "project", label: "Projects", color: "#0ea5e9" },
@@ -77,12 +71,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
   // One list query + one update mutation per source (fixed order → hook-safe).
   const taskQ = tasks.useList(between("scheduled_date"), on("task"))
   const outcomeQ = outcomes.useList(between("by_when"), on("outcome"))
-  const commitQ = commitments.useList(between("due_date"), on("commitment"))
-  const reqQ = requests.useList(between("follow_up_date"), on("request"))
-  const delegQ = delegations.useList(
-    between("expected_completion_date"),
-    on("delegation"),
-  )
   // The Journal layer is `reflection` and nothing else. Observations live on the
   // record they are about, and drawing all prose here would put 593 of them on a
   // calendar that is meant to answer "what is my week".
@@ -95,9 +83,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
 
   const taskUpd = tasks.useUpdate()
   const outcomeUpd = outcomes.useUpdate()
-  const commitUpd = commitments.useUpdate()
-  const reqUpd = requests.useUpdate()
-  const delegUpd = delegations.useUpdate()
   const momentUpd = moments.useUpdate()
 
   const items: CalendarItem[] = []
@@ -163,12 +148,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
   if (enabled.has("outcome"))
     for (const o of outcomeQ.data ?? [])
       push("outcome", o.id, `🎯 ${o.statement}`, o.by_when, "by_when")
-  if (enabled.has("commitment"))
-    for (const c of commitQ.data ?? []) push("commitment", c.id, c.description, c.due_date, "due_date")
-  if (enabled.has("request"))
-    for (const w of reqQ.data ?? []) push("request", w.id, `⏳ ${w.subject}`, w.follow_up_date, "follow_up_date")
-  if (enabled.has("delegation"))
-    for (const d of delegQ.data ?? []) push("delegation", d.id, `→ ${d.requested_outcome}`, d.expected_completion_date, "expected_completion_date")
   if (enabled.has("reflection"))
     for (const m of reflectionQ.data ?? [])
       push("reflection", m.id, m.title || m.body?.slice(0, 60) || "Reflection", whenOf(m), "started_at")
@@ -190,9 +169,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
   const UPD: Record<string, { mutate: (v: { id: string; body: Record<string, unknown> }) => void } | null> = {
     task: taskUpd,
     outcome: outcomeUpd,
-    commitment: commitUpd,
-    request: reqUpd,
-    delegation: delegUpd,
     reflection: momentUpd,
     project: null,
     birthday: null,

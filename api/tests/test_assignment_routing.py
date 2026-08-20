@@ -56,7 +56,7 @@ def test_accepting_an_assignment_queues_the_work(
         # Deliberately no assignee: responsibility arrives only via the endpoint.
         task = _post(client, owner, "/tasks", title=f"{MARK} delegated")
         made["tasks"].append(task["id"])
-        assert task["assignee_id"] is None
+        assert task["responsible_id"] is None
 
         accepted = _post(
             client,
@@ -65,11 +65,11 @@ def test_accepting_an_assignment_queues_the_work(
             event="accept",
             person_id=me["id"],
         )["task"]
+        # There is one person column now. This used to assert that the endpoint
+        # moved `responsible_id` and left `assignee_id` alone -- a guard against
+        # the two drifting, which they never did on any of 446 rows. The column
+        # is gone and so is the thing that could drift.
         assert accepted["responsible_id"] == me["id"]
-        assert accepted["assignee_id"] is None, (
-            "the endpoint moves responsible only — if this changes, the read "
-            "below is no longer testing what it was written for"
-        )
 
         mine = client.get("/tasks/mine", headers=owner).json()
         assert task["id"] in {t["id"] for t in mine}, (

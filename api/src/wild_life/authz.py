@@ -112,8 +112,7 @@ async def owned_scopes(session: AsyncSession, person_id: uuid.UUID) -> OwnedScop
 
 def _task_in_scope(task: Task, person_id: uuid.UUID, scopes: OwnedScopes) -> bool:
     return (
-        task.assignee_id == person_id
-        or task.responsible_id == person_id
+        task.responsible_id == person_id
         or task.accountable_owner_id == person_id
         or (
             task.scope_id is not None
@@ -163,7 +162,7 @@ async def scope_task_create(
     )
     if not in_owned_scope:
         # Outside an owned scope a worker may only create their own work.
-        values["assignee_id"] = identity.person_id
+        values["responsible_id"] = identity.person_id
     return values
 
 

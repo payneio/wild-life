@@ -9,28 +9,6 @@
     "archived": "done",
     "inactive": "blocked"
   },
-  "commitment": {
-    "broken": "cancelled",
-    "cancelled": "cancelled",
-    "fulfilled": "done",
-    "in_progress": "active",
-    "open": "active",
-    "waiting": "blocked"
-  },
-  "delegation": {
-    "accepted": "active",
-    "accepted_as_complete": "done",
-    "blocked": "blocked",
-    "cancelled": "cancelled",
-    "declined": "cancelled",
-    "delivered": "active",
-    "draft": "backlog",
-    "in_progress": "active",
-    "reassigned": "cancelled",
-    "requested": "active",
-    "revision_requested": "active",
-    "waiting_for_update": "blocked"
-  },
   "insurance_plan": {
     "active": "active",
     "inactive": "done"
@@ -63,11 +41,6 @@
     "proposed": "backlog",
     "waiting": "blocked"
   },
-  "request": {
-    "cancelled": "cancelled",
-    "open": "active",
-    "resolved": "done"
-  },
   "routine": {
     "active": "active",
     "archived": "done",
@@ -76,8 +49,6 @@
   "task": {
     "cancelled": "cancelled",
     "completed": "done",
-    "delegated": "active",
-    "delivered": "active",
     "in_progress": "active",
     "inbox": "backlog",
     "planned": "backlog",

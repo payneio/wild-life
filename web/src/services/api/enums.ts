@@ -15,9 +15,7 @@ import type {
   AllergyStatus,
   AllergyType,
   AreaStatus,
-  CommitmentStatus,
   HealthCategory,
-  DelegationStatus,
   OutcomeKind,
   OutcomeStatus,
   MeasurementFrequency,
@@ -29,8 +27,6 @@ import type {
   Priority,
   ProgramStatus,
   ProjectStatus,
-  RequestKind,
-  RequestStatus,
   ReviewType,
   RoutineStatus,
   TaskStatus,
@@ -87,8 +83,6 @@ export const TASK_STATUS = [
   "planned",
   "in_progress",
   "waiting",
-  "delegated",
-  "delivered",
   "completed",
   "cancelled",
 ] as const satisfies readonly TaskStatus[]
@@ -130,43 +124,6 @@ export const FREQUENCY_LABEL: Record<MeasurementFrequency, string> = {
   yearly: "a year",
 }
 
-export const DELEGATION_STATUS = [
-  "draft",
-  "requested",
-  "accepted",
-  "in_progress",
-  "waiting_for_update",
-  "blocked",
-  "delivered",
-  "revision_requested",
-  "accepted_as_complete",
-  "declined",
-  "reassigned",
-  "cancelled",
-] as const satisfies readonly DelegationStatus[]
-
-export const COMMIT_STATUS = [
-  "open",
-  "in_progress",
-  "waiting",
-  "fulfilled",
-  "broken",
-  "cancelled",
-] as const satisfies readonly CommitmentStatus[]
-
-export const REQUEST_KIND = [
-  "question",
-  "decision",
-  "input",
-  "deliverable",
-] as const satisfies readonly RequestKind[]
-
-export const REQUEST_STATUS = [
-  "open",
-  "resolved",
-  "cancelled",
-] as const satisfies readonly RequestStatus[]
-
 export const REVIEW_TYPE = [
   "daily",
   "weekly",
@@ -175,7 +132,6 @@ export const REVIEW_TYPE = [
   "area",
   "program",
   "project",
-  "delegation",
 ] as const satisfies readonly ReviewType[]
 
 export const HEALTH_CATEGORY = [

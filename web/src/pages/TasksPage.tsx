@@ -90,9 +90,6 @@ export function TaskRow({
           <RefName kind={task.scope_type as LookupKey} id={task.scope_id} />
         </span>
       )}
-      {(task.status === "delegated" || task.status === "delivered") && (
-        <span className="shrink-0 text-xs font-medium text-amber-600">delegated</span>
-      )}
       {/* The default carries no information — a badge on every row is a word
           repeated, not a signal. Priority shows when someone chose it. */}
       {task.priority !== "medium" && (

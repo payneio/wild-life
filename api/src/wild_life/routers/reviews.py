@@ -1,5 +1,6 @@
 """Routes for reviews + the review dashboard (neglect/drift detection)."""
 
+import uuid
 from datetime import date, timedelta
 from typing import Any
 
@@ -9,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import regimen
 from wild_life.attention import CADENCE_DAYS, Attention, scope_ref
+from wild_life import docket
 from wild_life.db.session import get_session
 from wild_life.identity import Identity, current_identity
 from wild_life.models.core import Program, Project
@@ -16,10 +18,8 @@ from wild_life.models.outcomes import Outcome, OutcomeEvaluation
 from wild_life.models.health import Medication
 from wild_life.models.protocols import Protocol
 from wild_life.models.metrics import Metric, MetricEntry
-from wild_life.models.requests import Request
 from wild_life.models.routines import Routine, RoutineInstance
 from wild_life.models.tasks import Task
-from wild_life.models.tracking import Delegation
 from wild_life.routers.crud import crud_router
 from wild_life.record_moments import record_finish
 from wild_life.schemas.reviews import (
@@ -120,20 +120,6 @@ async def review_dashboard(
             else None,
             "accountable_owner_id": str(p.accountable_owner_id)
             if p.accountable_owner_id
-            else None,
-        }
-
-    def deleg_row(d: Delegation) -> dict:
-        return {
-            "id": str(d.id),
-            "requested_outcome": d.requested_outcome,
-            "status": d.status,
-            "responsible_id": str(d.responsible_id) if d.responsible_id else None,
-            "expected_completion_date": d.expected_completion_date.isoformat()
-            if d.expected_completion_date
-            else None,
-            "follow_up_date": d.follow_up_date.isoformat()
-            if d.follow_up_date
             else None,
         }
 
@@ -290,94 +276,83 @@ async def review_dashboard(
         and att.cadence(scope_ref(o.entity_type, o.entity_id)) is None
     ]
 
-    # Delegation oversight.
-    overdue_delegations = await _rows(
-        session,
-        select(Delegation).where(
-            Delegation.expected_completion_date < today,
-            Delegation.status.notin_(_DELEGATION_CLOSED),
-        ),
-    )
-    delegation_followups = await _rows(
-        session,
-        select(Delegation).where(
-            Delegation.follow_up_date <= today,
-            Delegation.status.notin_(_DELEGATION_CLOSED),
-        ),
-    )
-    unreviewed_deliverables = await _rows(
-        session,
-        select(Delegation).where(
-            Delegation.status == "delivered",
-            Delegation.acceptance_required.is_(True),
-        ),
-    )
+    # What is owed between people. One query now, because there is one loop:
+    # a delegated outcome, an assigned task and a question all sit in the same
+    # register (`docket/docs/assignment.md`). Three tables said this before and
+    # disagreed with each other.
+    #
+    # Docket is external, so a failure here must not take the review down with
+    # it -- but it must be *visible*, because a review that quietly omits what
+    # you owe is worse than one that says it could not ask.
+    party = docket.owner_party()
+    mine: list[dict] = []
+    docket_reachable = True
+    if docket.enabled() and party:
+        try:
+            mine = await docket.entries_for(party)
+        except Exception:
+            docket_reachable = False
 
-    def request_row(r: Request) -> dict:
+    def _entry_row(e: dict) -> dict:
         return {
-            "id": str(r.id),
-            "subject": r.subject,
-            "kind": r.kind,
-            "requester_id": str(r.requester_id) if r.requester_id else None,
-            "addressee_id": str(r.addressee_id) if r.addressee_id else None,
-            "needed_by": r.needed_by.isoformat() if r.needed_by else None,
-            "follow_up_date": r.follow_up_date.isoformat()
-            if r.follow_up_date
-            else None,
-            "status": r.status,
+            "id": e["id"],
+            "subject": e.get("subject"),
+            "subject_label": e.get("subject_label"),
+            "state": e.get("state"),
+            "terms": e.get("terms"),
+            "requester": e.get("requester"),
+            "delegate": e.get("delegate"),
+            "expected_by": e.get("expected_by"),
+            "quiet_for_seconds": e.get("quiet_for_seconds"),
         }
 
-    # The caller's inbox — open Requests addressed to them (needs their input).
-    my_inbox: list[Request] = []
-    if identity.person_id is not None:
-        my_inbox = await _rows(
-            session,
-            select(Request).where(
-                Request.addressee_id == identity.person_id,
-                Request.status == "open",
-            ),
-        )
-    # Oversight: every open Request across all inboxes, regardless of role.
-    open_requests = await _rows(
-        session, select(Request).where(Request.status == "open")
-    )
-    # Requests (typically deliverables) past their follow-up date.
-    request_followups = await _rows(
-        session,
-        select(Request).where(
-            Request.follow_up_date <= today,
-            Request.status == "open",
-        ),
-    )
+    awaiting_me = [_entry_row(e) for e in mine if e.get("delegate") == party]
+    awaiting_them = [_entry_row(e) for e in mine if e.get("requester") == party]
+    overdue_entries = [
+        r
+        for r in awaiting_them
+        if r["expected_by"] and r["expected_by"] < today.isoformat()
+    ]
+    # A week of nothing is the failure S21 names, and it is only a failure if
+    # something counts it.
+    quiet_entries = [
+        r for r in awaiting_them if (r["quiet_for_seconds"] or 0) > 7 * 86_400
+    ]
 
     # --- cross-status drift (inconsistency reconciliation queue) -----------
+    # Tasks somebody is blocked on. Read off the register rather than a
+    # separate table: an open entry naming a task *is* the blockage.
     blocked_task_ids = {
-        tid
-        for (tid,) in (
-            await session.execute(
-                select(Request.entity_id).where(
-                    Request.entity_type == "task",
-                    Request.entity_id.isnot(None),
-                    Request.status == "open",
-                )
-            )
-        ).all()
+        e["subject"].removeprefix("wild-life:task:")
+        for e in mine
+        if (e.get("subject") or "").startswith("wild-life:task:")
     }
-    # Tasks marked 'waiting' with no open Request explaining the block.
+    # Tasks marked 'waiting' with nothing in the register explaining the block.
     waiting_no_blocker = [
         t
         for t in await _rows(session, select(Task).where(Task.status == "waiting"))
         if t.id not in blocked_task_ids
     ]
-    # Tasks 'delegated' with nobody on the hook (no assignee/responsible/accountable).
-    delegated_no_owner = await _rows(
-        session,
-        select(Task).where(
-            Task.status == "delegated",
-            Task.assignee_id.is_(None),
-            Task.responsible_id.is_(None),
-            Task.accountable_owner_id.is_(None),
-        ),
+    # Work somebody is holding with nobody on the hook for it. There is no
+    # `delegated` status any more -- being held is a fact about the conversation
+    # -- so this reads off the register: an open entry whose subject names a task
+    # that has neither a responsible nor an accountable person.
+    held_task_ids = {
+        e["subject"].removeprefix("wild-life:task:")
+        for e in mine
+        if (e.get("subject") or "").startswith("wild-life:task:")
+    }
+    delegated_no_owner = (
+        await _rows(
+            session,
+            select(Task).where(
+                Task.id.in_([uuid.UUID(t) for t in held_task_ids]),
+                Task.responsible_id.is_(None),
+                Task.accountable_owner_id.is_(None),
+            ),
+        )
+        if held_task_ids
+        else []
     )
     # Completed projects that still have open tasks under them.
     open_task_project_ids = {
@@ -555,12 +530,11 @@ async def review_dashboard(
         "unexamined_scopes": unexamined_scopes,
         "inert_objectives": inert_objectives,
         "claims_awaiting_evaluation": claims_awaiting_evaluation,
-        "overdue_delegations": [deleg_row(d) for d in overdue_delegations],
-        "delegation_followups": [deleg_row(d) for d in delegation_followups],
-        "unreviewed_deliverables": [deleg_row(d) for d in unreviewed_deliverables],
-        "my_inbox": [request_row(r) for r in my_inbox],
-        "open_requests": [request_row(r) for r in open_requests],
-        "request_followups": [request_row(r) for r in request_followups],
+        "docket_reachable": docket_reachable,
+        "awaiting_me": awaiting_me,
+        "awaiting_them": awaiting_them,
+        "overdue_entries": overdue_entries,
+        "quiet_entries": quiet_entries,
         "waiting_without_blocker": [task_row(t) for t in waiting_no_blocker],
         "delegated_without_owner": [task_row(t) for t in delegated_no_owner],
         "completed_with_open_tasks": [

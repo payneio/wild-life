@@ -41,12 +41,12 @@ const CATS: Cat[] = [
   // the reader sees them ranked by how late rather than split by type.
   { key: "unexamined_scopes", title: "Unexamined", type: (r) => String(r.type) as EntityType, label: (r) => String(r.name ?? ""), sub: (r) => `${r.type} · ${r.days_overdue}d past its cadence` },
   { key: "inert_objectives", title: "Objectives nothing can evaluate", type: "outcome", label: (r) => String(r.name ?? ""), sub: (r) => `on ${r.type} · no metric, no review cadence` },
-  { key: "overdue_delegations", title: "Overdue delegations", type: "delegation", label: (r) => String(r.requested_outcome ?? "") },
-  { key: "delegation_followups", title: "Delegation follow-ups", type: "delegation", label: (r) => String(r.requested_outcome ?? "") },
-  { key: "unreviewed_deliverables", title: "Deliverables to review", type: "delegation", label: (r) => String(r.requested_outcome ?? "") },
-  { key: "my_inbox", title: "Needs your input", type: "request", label: (r) => String(r.subject ?? "") },
-  { key: "open_requests", title: "Open requests", type: "request", label: (r) => String(r.subject ?? "") },
-  { key: "request_followups", title: "Request follow-ups", type: "request", label: (r) => String(r.subject ?? "") },
+  // What is owed between parties, read from the register rather than from three
+  // tables that each held part of the answer. `task` because every entry here
+  // names one; the label is what was asked, which is what you need to decide.
+  { key: "awaiting_me", title: "Somebody is waiting on you", type: "task", label: (r) => String(r.terms ?? r.subject_label ?? "") },
+  { key: "overdue_entries", title: "Past the date they promised", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
+  { key: "quiet_entries", title: "Quiet for a week", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
   { key: "waiting_without_blocker", title: "Waiting, no blocker", type: "task", label: (r) => String(r.title ?? "") },
   { key: "delegated_without_owner", title: "Delegated, no owner", type: "task", label: (r) => String(r.title ?? "") },
   { key: "completed_with_open_tasks", title: "Done, but tasks open", type: "project", label: (r) => String(r.name ?? "") },

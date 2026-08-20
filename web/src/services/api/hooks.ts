@@ -7,11 +7,9 @@ import type {
   Affiliation,
   Allergy,
   Area,
-  Commitment,
   DerivationInfo,
   Evaluation,
   Decision,
-  Delegation,
   EntityType,
   GuestStatus,
   Outcome,
@@ -51,7 +49,6 @@ import type {
   RoutineInstance,
   SeriesPoint,
   Task,
-  Request,
 } from "@/services/api/types"
 
 // --- CRUD resources ---
@@ -89,9 +86,6 @@ export function useCreateMomentWithImages() {
     return moment
   }
 }
-export const commitments = createCrud<Commitment>("commitments")
-export const requests = createCrud<Request>("requests")
-export const delegations = createCrud<Delegation>("delegations")
 export const reviews = createCrud<Review>("reviews")
 export const resources = createCrud<Resource>("resources")
 export const decisions = createCrud<Decision>("decisions")

@@ -9,9 +9,7 @@ import {
   ALLERGY_SEVERITY,
   ALLERGY_STATUS,
   ALLERGY_TYPE,
-  COMMIT_STATUS,
   HEALTH_CATEGORY,
-  DELEGATION_STATUS,
   MEASUREMENT_FREQUENCIES,
   MED_TYPE,
   MOMENT_KIND,
@@ -20,8 +18,6 @@ import {
   PLAN_TYPE,
   PRIORITIES,
   PROGRAM_STATUS,
-  REQUEST_KIND,
-  REQUEST_STATUS,
   REVIEW_TYPE,
   TASK_STATUS,
 } from "@/services/api/enums"
@@ -46,31 +42,6 @@ export const MOMENT_FIELDS: FieldSpec[] = [
   { name: "kind", label: "Kind", type: "select", options: MOMENT_KIND },
   { name: "started_at", label: "Started", type: "date" },
   { name: "body", label: "Body", type: "textarea", full: true },
-]
-
-export const COMMITMENT_FIELDS: FieldSpec[] = [
-  { name: "description", label: "Description", type: "textarea", full: true },
-  { name: "beneficiary_id", label: "To (person)", type: "entity", lookup: "people" },
-  { name: "responsible_id", label: "Responsible", type: "entity", lookup: "people" },
-  { name: "status", label: "Status", type: "select", options: COMMIT_STATUS },
-  { name: "date_made", label: "Made on", type: "date" },
-  { name: "due_date", label: "Due", type: "date" },
-  { name: "evidence", label: "Evidence", type: "textarea" },
-]
-
-export const REQUEST_FIELDS: FieldSpec[] = [
-  { name: "subject", label: "Subject", full: true },
-  { name: "body", label: "Details", type: "textarea", full: true },
-  { name: "kind", label: "Kind", type: "select", options: REQUEST_KIND },
-  { name: "requester_id", label: "From", type: "entity", lookup: "people" },
-  { name: "addressee_id", label: "To", type: "entity", lookup: "people" },
-  { name: "external_label", label: "To (external)" },
-  { name: "status", label: "Status", type: "select", options: REQUEST_STATUS },
-  { name: "needed_by", label: "Needed by", type: "date" },
-  { name: "follow_up_date", label: "Follow up", type: "date" },
-  { name: "resolution", label: "Resolution", type: "textarea" },
-  { name: "next_action", label: "Next action" },
-  { name: "last_communication", label: "Last contact", type: "textarea" },
 ]
 
 export const DECISION_FIELDS: FieldSpec[] = [
@@ -114,22 +85,6 @@ export const TASK_FIELDS: FieldSpec[] = [
   { name: "recurrence", label: "Recurrence", placeholder: "daily / weekly / monthly" },
   { name: "waiting_on", label: "Waiting on" },
   { name: "acceptance_required", label: "Requires acceptance", type: "checkbox" },
-]
-
-export const DELEGATION_FIELDS: FieldSpec[] = [
-  { name: "requested_outcome", label: "Requested outcome", type: "textarea", full: true },
-  { name: "responsible_id", label: "Responsible", type: "entity", lookup: "people" },
-  { name: "accountable_owner_id", label: "Accountable", type: "entity", lookup: "people" },
-  { name: "status", label: "Status", type: "select", options: DELEGATION_STATUS },
-  { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
-  { name: "date_delegated", label: "Delegated on", type: "date" },
-  { name: "expected_completion_date", label: "Expected", type: "date" },
-  { name: "follow_up_date", label: "Follow up", type: "date" },
-  { name: "acceptance_required", label: "Requires acceptance", type: "checkbox" },
-  { name: "escalation_level", label: "Escalation", type: "number" },
-  { name: "instructions", label: "Instructions", type: "textarea", full: true },
-  { name: "latest_update", label: "Latest update", type: "textarea", full: true },
-  { name: "last_contact_date", label: "Last contact", type: "date" },
 ]
 
 export const REVIEW_FIELDS: FieldSpec[] = [

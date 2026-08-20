@@ -169,7 +169,6 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         <div className="sm:col-span-2">
           <AssignmentBar task={entity as unknown as Task} />
         </div>
-        <F.Ref field="assignee_id" label="Assignee" lookup="people" />
         <F.Ref field="responsible_id" label="Responsible" lookup="people" />
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
         <F.Text field="waiting_on" label="Waiting on" />

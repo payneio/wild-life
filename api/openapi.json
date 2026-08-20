@@ -1313,508 +1313,6 @@
         "title": "ChangeLogRead",
         "type": "object"
       },
-      "CommitmentCreate": {
-        "properties": {
-          "acceptance_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Acceptance Status"
-          },
-          "beneficiary_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Beneficiary Id"
-          },
-          "date_made": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date Made"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "due_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Date"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evidence"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
-          },
-          "status": {
-            "default": "open",
-            "enum": [
-              "open",
-              "in_progress",
-              "waiting",
-              "fulfilled",
-              "broken",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "description"
-        ],
-        "title": "CommitmentCreate",
-        "type": "object"
-      },
-      "CommitmentRead": {
-        "properties": {
-          "acceptance_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Acceptance Status"
-          },
-          "beneficiary_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Beneficiary Id"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "date_made": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date Made"
-          },
-          "description": {
-            "title": "Description",
-            "type": "string"
-          },
-          "due_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Date"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evidence"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
-          },
-          "status": {
-            "enum": [
-              "open",
-              "in_progress",
-              "waiting",
-              "fulfilled",
-              "broken",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "description",
-          "owner_id",
-          "beneficiary_id",
-          "responsible_id",
-          "date_made",
-          "due_date",
-          "status",
-          "evidence",
-          "acceptance_status",
-          "entity_type",
-          "entity_id"
-        ],
-        "title": "CommitmentRead",
-        "type": "object"
-      },
-      "CommitmentUpdate": {
-        "properties": {
-          "acceptance_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Acceptance Status"
-          },
-          "beneficiary_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Beneficiary Id"
-          },
-          "date_made": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date Made"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "due_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Due Date"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evidence"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "open",
-                  "in_progress",
-                  "waiting",
-                  "fulfilled",
-                  "broken",
-                  "cancelled"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "title": "CommitmentUpdate",
-        "type": "object"
-      },
       "ContactMethod": {
         "description": "A phone or email with an optional type label (mobile/home/work\u2026).\n\nAddresses used to share this shape, which is why an address was a single\nopaque string. They now carry the shared postal vocabulary instead \u2014 see\n`LabelledAddress` in schemas/common.",
         "properties": {
@@ -1918,9 +1416,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -2063,9 +1558,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -2225,9 +1717,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -2304,789 +1793,6 @@
           }
         },
         "title": "DecisionUpdate",
-        "type": "object"
-      },
-      "DelegationCreate": {
-        "properties": {
-          "acceptance_required": {
-            "default": false,
-            "title": "Acceptance Required",
-            "type": "boolean"
-          },
-          "accepted_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accepted Date"
-          },
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "completion_evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completion Evidence"
-          },
-          "date_delegated": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date Delegated"
-          },
-          "delegator_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delegator Id"
-          },
-          "delivered_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivered Date"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "escalation_level": {
-            "default": 0,
-            "title": "Escalation Level",
-            "type": "integer"
-          },
-          "expected_completion_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Completion Date"
-          },
-          "follow_up_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Follow Up Date"
-          },
-          "instructions": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions"
-          },
-          "last_contact_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Contact Date"
-          },
-          "latest_update": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latest Update"
-          },
-          "priority": {
-            "default": "medium",
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "urgent"
-            ],
-            "title": "Priority",
-            "type": "string"
-          },
-          "requested_outcome": {
-            "title": "Requested Outcome",
-            "type": "string"
-          },
-          "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
-          },
-          "status": {
-            "default": "draft",
-            "enum": [
-              "draft",
-              "requested",
-              "accepted",
-              "in_progress",
-              "waiting_for_update",
-              "blocked",
-              "delivered",
-              "revision_requested",
-              "accepted_as_complete",
-              "declined",
-              "reassigned",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "requested_outcome"
-        ],
-        "title": "DelegationCreate",
-        "type": "object"
-      },
-      "DelegationRead": {
-        "properties": {
-          "acceptance_required": {
-            "title": "Acceptance Required",
-            "type": "boolean"
-          },
-          "accepted_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accepted Date"
-          },
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "completion_evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completion Evidence"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "date_delegated": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date Delegated"
-          },
-          "delegator_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delegator Id"
-          },
-          "delivered_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivered Date"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "escalation_level": {
-            "title": "Escalation Level",
-            "type": "integer"
-          },
-          "expected_completion_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Completion Date"
-          },
-          "follow_up_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Follow Up Date"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "instructions": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions"
-          },
-          "last_contact_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Contact Date"
-          },
-          "latest_update": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latest Update"
-          },
-          "priority": {
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "urgent"
-            ],
-            "title": "Priority",
-            "type": "string"
-          },
-          "requested_outcome": {
-            "title": "Requested Outcome",
-            "type": "string"
-          },
-          "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "requested",
-              "accepted",
-              "in_progress",
-              "waiting_for_update",
-              "blocked",
-              "delivered",
-              "revision_requested",
-              "accepted_as_complete",
-              "declined",
-              "reassigned",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "requested_outcome",
-          "entity_type",
-          "entity_id",
-          "delegator_id",
-          "responsible_id",
-          "accountable_owner_id",
-          "date_delegated",
-          "instructions",
-          "priority",
-          "expected_completion_date",
-          "follow_up_date",
-          "acceptance_required",
-          "status",
-          "latest_update",
-          "last_contact_date",
-          "delivered_date",
-          "accepted_date",
-          "completion_evidence",
-          "escalation_level"
-        ],
-        "title": "DelegationRead",
-        "type": "object"
-      },
-      "DelegationUpdate": {
-        "properties": {
-          "acceptance_required": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Acceptance Required"
-          },
-          "accepted_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accepted Date"
-          },
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "completion_evidence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completion Evidence"
-          },
-          "date_delegated": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Date Delegated"
-          },
-          "delegator_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delegator Id"
-          },
-          "delivered_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Delivered Date"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "escalation_level": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Escalation Level"
-          },
-          "expected_completion_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Expected Completion Date"
-          },
-          "follow_up_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Follow Up Date"
-          },
-          "instructions": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Instructions"
-          },
-          "last_contact_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Contact Date"
-          },
-          "latest_update": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latest Update"
-          },
-          "priority": {
-            "anyOf": [
-              {
-                "enum": [
-                  "low",
-                  "medium",
-                  "high",
-                  "urgent"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Priority"
-          },
-          "requested_outcome": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Requested Outcome"
-          },
-          "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "draft",
-                  "requested",
-                  "accepted",
-                  "in_progress",
-                  "waiting_for_update",
-                  "blocked",
-                  "delivered",
-                  "revision_requested",
-                  "accepted_as_complete",
-                  "declined",
-                  "reassigned",
-                  "cancelled"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "title": "DelegationUpdate",
         "type": "object"
       },
       "DerivationInfo": {
@@ -5429,9 +4135,6 @@
               "routine",
               "outcome",
               "metric",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -5512,9 +4215,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -5785,9 +4485,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -5849,9 +4546,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -5931,9 +4625,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -6031,9 +4722,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -6233,9 +4921,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -6574,9 +5259,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -6651,9 +5333,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -7916,9 +6595,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -8211,9 +6887,6 @@
               "person",
               "organization",
               "location",
-              "commitment",
-              "request",
-              "delegation",
               "review",
               "resource",
               "decision",
@@ -8430,9 +7103,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -9326,9 +7996,6 @@
                 "person",
                 "organization",
                 "location",
-                "commitment",
-                "request",
-                "delegation",
                 "review",
                 "resource",
                 "decision",
@@ -9507,9 +8174,6 @@
                 "person",
                 "organization",
                 "location",
-                "commitment",
-                "request",
-                "delegation",
                 "review",
                 "resource",
                 "decision",
@@ -9698,9 +8362,6 @@
                     "person",
                     "organization",
                     "location",
-                    "commitment",
-                    "request",
-                    "delegation",
                     "review",
                     "resource",
                     "decision",
@@ -10891,633 +9552,6 @@
         "title": "ReminderTickResult",
         "type": "object"
       },
-      "RequestCreate": {
-        "properties": {
-          "addressee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Addressee Id"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "external_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "External Label"
-          },
-          "follow_up_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Follow Up Date"
-          },
-          "kind": {
-            "default": "question",
-            "enum": [
-              "question",
-              "decision",
-              "input",
-              "deliverable"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "last_communication": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Communication"
-          },
-          "needed_by": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needed By"
-          },
-          "next_action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Action"
-          },
-          "requester_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Requester Id"
-          },
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resolution"
-          },
-          "status": {
-            "default": "open",
-            "enum": [
-              "open",
-              "resolved",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "subject": {
-            "title": "Subject",
-            "type": "string"
-          }
-        },
-        "required": [
-          "subject"
-        ],
-        "title": "RequestCreate",
-        "type": "object"
-      },
-      "RequestRead": {
-        "properties": {
-          "addressee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Addressee Id"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "external_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "External Label"
-          },
-          "follow_up_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Follow Up Date"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "kind": {
-            "enum": [
-              "question",
-              "decision",
-              "input",
-              "deliverable"
-            ],
-            "title": "Kind",
-            "type": "string"
-          },
-          "last_communication": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Communication"
-          },
-          "needed_by": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needed By"
-          },
-          "next_action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Action"
-          },
-          "requester_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Requester Id"
-          },
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resolution"
-          },
-          "resolved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resolved At"
-          },
-          "status": {
-            "enum": [
-              "open",
-              "resolved",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "subject": {
-            "title": "Subject",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "requester_id",
-          "addressee_id",
-          "external_label",
-          "kind",
-          "subject",
-          "body",
-          "entity_type",
-          "entity_id",
-          "needed_by",
-          "follow_up_date",
-          "status",
-          "resolution",
-          "resolved_at",
-          "last_communication",
-          "next_action"
-        ],
-        "title": "RequestRead",
-        "type": "object"
-      },
-      "RequestResolve": {
-        "properties": {
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resolution"
-          }
-        },
-        "title": "RequestResolve",
-        "type": "object"
-      },
-      "RequestUpdate": {
-        "properties": {
-          "addressee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Addressee Id"
-          },
-          "body": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Body"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "commitment",
-                  "request",
-                  "delegation",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "external_label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "External Label"
-          },
-          "follow_up_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Follow Up Date"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "enum": [
-                  "question",
-                  "decision",
-                  "input",
-                  "deliverable"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Kind"
-          },
-          "last_communication": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Communication"
-          },
-          "needed_by": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Needed By"
-          },
-          "next_action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Action"
-          },
-          "resolution": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resolution"
-          },
-          "resolved_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resolved At"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "open",
-                  "resolved",
-                  "cancelled"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          },
-          "subject": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subject"
-          }
-        },
-        "title": "RequestUpdate",
-        "type": "object"
-      },
       "ResourceCreate": {
         "properties": {
           "description": {
@@ -11558,9 +9592,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -11656,9 +9687,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -11767,9 +9795,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -11911,8 +9936,7 @@
               "quarterly",
               "area",
               "program",
-              "project",
-              "delegation"
+              "project"
             ],
             "title": "Review Type",
             "type": "string"
@@ -11938,6 +9962,20 @@
       "ReviewDashboard": {
         "description": "Everything a periodic review should catch, grouped by what's wrong.",
         "properties": {
+          "awaiting_me": {
+            "items": {
+              "$ref": "#/components/schemas/DashRow"
+            },
+            "title": "Awaiting Me",
+            "type": "array"
+          },
+          "awaiting_them": {
+            "items": {
+              "$ref": "#/components/schemas/DashRow"
+            },
+            "title": "Awaiting Them",
+            "type": "array"
+          },
           "claims_awaiting_evaluation": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -11966,12 +10004,9 @@
             "title": "Delegated Without Owner",
             "type": "array"
           },
-          "delegation_followups": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Delegation Followups",
-            "type": "array"
+          "docket_reachable": {
+            "title": "Docket Reachable",
+            "type": "boolean"
           },
           "due_today": {
             "items": {
@@ -12013,20 +10048,6 @@
             "title": "Metrics Overdue",
             "type": "array"
           },
-          "my_inbox": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "My Inbox",
-            "type": "array"
-          },
-          "open_requests": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Open Requests",
-            "type": "array"
-          },
           "outcomes_overdue": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -12034,11 +10055,11 @@
             "title": "Outcomes Overdue",
             "type": "array"
           },
-          "overdue_delegations": {
+          "overdue_entries": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
             },
-            "title": "Overdue Delegations",
+            "title": "Overdue Entries",
             "type": "array"
           },
           "overdue_tasks": {
@@ -12055,11 +10076,11 @@
             "title": "Projects Missing Next Action",
             "type": "array"
           },
-          "request_followups": {
+          "quiet_entries": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
             },
-            "title": "Request Followups",
+            "title": "Quiet Entries",
             "type": "array"
           },
           "stale_projects": {
@@ -12081,13 +10102,6 @@
               "$ref": "#/components/schemas/DashRow"
             },
             "title": "Unexamined Scopes",
-            "type": "array"
-          },
-          "unreviewed_deliverables": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Unreviewed Deliverables",
             "type": "array"
           },
           "untouched_tasks": {
@@ -12117,12 +10131,11 @@
           "unexamined_scopes",
           "inert_objectives",
           "claims_awaiting_evaluation",
-          "overdue_delegations",
-          "delegation_followups",
-          "unreviewed_deliverables",
-          "my_inbox",
-          "open_requests",
-          "request_followups",
+          "docket_reachable",
+          "awaiting_me",
+          "awaiting_them",
+          "overdue_entries",
+          "quiet_entries",
           "waiting_without_blocker",
           "delegated_without_owner",
           "completed_with_open_tasks",
@@ -12230,8 +10243,7 @@
               "quarterly",
               "area",
               "program",
-              "project",
-              "delegation"
+              "project"
             ],
             "title": "Review Type",
             "type": "string"
@@ -12365,8 +10377,7 @@
                   "quarterly",
                   "area",
                   "program",
-                  "project",
-                  "delegation"
+                  "project"
                 ],
                 "type": "string"
               },
@@ -13786,18 +11797,6 @@
             ],
             "title": "Area Id"
           },
-          "assignee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assignee Id"
-          },
           "blocked_by_task_id": {
             "anyOf": [
               {
@@ -14027,9 +12026,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -14054,8 +12050,6 @@
               "planned",
               "in_progress",
               "waiting",
-              "delegated",
-              "delivered",
               "completed",
               "cancelled"
             ],
@@ -14119,8 +12113,6 @@
                   "planned",
                   "in_progress",
                   "waiting",
-                  "delegated",
-                  "delivered",
                   "completed",
                   "cancelled"
                 ],
@@ -14154,18 +12146,6 @@
             ],
             "title": "Accountable Owner Id"
           },
-          "assignee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assignee Id"
-          },
           "blocked_by_task_id": {
             "anyOf": [
               {
@@ -14177,30 +12157,6 @@
               }
             ],
             "title": "Blocked By Task Id"
-          },
-          "claimed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Claimed At"
-          },
-          "claimed_by_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Claimed By Id"
           },
           "completed_at": {
             "anyOf": [
@@ -14385,9 +12341,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -14411,8 +12364,6 @@
               "planned",
               "in_progress",
               "waiting",
-              "delegated",
-              "delivered",
               "completed",
               "cancelled"
             ],
@@ -14452,7 +12403,6 @@
           "priority",
           "accountable_owner_id",
           "responsible_id",
-          "assignee_id",
           "not_before",
           "due_date",
           "scheduled_date",
@@ -14506,18 +12456,6 @@
               }
             ],
             "title": "Area Id"
-          },
-          "assignee_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assignee Id"
           },
           "blocked_by_task_id": {
             "anyOf": [
@@ -14730,9 +12668,6 @@
                   "person",
                   "organization",
                   "location",
-                  "commitment",
-                  "request",
-                  "delegation",
                   "review",
                   "resource",
                   "decision",
@@ -14758,8 +12693,6 @@
                   "planned",
                   "in_progress",
                   "waiting",
-                  "delegated",
-                  "delivered",
                   "completed",
                   "cancelled"
                 ],
@@ -15810,198 +13743,6 @@
         ]
       }
     },
-    "/commitments": {
-      "get": {
-        "operationId": "commitments_list",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/CommitmentRead"
-                  },
-                  "title": "Response Commitments List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List All",
-        "tags": [
-          "commitments"
-        ]
-      },
-      "post": {
-        "operationId": "commitments_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommitmentCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommitmentRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create",
-        "tags": [
-          "commitments"
-        ]
-      }
-    },
-    "/commitments/{item_id}": {
-      "delete": {
-        "operationId": "commitments_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete",
-        "tags": [
-          "commitments"
-        ]
-      },
-      "get": {
-        "operationId": "commitments_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommitmentRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get One",
-        "tags": [
-          "commitments"
-        ]
-      },
-      "patch": {
-        "operationId": "commitments_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommitmentUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CommitmentRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update",
-        "tags": [
-          "commitments"
-        ]
-      }
-    },
     "/decisions": {
       "get": {
         "operationId": "decisions_list",
@@ -16194,198 +13935,6 @@
         ]
       }
     },
-    "/delegations": {
-      "get": {
-        "operationId": "delegations_list",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DelegationRead"
-                  },
-                  "title": "Response Delegations List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List All",
-        "tags": [
-          "delegations"
-        ]
-      },
-      "post": {
-        "operationId": "delegations_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DelegationCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DelegationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create",
-        "tags": [
-          "delegations"
-        ]
-      }
-    },
-    "/delegations/{item_id}": {
-      "delete": {
-        "operationId": "delegations_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete",
-        "tags": [
-          "delegations"
-        ]
-      },
-      "get": {
-        "operationId": "delegations_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DelegationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get One",
-        "tags": [
-          "delegations"
-        ]
-      },
-      "patch": {
-        "operationId": "delegations_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DelegationUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DelegationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update",
-        "tags": [
-          "delegations"
-        ]
-      }
-    },
     "/derivations": {
       "get": {
         "description": "The computations a derived metric can name, for a picker to offer.",
@@ -16409,6 +13958,111 @@
         "summary": "List Derivations",
         "tags": [
           "metrics"
+        ]
+      }
+    },
+    "/docket/entries/{entry_id}/moves": {
+      "post": {
+        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nOne thing happens on this side, because it is about a task and tasks are\nours: **answering releases the work that was waiting for it** (S22). A task\nparked in `waiting` because somebody owed you an answer is not waiting any\nmore once they have given it, and nothing else would ever clear it.",
+        "operationId": "docket_move",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Payload",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Docket Move",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Make Move",
+        "tags": [
+          "docket"
+        ]
+      }
+    },
+    "/docket/inbox": {
+      "get": {
+        "description": "Open entries where you are the delegate \u2014 what somebody is waiting on you\nfor. An agent that needs a decision opens one of these (S22).",
+        "operationId": "docket_inbox",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Docket Inbox",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Inbox",
+        "tags": [
+          "docket"
+        ]
+      }
+    },
+    "/docket/outbox": {
+      "get": {
+        "description": "Open entries where you are the requester \u2014 what you are waiting on, and\nhow long it has been quiet.",
+        "operationId": "docket_outbox",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Docket Outbox",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Outbox",
+        "tags": [
+          "docket"
         ]
       }
     },
@@ -17857,9 +15511,6 @@
                     "person",
                     "organization",
                     "location",
-                    "commitment",
-                    "request",
-                    "delegation",
                     "review",
                     "resource",
                     "decision",
@@ -18913,9 +16564,6 @@
                     "person",
                     "organization",
                     "location",
-                    "commitment",
-                    "request",
-                    "delegation",
                     "review",
                     "resource",
                     "decision",
@@ -19135,9 +16783,6 @@
                     "person",
                     "organization",
                     "location",
-                    "commitment",
-                    "request",
-                    "delegation",
                     "review",
                     "resource",
                     "decision",
@@ -19330,9 +16975,6 @@
                     "person",
                     "organization",
                     "location",
-                    "commitment",
-                    "request",
-                    "delegation",
                     "review",
                     "resource",
                     "decision",
@@ -22452,367 +20094,6 @@
         ]
       }
     },
-    "/requests": {
-      "get": {
-        "operationId": "requests_list",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "requester_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Requester Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "addressee_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Addressee Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "status_filter",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "enum": [
-                    "open",
-                    "resolved",
-                    "cancelled"
-                  ],
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Status Filter"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/RequestRead"
-                  },
-                  "title": "Response Requests List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Requests",
-        "tags": [
-          "requests"
-        ]
-      },
-      "post": {
-        "operationId": "requests_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create Request",
-        "tags": [
-          "requests"
-        ]
-      }
-    },
-    "/requests/inbox": {
-      "get": {
-        "description": "Open Requests addressed to the caller \u2014 their inbox.",
-        "operationId": "requests_inbox",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "include_resolved",
-            "required": false,
-            "schema": {
-              "default": false,
-              "title": "Include Resolved",
-              "type": "boolean"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/RequestRead"
-                  },
-                  "title": "Response Requests Inbox",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "My Inbox",
-        "tags": [
-          "requests"
-        ]
-      }
-    },
-    "/requests/{item_id}": {
-      "delete": {
-        "operationId": "requests_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete Request",
-        "tags": [
-          "requests"
-        ]
-      },
-      "get": {
-        "operationId": "requests_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get Request",
-        "tags": [
-          "requests"
-        ]
-      },
-      "patch": {
-        "operationId": "requests_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update Request",
-        "tags": [
-          "requests"
-        ]
-      }
-    },
-    "/requests/{item_id}/resolve": {
-      "post": {
-        "description": "Answer a Request \u2014 only its addressee (or the owner) may resolve it.",
-        "operationId": "requests_resolve",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestResolve"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RequestRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Resolve Request",
-        "tags": [
-          "requests"
-        ]
-      }
-    },
     "/resources": {
       "get": {
         "operationId": "resources_list",
@@ -24014,8 +21295,6 @@
                     "planned",
                     "in_progress",
                     "waiting",
-                    "delegated",
-                    "delivered",
                     "completed",
                     "cancelled"
                   ],
@@ -24473,50 +21752,6 @@
         ]
       }
     },
-    "/tasks/{item_id}/claim": {
-      "post": {
-        "description": "Atomically claim a task so exactly one worker/agent works it (409 if taken).",
-        "operationId": "tasks_claim",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TaskRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Claim Task",
-        "tags": [
-          "tasks"
-        ]
-      }
-    },
     "/tasks/{item_id}/move": {
       "post": {
         "description": "Re-rank a task, and restatus it if the same drag crossed a section.",
@@ -24705,43 +21940,6 @@
           }
         },
         "summary": "Serve Objective",
-        "tags": [
-          "tasks"
-        ]
-      }
-    },
-    "/tasks/{item_id}/release": {
-      "post": {
-        "description": "Release a claim (only your own, or a stale one, unless you're the owner).",
-        "operationId": "tasks_release",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Release Task",
         "tags": [
           "tasks"
         ]

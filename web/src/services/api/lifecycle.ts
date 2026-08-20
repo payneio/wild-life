@@ -6,15 +6,12 @@ import { LIFECYCLE, type LifecyclePhase } from "@/services/api/lifecycle.gen"
 import type {
   AllergyStatus,
   AreaStatus,
-  CommitmentStatus,
-  DelegationStatus,
   EntityType,
   OutcomeStatus,
   OrgStatus,
   PlanStatus,
   ProgramStatus,
   ProjectStatus,
-  RequestStatus,
   RoutineStatus,
   TaskStatus,
 } from "@/services/api/types"
@@ -38,9 +35,6 @@ const _total: {
   project: Record<ProjectStatus, LifecyclePhase>
   program: Record<ProgramStatus, LifecyclePhase>
   outcome: Record<OutcomeStatus, LifecyclePhase>
-  request: Record<RequestStatus, LifecyclePhase>
-  delegation: Record<DelegationStatus, LifecyclePhase>
-  commitment: Record<CommitmentStatus, LifecyclePhase>
   area: Record<AreaStatus, LifecyclePhase>
   routine: Record<RoutineStatus, LifecyclePhase>
   allergy: Record<AllergyStatus, LifecyclePhase>

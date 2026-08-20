@@ -1,54 +1,13 @@
-import { DateText, RefName, RootName, StatusBadge } from "@/components/cells"
+import { DateText, RootName } from "@/components/cells"
 import { SimpleEntityPage, type Column } from "@/components/SimpleEntityPage"
 import {
-  COMMITMENT_FIELDS,
   DECISION_FIELDS,
   METRIC_GROUP_FIELDS,
-  REQUEST_FIELDS,
   RESOURCE_FIELDS,
 } from "@/services/api/fields"
 import { Badge } from "@/components/ui/primitives"
-import { commitments, decisions, metricGroups, requests, resources } from "@/services/api/hooks"
-import type { Commitment, Decision, MetricGroup, Request, Resource } from "@/services/api/types"
-
-export function CommitmentsPage() {
-  const fields = COMMITMENT_FIELDS
-  const columns: Column<Commitment>[] = [
-    { key: "description", label: "Commitment", render: (r) => <span className="font-medium">{r.description}</span> },
-    { key: "beneficiary_id", label: "To", render: (r) => <RefName kind="people" id={r.beneficiary_id} /> },
-    { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
-    { key: "due_date", label: "Due", render: (r) => <DateText value={r.due_date} overdue /> },
-  ]
-  return (
-    <SimpleEntityPage
-      title="Commitments"
-      subtitle="Promises and obligations"
-      crud={commitments}
-      fields={fields}
-      columns={columns}
-    />
-  )
-}
-
-export function RequestsPage() {
-  const fields = REQUEST_FIELDS
-  const columns: Column<Request>[] = [
-    { key: "subject", label: "Subject", render: (r) => <span className="font-medium">{r.subject}</span> },
-    { key: "requester_id", label: "From", render: (r) => (r.requester_id ? <RefName kind="people" id={r.requester_id} /> : "—") },
-    { key: "addressee_id", label: "To", render: (r) => (r.addressee_id ? <RefName kind="people" id={r.addressee_id} /> : r.external_label || "—") },
-    { key: "status", label: "Status", render: (r) => <StatusBadge status={r.status} /> },
-    { key: "needed_by", label: "Needed", render: (r) => <DateText value={r.needed_by} overdue /> },
-  ]
-  return (
-    <SimpleEntityPage
-      title="Requests"
-      subtitle="Asks & answers between you and your collaborators"
-      crud={requests}
-      fields={fields}
-      columns={columns}
-    />
-  )
-}
+import { decisions, metricGroups, resources } from "@/services/api/hooks"
+import type { Decision, MetricGroup, Resource } from "@/services/api/types"
 
 export function MetricGroupsPage() {
   const columns: Column<MetricGroup>[] = [

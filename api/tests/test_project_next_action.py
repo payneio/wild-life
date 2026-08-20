@@ -128,17 +128,24 @@ def test_a_task_whose_earliest_bound_has_not_arrived_is_not_available(
         f.cleanup()
 
 
-def test_a_waiting_task_is_not_available_but_a_delegated_one_is(
+def test_a_waiting_task_is_not_available(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
     """The line GTD draws: you cannot act on "waiting for", so it is off the
-    next-action list — but work someone else is holding is not a stalled project."""
+    next-action list.
+
+    This test used to also assert that a `delegated` task *is* available -- work
+    someone else is holding is not a stalled project. That status is gone, and
+    with it wild-life's ability to say it: whether somebody is holding a task is
+    a fact about the conversation, which lives in docket. The claim still holds;
+    it is no longer a claim about a column here.
+    """
     f = _Fixture(client, auth_headers)
     try:
         f.task("A", status="waiting")
         assert f.next_action() is None
 
-        f.task("B", status="delegated")
+        f.task("B", status="planned")
         assert f.next_action() == "B"
     finally:
         f.cleanup()

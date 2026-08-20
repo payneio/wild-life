@@ -81,12 +81,19 @@ class ReviewDashboard(BaseModel):
     # deadline — and a review is where the prompt belongs, because looking at a
     # scope *is* when its claims get a truth value.
     claims_awaiting_evaluation: list[DashRow]
-    overdue_delegations: list[DashRow]
-    delegation_followups: list[DashRow]
-    unreviewed_deliverables: list[DashRow]
-    my_inbox: list[DashRow]
-    open_requests: list[DashRow]
-    request_followups: list[DashRow]
+    # What is owed between parties, read from docket rather than from three
+    # tables that disagreed. `docket_reachable` is reported because an empty
+    # inbox and an unanswerable question are different facts, and a review that
+    # quietly omits what you owe is worse than one that says it could not ask.
+    docket_reachable: bool
+    #: Open entries where you are the delegate: what somebody wants from you.
+    awaiting_me: list[DashRow]
+    #: Open entries where you are the requester: what you are waiting on.
+    awaiting_them: list[DashRow]
+    #: Past the date they undertook.
+    overdue_entries: list[DashRow]
+    #: A week of nothing. S21's failure, and only a failure if something counts it.
+    quiet_entries: list[DashRow]
     waiting_without_blocker: list[DashRow]
     delegated_without_owner: list[DashRow]
     completed_with_open_tasks: list[DashRow]

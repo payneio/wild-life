@@ -1,42 +1,9 @@
 import { CheckCircle2 } from "lucide-react"
 import { Button } from "@/components/ui/primitives"
-import { commitments, reviews } from "@/services/api/hooks"
-import type { Commitment, Entity, Review } from "@/services/api/types"
-import { AgeTile, DeltaTile, Section, Segmented } from "@/components/detail/kit"
+import { reviews } from "@/services/api/hooks"
+import type { Entity, Review } from "@/services/api/types"
 import { formatDate } from "@/lib/utils"
 
-
-// --- Commitment: a promise tracker ------------------------------------------
-const COMMIT_STATUS: { value: string; label: string }[] = [
-  { value: "open", label: "Open" },
-  { value: "in_progress", label: "Active" },
-  { value: "waiting", label: "Waiting" },
-  { value: "fulfilled", label: "Fulfilled" },
-  { value: "broken", label: "Broken" },
-  { value: "cancelled", label: "Cancelled" },
-]
-
-export function CommitmentDetail({ entity }: { entity: Entity }) {
-  const c = entity as Commitment
-  const update = commitments.useUpdate()
-  const set = (body: Record<string, unknown>) => update.mutate({ id: c.id, body })
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-2">
-        <AgeTile date={c.date_made} label="days ago made" />
-        <DeltaTile date={c.due_date} futureLabel="days to due" pastLabel="days overdue" />
-      </div>
-      <Section title="Status">
-        <Segmented options={COMMIT_STATUS} value={c.status} onChange={(v) => set({ status: v })} />
-      </Section>
-      {c.status !== "fulfilled" && (
-        <Button size="sm" onClick={() => set({ status: "fulfilled" })}>
-          <CheckCircle2 size={14} /> Mark fulfilled
-        </Button>
-      )}
-    </div>
-  )
-}
 
 // --- Review: a period record ------------------------------------------------
 export function ReviewDetail({ entity }: { entity: Entity }) {

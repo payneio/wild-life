@@ -258,3 +258,72 @@ class TestNoColumnThatWasRemoved:
         assert not offenders, (
             "these read a column removed from `moments`: " + ", ".join(offenders)
         )
+
+
+class TestADerivedMomentReachesTheChangeFeed:
+    """Every Core write of a moment announces itself.
+
+    `db/audit.py` observes the unit of work, so the Core writers in
+    `record_moments.py` produced no `change_log` row — no `pg_notify`, no SSE, no
+    history entry. Every dose, completion, measurement and visit went that way:
+    ~80% of recent moment writes, and the History page had never contained one.
+
+    Two checks, because either alone is weak. The first says the mechanism works;
+    the second says nothing can route around it. Enumerating the *writers* by name
+    would be the `SOFT_POLY` mistake — a hand-maintained list is how `rule_links`
+    stayed missing for the whole life of the fix that added `moment_links` — so
+    the second check reads the module instead.
+    """
+
+    def test_completing_a_routine_reaches_the_feed(
+        self, client, auth_headers: dict, require_db: None, conn
+    ) -> None:  # noqa: ANN001
+        med = client.post(
+            "/medications", headers=auth_headers, json={"name": "ZZ-feed med"}
+        ).json()
+        try:
+            client.post(
+                "/intakes",
+                headers=auth_headers,
+                json={"medication_id": med["id"], "amount": 5, "unit": "mg"},
+            )
+            logged = conn.execute(
+                text(
+                    """
+                    SELECT count(*) FROM wild_life.change_log c
+                    JOIN wild_life.moments m ON m.id = c.entity_id
+                    WHERE c.entity_type = 'moments'
+                      AND m.kind = 'dose'
+                      AND c.created_at > now() - interval '2 minutes'
+                    """
+                )
+            ).scalar_one()
+            assert logged, "a logged dose produced no change_log row"
+        finally:
+            client.delete(f"/medications/{med['id']}", headers=auth_headers)
+
+    def test_nothing_writes_moments_outside_the_two_logged_paths(self) -> None:
+        """`upsert_moment` and `forget` log; a third writer would not.
+
+        Keeping the module to those two is what makes the first test's guarantee
+        general instead of a claim about one endpoint.
+        """
+        import pathlib as _p
+
+        src = (
+            _p.Path(__file__).resolve().parents[1]
+            / "src"
+            / "wild_life"
+            / "record_moments.py"
+        )
+        lines = src.read_text().splitlines()
+        writes = [
+            f"{i}: {line.strip()}"
+            for i, line in enumerate(lines, 1)
+            if ("insert(Moment)" in line or "delete(Moment)" in line)
+            and not line.lstrip().startswith("#")
+        ]
+        assert len(writes) == 2, (
+            "a moment is written outside `upsert_moment`/`forget`, which are the "
+            "only two paths that log to the change feed: " + "; ".join(writes)
+        )

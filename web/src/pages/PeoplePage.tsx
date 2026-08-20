@@ -42,13 +42,10 @@ import { formatDate } from "@/lib/utils"
 import { apiClient } from "@/services/api/client"
 import type { Body } from "@/services/api/crud"
 import {
-  commitments,
-  delegations,
   people,
   tasks,
   useDeletePersonPhoto,
   useUploadPersonPhoto,
-  requests,
 } from "@/services/api/hooks"
 import type { ContactMethod, EntityType, Person } from "@/services/api/types"
 import { formatPhone, phoneDigits } from "@/lib/phone"
@@ -170,22 +167,13 @@ function PhotoControl({ person }: { person: Person }) {
 
 // --- related items across the system ---------------------------------------
 function RelatedSection({ personId }: { personId: string }) {
-  const { data: dels } = delegations.useList()
-  const { data: comms } = commitments.useList()
-  const { data: reqs } = requests.useList()
+  // What is outstanding *with* this person now lives in docket (S25). Three
+  // lists here read three tables that each held a partial answer; they are one
+  // register, and this shows the tasks while that surface is built.
   const { data: tks } = tasks.useList({ queue: "all" })
 
-  const relDel = (dels ?? []).filter((d) =>
-    [d.responsible_id, d.delegator_id, d.accountable_owner_id].includes(personId),
-  )
-  const relCom = (comms ?? []).filter((c) =>
-    [c.owner_id, c.beneficiary_id, c.responsible_id].includes(personId),
-  )
-  const relReq = (reqs ?? []).filter(
-    (r) => r.addressee_id === personId || r.requester_id === personId,
-  )
   const relTask = (tks ?? []).filter((t) =>
-    [t.accountable_owner_id, t.responsible_id, t.assignee_id].includes(personId),
+    [t.accountable_owner_id, t.responsible_id].includes(personId),
   )
 
   const allGroups: {
@@ -193,29 +181,6 @@ function RelatedSection({ personId }: { personId: string }) {
     type: EntityType
     rows: { id: string; title: string; status: string }[]
   }[] = [
-    {
-      label: "Delegations",
-      type: "delegation",
-      rows: relDel.map((d) => ({
-        id: d.id,
-        title: d.requested_outcome,
-        status: d.status,
-      })),
-    },
-    {
-      label: "Commitments",
-      type: "commitment",
-      rows: relCom.map((c) => ({ id: c.id, title: c.description, status: c.status })),
-    },
-    {
-      label: "Requests",
-      type: "request",
-      rows: relReq.map((r) => ({
-        id: r.id,
-        title: r.subject,
-        status: r.status,
-      })),
-    },
     {
       label: "Tasks",
       type: "task",

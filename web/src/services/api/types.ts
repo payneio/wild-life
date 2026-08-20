@@ -53,9 +53,6 @@ export type MomentImage = S["MomentImageRead"]
  *  The payload fields are read-only — absent when writing, which is why the same
  *  type serves both. */
 export type MomentLink = S["MomentLinkRead"]
-export type Commitment = S["CommitmentRead"]
-export type Request = S["RequestRead"]
-export type Delegation = S["DelegationRead"]
 export type Review = S["ReviewRead"]
 export type Resource = S["ResourceRead"]
 export type Decision = S["DecisionRead"]
@@ -95,10 +92,6 @@ export type MeasurementFrequency = NonNullable<Metric["measurement_frequency"]>
 export type RoutineInstanceStatus = RoutineInstance["status"]
 export type OutcomeStatus = Outcome["status"]
 export type OutcomeKind = Outcome["kind"]
-export type CommitmentStatus = Commitment["status"]
-export type RequestKind = Request["kind"]
-export type RequestStatus = Request["status"]
-export type DelegationStatus = Delegation["status"]
 export type OrgStatus = Organization["status"]
 export type ReviewType = Review["review_type"]
 // Read off a moment link, which is now the canonical soft-polymorphic reference

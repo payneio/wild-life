@@ -36,7 +36,6 @@ class TaskCreate(BaseModel):
     priority: Priority = "medium"
     accountable_owner_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
-    assignee_id: uuid.UUID | None = None
     not_before: date | None = None
     due_date: date | None = None
     scheduled_date: date | None = None
@@ -88,7 +87,6 @@ class TaskUpdate(BaseModel):
     priority: Priority | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
-    assignee_id: uuid.UUID | None = None
     not_before: date | None = None
     due_date: date | None = None
     scheduled_date: date | None = None
@@ -112,7 +110,6 @@ class TaskRead(Entity):
     priority: Priority
     accountable_owner_id: uuid.UUID | None
     responsible_id: uuid.UUID | None
-    assignee_id: uuid.UUID | None
     not_before: date | None
     due_date: date | None
     scheduled_date: date | None
@@ -126,12 +123,18 @@ class TaskRead(Entity):
     completed_at: datetime | None
     ending_cause: EndingCause | None
     ending_note: str | None
-    claimed_by_id: uuid.UUID | None = None
-    claimed_at: datetime | None = None
 
 
 AssignmentMove = Literal[
-    "offer", "counter", "accept", "decline", "withdraw", "deliver", "settle", "return", "redirect"
+    "offer",
+    "counter",
+    "accept",
+    "decline",
+    "withdraw",
+    "deliver",
+    "settle",
+    "return",
+    "redirect",
 ]
 
 

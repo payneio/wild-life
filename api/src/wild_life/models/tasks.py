@@ -66,15 +66,12 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     accountable_owner_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL")
     )
-    # RACI's R. `assignee_id` below holds the same person on every row today, and
-    # which of the two is canonical is unsettled (`docs/domain.md`). Anything that
-    # *routes* work must read both: `POST /tasks/{id}/assignment` moves this one,
-    # and reading only the other meant an accepted assignment queued for nobody.
+    # RACI's R, and the only person column left. `assignee_id` sat beside it
+    # naming the same person on all 446 rows; the two were never written apart,
+    # and *who is holding this right now* is a fact about the conversation, which
+    # lives in docket. Responsibility moves when somebody accepts.
     responsible_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL")
-    )
-    assignee_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL"), index=True
     )
     # The earliest end of the commitment's window. `due_date` is the latest;
     # narrowing is the two closing on each other. Distinct from
@@ -102,12 +99,9 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     # lie. Not `lapsed` either, which is derived from silence. A5.
     ending_cause: Mapped[str | None] = mapped_column(Text)
     ending_note: Mapped[str | None] = mapped_column(Text)
-    # Cooperative claim so exactly one worker/agent works a task at a time.
-    # A lock, not an assignment: infrastructure rather than an ask.
-    claimed_by_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL"), index=True
-    )
-    claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Claiming is gone. It was a lock for agents racing a shared queue, and an
+    # agent no longer reads a queue -- it is offered work and accepts it, which
+    # is the same exclusion expressed as agreement rather than as a lock.
 
 
 class Dependency(UUIDPrimaryKey, TimestampMixin, Base):

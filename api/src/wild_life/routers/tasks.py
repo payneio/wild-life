@@ -6,7 +6,7 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import and_, or_, select, update
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.authz import (
@@ -50,11 +50,8 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 _PRIORITY_ORDER = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
 # Statuses that represent delegated (not personal-execution) work.
-_DELEGATED_STATUSES = {"delegated", "delivered"}
 # Derived, never restated: `lifecycle.LIFECYCLE` is the one authority on closed.
 _CLOSED_STATUSES = closed_statuses("task")
-# A claim goes stale after this, so a crashed run doesn't wedge a task forever.
-_CLAIM_TTL = timedelta(minutes=15)
 
 
 def _add_months(d: date, months: int) -> date:
@@ -134,7 +131,6 @@ def _spawn_next_occurrence(task: Task) -> Task | None:
         priority=task.priority,
         accountable_owner_id=task.accountable_owner_id,
         responsible_id=task.responsible_id,
-        assignee_id=task.assignee_id,
         scheduled_date=nxt if task.scheduled_date else None,
         # Both ends of the window move together. `not_before` was added after
         # this function and was not carried, so a recurring task with an
@@ -256,11 +252,15 @@ async def list_tasks(
     if project_id is not None:
         stmt = stmt.where(tasks_rooted_at("project", project_id))
     if queue == "personal":
-        # Personal execution queue excludes delegated work.
-        stmt = stmt.where(Task.status.notin_(_DELEGATED_STATUSES | _CLOSED_STATUSES))
+        stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
     elif queue == "delegated":
-        stmt = stmt.where(Task.status.in_(_DELEGATED_STATUSES))
-    if not include_closed and queue != "delegated":
+        # Who is holding a task is a fact about the conversation, and the
+        # conversation is in docket. There is no status here that means it.
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            detail="queue=delegated is gone; ask docket (GET /docket/outbox)",
+        )
+    if not include_closed:
         stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
 
     # The three rung params are answered above, rooted rather than exact.
@@ -312,14 +312,11 @@ async def my_tasks(
     ):
         if ids:
             triage.append(and_(Task.scope_type == kind, Task.scope_id.in_(ids)))
-    # Either person column routes work. `record_assignment` moves *responsible*
-    # (delegation moves Responsible, never Accountable), so reading only
-    # `assignee_id` meant accepting an assignment queued the task for nobody —
-    # invisible while the two columns agree on every row, which they do today.
-    # Which of the two is canonical is an open question (`domain.md`); until it
-    # is settled the read accepts both rather than picking a winner here.
-    assigned_to_me = or_(Task.assignee_id == pid, Task.responsible_id == pid)
-    unassigned = and_(Task.assignee_id.is_(None), Task.responsible_id.is_(None))
+    # One person column now. `assignee_id` named the same person on every row
+    # and never moved independently; who is holding a task at this moment is a
+    # fact about the conversation, and that lives in docket.
+    assigned_to_me = Task.responsible_id == pid
+    unassigned = Task.responsible_id.is_(None)
     actionable = [assigned_to_me]
     if triage:
         actionable.append(and_(unassigned, or_(*triage)))
@@ -392,10 +389,6 @@ async def update_task(
         if nxt is not None:
             session.add(nxt)
             await session.flush()
-    # Finished work frees its claim so it isn't held forever.
-    if task.status in _CLOSED_STATUSES:
-        task.claimed_by_id = None
-        task.claimed_at = None
     await session.flush()
     await session.refresh(task)
     # Reopening clears `completed_at`, so this deletes the completion as readily
@@ -404,68 +397,6 @@ async def update_task(
     if nxt is not None:
         await record_task(session, nxt)
     return task
-
-
-@router.post("/{item_id}/claim", response_model=TaskRead, operation_id="tasks_claim")
-async def claim_task(
-    item_id: UUID,
-    session: AsyncSession = Depends(get_session),
-    identity: Identity = Depends(current_identity),
-) -> Task:
-    """Atomically claim a task so exactly one worker/agent works it (409 if taken)."""
-    task = await session.get(Task, item_id)
-    if task is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    await assert_can_write_task(session, task, identity)
-    if identity.person_id is None:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="No person to claim as")
-    now = datetime.now(timezone.utc)
-    result = await session.execute(
-        update(Task)
-        .where(
-            Task.id == item_id,
-            or_(
-                Task.claimed_by_id.is_(None),
-                Task.claimed_by_id == identity.person_id,
-                Task.claimed_at < now - _CLAIM_TTL,
-            ),
-        )
-        .values(claimed_by_id=identity.person_id, claimed_at=now)
-    )
-    if result.rowcount != 1:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail="Already claimed")
-    await session.refresh(task)
-    return task
-
-
-@router.post(
-    "/{item_id}/release",
-    status_code=status.HTTP_204_NO_CONTENT,
-    operation_id="tasks_release",
-)
-async def release_task(
-    item_id: UUID,
-    session: AsyncSession = Depends(get_session),
-    identity: Identity = Depends(current_identity),
-) -> None:
-    """Release a claim (only your own, or a stale one, unless you're the owner)."""
-    task = await session.get(Task, item_id)
-    if task is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    await assert_can_write_task(session, task, identity)
-    fresh = (
-        task.claimed_at is not None
-        and task.claimed_at >= datetime.now(timezone.utc) - _CLAIM_TTL
-    )
-    if (
-        identity.is_worker
-        and task.claimed_by_id not in (None, identity.person_id)
-        and fresh
-    ):
-        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Claimed by another")
-    task.claimed_by_id = None
-    task.claimed_at = None
-    await session.flush()
 
 
 @router.delete(
@@ -558,7 +489,9 @@ async def record_assignment(
         terms=payload.terms,
         note=payload.note,
     )
-    return AssignmentResult(task=TaskRead.model_validate(task), entry=entry, docket_error=err)
+    return AssignmentResult(
+        task=TaskRead.model_validate(task), entry=entry, docket_error=err
+    )
 
 
 @router.get(

@@ -5,8 +5,16 @@ import { Bot } from "lucide-react"
 import { Card } from "@/components/ui/primitives"
 import { RefName, StatusBadge } from "@/components/cells"
 import { apiClient } from "@/services/api/client"
-import { requests, tasks } from "@/services/api/hooks"
-import type { Request, Task } from "@/services/api/types"
+import { tasks } from "@/services/api/hooks"
+import type { Task } from "@/services/api/types"
+
+type DocketEntry = {
+  id: string
+  requester: string
+  terms: string | null
+  subject_label: string | null
+  quiet_for_seconds: number | null
+}
 
 interface AdminToken {
   id: string
@@ -26,7 +34,13 @@ export function AgentsPage() {
     queryFn: () => apiClient.get<AdminToken[]>("/admin/tokens"),
   })
   const { data: allTasks } = tasks.useList()
-  const { data: allReqs } = requests.useList()
+  // What each agent is waiting on you for, read from the register. There is no
+  // Requests table any more: an agent that needs a decision opens an entry with
+  // itself as requester, which is the same loop pointed the other way.
+  const { data: docketInbox } = useQuery<{ entries: DocketEntry[] }>({
+    queryKey: ["docket-inbox"],
+    queryFn: () => apiClient.get<{ entries: DocketEntry[] }>("/docket/inbox"),
+  })
 
   const agentIds = useMemo(() => {
     const ids = new Set<string>()
@@ -47,11 +61,10 @@ export function AgentsPage() {
   const byAgent = [...agentIds].map((pid) => {
     const active = (allTasks ?? []).filter(
       (t: Task) =>
-        !CLOSED.has(t.status) &&
-        (t.assignee_id === pid || t.claimed_by_id === pid),
+        !CLOSED.has(t.status) && t.responsible_id === pid,
     )
-    const raised = (allReqs ?? []).filter(
-      (r: Request) => r.requester_id === pid && r.status === "open",
+    const raised = (docketInbox?.entries ?? []).filter(
+      (e) => e.requester === `wild-life:person:${pid}`,
     )
     return { pid, active, raised }
   })
@@ -84,10 +97,10 @@ export function AgentsPage() {
             <ul className="divide-y divide-slate-100">
               {active.map((t) => (
                 <li key={t.id} className="flex items-center gap-2 py-1.5 text-sm">
-                  {t.claimed_by_id === pid && (
+                  {t.responsible_id === pid && (
                     <span
                       className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-emerald-500"
-                      title="claimed — working now"
+                      title="accepted — working now"
                     />
                   )}
                   <Link
@@ -112,14 +125,11 @@ export function AgentsPage() {
               <ul className="space-y-1">
                 {raised.map((r) => (
                   <li key={r.id} className="flex items-center gap-2 text-xs">
-                    <Link
-                      to={`/requests/${r.id}`}
-                      className="min-w-0 flex-1 truncate text-amber-900 hover:underline"
-                    >
-                      {r.subject}
-                    </Link>
+                    <span className="min-w-0 flex-1 truncate text-amber-900">
+                      {r.terms || r.subject_label}
+                    </span>
                     <span className="text-amber-600">
-                      → <RefName kind="people" id={r.addressee_id} />
+                      quiet {Math.floor((r.quiet_for_seconds ?? 0) / 3600)}h
                     </span>
                   </li>
                 ))}

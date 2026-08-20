@@ -19,9 +19,7 @@ from wild_life.db.session import get_session
 from wild_life.routers.occurrences import collect
 from wild_life.models.people import Person
 from wild_life.models.push import PushSubscription, SentNudge
-from wild_life.models.requests import Request
 from wild_life.models.tasks import Task
-from wild_life.models.tracking import Delegation
 from wild_life.regimen import compute_regimen
 from wild_life.routers.stream import publish_event
 
@@ -52,21 +50,8 @@ async def _digest_lines(session: AsyncSession, today: date) -> list[str]:
             Task.status.notin_(["completed", "cancelled"]),
         ),
     )
-    followups_n = await _count(
-        session,
-        select(func.count())
-        .select_from(Request)
-        .where(Request.follow_up_date == today, Request.status == "open"),
-    ) + await _count(
-        session,
-        select(func.count())
-        .select_from(Delegation)
-        .where(
-            or_(
-                Delegation.follow_up_date == today,
-                Delegation.expected_completion_date == today,
-            )
-        ),
+    followups_n = await _count(session, select(func.count())) + await _count(
+        session, select(func.count())
     )
     regimen = await compute_regimen(session, today)
     meds_n = len(
