@@ -55,7 +55,25 @@ function mount() {
   )
 }
 
-beforeEach(() => navigate.mockClear())
+const realMatchMedia = window.matchMedia
+/** Report a viewport to `useIsDesktop`, which reads `matchMedia` at render. */
+const viewport = (wide: boolean) => {
+  window.matchMedia = ((q: string) => ({
+    matches: wide,
+    media: q,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia
+}
+
+beforeEach(() => {
+  navigate.mockClear()
+  window.matchMedia = realMatchMedia
+})
 
 describe("an event opened from the calendar", () => {
   it("closes once when you press Escape, not twice", async () => {
@@ -70,5 +88,28 @@ describe("an event opened from the calendar", () => {
   it("mounts the record once", () => {
     mount()
     expect(screen.getAllByText("the record")).toHaveLength(1)
+  })
+})
+
+/**
+ * Which frame, though — because the two exist for a reason.
+ *
+ * The canvas pattern wants a centered modal over the grid on a desktop and the
+ * full-screen drawer every other page uses on a phone. Choosing one instead of
+ * hiding one must not quietly become choosing the same one twice, so the choice
+ * is asserted rather than left to the class names that used to make it. The
+ * drawer titles its close button; the modal does not.
+ */
+describe("the frame it opens in", () => {
+  it("is a centered modal on a desktop", () => {
+    viewport(true)
+    mount()
+    expect(screen.queryByTitle("Close (Esc)")).not.toBeInTheDocument()
+  })
+
+  it("is the full-screen drawer on a phone", () => {
+    viewport(false)
+    mount()
+    expect(screen.getByTitle("Close (Esc)")).toBeInTheDocument()
   })
 })
