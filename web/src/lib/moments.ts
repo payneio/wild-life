@@ -283,11 +283,45 @@ export function themeColor(id: string): string {
  *  The calendar's own vocabulary, not iCal's: nobody reading their week wants
  *  `FREQ=WEEKLY;BYDAY=TU;UNTIL=…`. Deliberately says "until" as a date, because
  *  an end you cannot see is an end you will be surprised by. */
+function ordinalSuffix(n: number): string {
+  if (n % 100 >= 11 && n % 100 <= 13) return "th"
+  return ["th", "st", "nd", "rd"][n % 10] ?? "th"
+}
+
+/**
+ * Where a click on an occurrence goes.
+ *
+ * Written three times with three different answers, and two of them sent a
+ * *projected* occurrence to the rule that generates it — which is the 2026-07-30
+ * defect the calendar grid was fixed for, surviving on the surfaces that were
+ * not part of that fix. Landing on the series means notes taken during one
+ * Thursday meeting are filed on all fifty-two, and the day you clicked is lost.
+ *
+ * A stored occurrence has its own record; a projected one is addressed by
+ * `(rule, occurrence_at)`, which is what `/calendar/slot` exists to accept.
+ * `?occ=` is carried in both cases so a scoped edit knows which instance it is.
+ */
+export function occurrenceHref(o: {
+  moment_id?: string | null
+  rule_id?: string | null
+  occurrence_at?: string | null
+}): string {
+  const occ = o.occurrence_at ? `?occ=${encodeURIComponent(o.occurrence_at)}` : ""
+  if (o.moment_id) return `/calendar/${o.moment_id}${occ}`
+  return o.rule_id ? `/calendar/slot/${o.rule_id}${occ}` : "/calendar"
+}
+
 export function summarizeCadence(rule: {
   days_of_week: string[]
   interval_days: number
   timing: string[]
   end_date: string | null
+  // The calendar family. Read by `rules.is_due` and, until now, by nothing that
+  // described a rule — so an annual birthday summarised as "Every day", on the
+  // one line whose whole job is to say what the series does.
+  months?: number[] | null
+  day_of_month?: number | null
+  week_of_month?: number | null
 }): string {
   const DAY_NAMES: Record<string, string> = {
     mon: "Monday",
@@ -298,10 +332,26 @@ export function summarizeCadence(rule: {
     sat: "Saturday",
     sun: "Sunday",
   }
+  const MONTH_NAMES = [
+    "January", "February", "March", "April", "May", "June",
+    "July", "August", "September", "October", "November", "December",
+  ]
+  const ORDINALS = ["", "first", "second", "third", "fourth", "fifth"]
   const days = (rule.days_of_week ?? []).map((d) => DAY_NAMES[d] ?? d)
   const every = rule.interval_days > 1 ? rule.interval_days : 1
+  const months = (rule.months ?? []).map((m) => MONTH_NAMES[m - 1]).filter(Boolean)
   let when: string
-  if (days.length === 0) {
+  // A month-anchored cadence first: it is the one the day/interval reading gets
+  // most wrong, because "no weekday, interval 1" is indistinguishable from daily.
+  if (rule.week_of_month && days.length) {
+    when = `The ${ORDINALS[rule.week_of_month] ?? rule.week_of_month} ${days.join(", ")} of ${months.length ? months.join(", ") : "the month"}`
+  } else if (rule.day_of_month) {
+    when = months.length
+      ? `${rule.day_of_month} ${months.join(", ")}`
+      : `The ${rule.day_of_month}${ordinalSuffix(rule.day_of_month)} of the month`
+  } else if (months.length && days.length) {
+    when = `Every ${days.join(", ")} in ${months.join(", ")}`
+  } else if (days.length === 0) {
     when = every === 1 ? "Every day" : `Every ${every} days`
   } else if (every > 7 && every % 7 === 0) {
     const weeks = every / 7

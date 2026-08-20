@@ -15,6 +15,7 @@ import {
   useReviewDashboard,
 } from "@/services/api/hooks"
 import type { Task } from "@/services/api/types"
+import { occurrenceHref } from "@/lib/moments"
 
 function SectionTitle({ children, to }: { children: string; to?: string }) {
   return (
@@ -200,7 +201,7 @@ export function TodayPage() {
                 {(todaysEvents ?? []).map((e) => (
                   <Link
                     key={`${e.moment_id ?? e.rule_id}:${e.occurrence_at}`}
-                    to={e.moment_id ? `/calendar/${e.moment_id}` : `/routines/${e.rule_id}`}
+                    to={occurrenceHref(e)}
                     className="flex items-center justify-between px-4 py-2 text-sm transition hover:bg-slate-50"
                   >
                     <span className="font-medium">{e.title ?? "Untitled"}</span>

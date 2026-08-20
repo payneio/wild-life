@@ -6,6 +6,7 @@ import { SOURCES, useCalendarSources } from "@/services/calendar/sources"
 import { cn } from "@/lib/utils"
 import { localDay } from "@/lib/format"
 import { addDays, daysBetween, endOfDay, startOfDay, today as todayDay, type CalendarDay } from "@/lib/date"
+import { occurrenceHref } from "@/lib/moments"
 
 const HORIZON_DAYS = 21
 const EVENT_COLOR = "#4f46e5"
@@ -49,7 +50,7 @@ export function ComingUp() {
         date: localDay(e.start_at),
         title: e.title ?? "Untitled",
         color: EVENT_COLOR,
-        url: e.moment_id ? `/calendar/${e.moment_id}` : `/routines/${e.rule_id}`,
+        url: occurrenceHref(e),
       })
     }
     return out
