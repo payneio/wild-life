@@ -46,8 +46,9 @@ def test_a_moment_survives_docket_being_down(
         assert r.status_code == 200, r.text
         body = r.json()
 
-        # The half that is yours went through.
-        assert body["task"]["responsible_id"] == person["id"]
+        # The half that is yours went through. (Not responsible_id: an offer is
+        # a question and does not move responsibility -- the moment is the record
+        # that survives.)
         moments = client.get(
             "/moments", headers=h, params={"kind": "exchange", "limit": 50}
         ).json()

@@ -513,10 +513,19 @@ async def record_assignment(
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
 
-    # Who is holding it. `counter`, `deliver`, `settle` and `return` move the
-    # conversation without moving responsibility, so they leave this alone —
-    # clearing it on every non-accepting move queued the task for nobody.
-    if payload.event in ("offer", "accept", "redirect"):
+    # Who is holding it. **An offer does not move responsibility** — you have
+    # asked, they have not agreed, and Winograd & Flores put it exactly there:
+    # the request does not transfer the obligation, the promise does.
+    #
+    # This was wrong on 2026-08-20 and the cost was immediate. Offering a brief
+    # to the Planner set `responsible_id`, which put the task in the agent's
+    # `/tasks/mine` queue, so it claimed the work and began it without ever
+    # having accepted — while docket still read `offered`. Two mechanisms
+    # disagreeing about one task, because asking was recorded as agreeing.
+    #
+    # `counter`, `deliver`, `settle` and `return` move the conversation without
+    # moving responsibility, so they leave this alone.
+    if payload.event in ("accept", "redirect"):
         task.responsible_id = payload.person_id
     elif payload.event in ("decline", "withdraw"):
         task.responsible_id = None

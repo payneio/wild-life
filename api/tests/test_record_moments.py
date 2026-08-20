@@ -440,6 +440,18 @@ class TestAssignmentIsItsOwnLifecycle:
                 json={"event": "offer", "person_id": person["id"]},
             )
             assert r.status_code == 200, r.text
+            assert r.json()["task"]["responsible_id"] is None, (
+                "an offer is a question, not a transfer: responsibility moves "
+                "when they accept, and recording it at the offer put work in an "
+                "agent's queue that it had never agreed to"
+            )
+
+            r = client.post(
+                f"/tasks/{t['id']}/assignment",
+                headers=h,
+                json={"event": "accept", "person_id": person["id"]},
+            )
+            assert r.status_code == 200, r.text
             assert r.json()["task"]["responsible_id"] == person["id"]
 
             r = client.post(
