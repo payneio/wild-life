@@ -2,10 +2,10 @@
 
 import calendar as _cal
 from datetime import date, datetime, timedelta, timezone
-from typing import Literal
+from typing import Literal, get_args
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy import and_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -53,6 +53,33 @@ _DELEGATED_STATUSES = {"delegated", "delivered"}
 _CLOSED_STATUSES = closed_statuses("task")
 # A claim goes stale after this, so a crashed run doesn't wedge a task forever.
 _CLAIM_TTL = timedelta(minutes=15)
+
+_TASK_STATUSES = set(get_args(TaskStatus))
+# Not a real status — a convenience meaning "not in a closed phase", the same
+# notion `include_closed` already uses. Reuses `_CLOSED_STATUSES` rather than
+# restating what "open" means a second time.
+_OPEN_ALIAS = "open"
+
+
+def _parse_status_filter(raw: list[str] | None) -> tuple[set[str], bool]:
+    """`status_filter` takes one status, several (repeated param or comma-joined),
+    and/or the `open` convenience — never just the one value the column can hold.
+
+    Each token is validated against the real `TaskStatus` vocabulary (or `open`)
+    so a typo 404s as a 422 instead of silently matching nothing.
+    """
+    if not raw:
+        return set(), False
+    tokens = [t.strip() for part in raw for t in part.split(",") if t.strip()]
+    wants_open = _OPEN_ALIAS in tokens
+    statuses = {t for t in tokens if t != _OPEN_ALIAS}
+    unknown = statuses - _TASK_STATUSES
+    if unknown:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Unknown status filter value(s): {sorted(unknown)}",
+        )
+    return statuses, wants_open
 
 
 def _add_months(d: date, months: int) -> date:
@@ -224,7 +251,13 @@ async def list_tasks(
     request: Request,
     session: AsyncSession = Depends(get_session),
     queue: Literal["personal", "delegated", "all"] = "all",
-    status_filter: TaskStatus | None = None,
+    status_filter: list[str] | None = Query(
+        default=None,
+        description=(
+            "A TaskStatus, several (repeat the param or comma-join them), "
+            "and/or 'open' for anything not in a closed phase."
+        ),
+    ),
     priority: Priority | None = None,
     area_id: UUID | None = None,
     program_id: UUID | None = None,
@@ -232,8 +265,14 @@ async def list_tasks(
     include_closed: bool = True,
 ) -> list[Task]:
     stmt = select(Task)
-    if status_filter is not None:
-        stmt = stmt.where(Task.status == status_filter)
+    statuses, wants_open = _parse_status_filter(status_filter)
+    if statuses or wants_open:
+        clauses = []
+        if statuses:
+            clauses.append(Task.status.in_(statuses))
+        if wants_open:
+            clauses.append(Task.status.notin_(_CLOSED_STATUSES))
+        stmt = stmt.where(or_(*clauses))
     if priority is not None:
         stmt = stmt.where(Task.priority == priority)
     # Rooted, not exact: a task hangs off one rung, so "tasks in this area" has
