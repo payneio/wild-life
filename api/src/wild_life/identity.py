@@ -91,20 +91,22 @@ registry = TokenRegistry()
 # --- worker coarse write policy -------------------------------------------
 # A worker may GET anything; a non-GET is rejected unless (method, path) matches
 # one of these. Fine-grained row/field scoping lives in the routers themselves.
+#
+# **Every pattern here must match a live route**, and `tests/test_worker_surface.py`
+# fails if one stops doing so. This list and `main._WORKER_ROUTES` are an
+# include-list, which is the one shape that goes stale silently: it drifted twice,
+# in opposite directions, and ended up permitting /requests, /delegations and
+# /tasks/{id}/claim — none of which existed — while not exposing the write it was
+# built for. Neither file mentions /tasks/{id}/assignment, deliberately: the
+# assignment lifecycle is on its way out of wild-life and into docket, and
+# enshrining it here would only have to be undone.
 _WORKER_WRITE_ALLOW: list[tuple[str | None, re.Pattern[str]]] = [
     ("POST", re.compile(r"^/tasks$")),
     ("PATCH", re.compile(r"^/tasks/[^/]+$")),
-    ("POST", re.compile(r"^/tasks/[^/]+/claim$")),
-    ("POST", re.compile(r"^/tasks/[^/]+/release$")),
     # The successor to `POST /notes`, which was still allow-listed months after
     # the endpoint stopped existing — so a worker could write to nothing and
     # could not write a moment, which is the one thing S41 says it does.
     ("POST", re.compile(r"^/moments$")),
-    ("POST", re.compile(r"^/requests$")),
-    ("PATCH", re.compile(r"^/requests/[^/]+$")),
-    ("POST", re.compile(r"^/requests/[^/]+/resolve$")),
-    ("POST", re.compile(r"^/delegations$")),
-    ("PATCH", re.compile(r"^/delegations/[^/]+$")),
     (None, re.compile(r"^/mcp-worker(/.*)?$")),  # the worker's own MCP endpoint
 ]
 

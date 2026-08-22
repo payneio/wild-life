@@ -228,7 +228,6 @@ _MCP_EXCLUDE = [
     RouteMap(pattern=r"^/health$", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r"^/push.*", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r".*/images.*", mcp_type=MCPType.EXCLUDE),
-    RouteMap(pattern=r"^/note-images.*", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r".*/photo$", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r"^/calendar/reminders/tick$", mcp_type=MCPType.EXCLUDE),
     RouteMap(pattern=r"^/calendar/mail/tick$", mcp_type=MCPType.EXCLUDE),
@@ -256,21 +255,22 @@ mcp_app = mcp.http_app(path="/")
 
 # --- Scoped worker MCP ----------------------------------------------------
 # A second, leaner MCP surface for delegated assistants at /mcp-worker: read
-# tools plus only the writes a worker may perform (tasks/notes/
-# delegations). Auth + row/field scope are enforced by the API itself —
+# tools plus only the writes a worker may perform (tasks, moments). Auth and
+# row/field scope are enforced by the API itself —
 # FastMCP forwards the caller's bearer token to the internal call, so the
 # worker's identity and its limits apply. No owner token is baked in here (a
 # missing forward fails closed with 401 rather than escalating privilege).
 _TOOL = MCPType.TOOL
 _EXCL = MCPType.EXCLUDE
 _WORKER_ROUTES = [
+    # The writes a worker may make. Kept in step with `identity._WORKER_WRITE_ALLOW`
+    # by tests/test_worker_surface.py, which also fails if a pattern here stops
+    # matching a live route — this list pointed at POST /notes and /delegations
+    # for weeks after both were retired, and did not expose POST /moments at all,
+    # so a worker could not write the one thing S41 says it writes.
     RouteMap(methods=["POST"], pattern=r"^/tasks$", mcp_type=_TOOL),
     RouteMap(methods=["PATCH"], pattern=r"^/tasks/[^/]+$", mcp_type=_TOOL),
-    RouteMap(methods=["POST"], pattern=r"^/tasks/[^/]+/claim$", mcp_type=_TOOL),
-    RouteMap(methods=["POST"], pattern=r"^/tasks/[^/]+/release$", mcp_type=_TOOL),
-    RouteMap(methods=["POST"], pattern=r"^/notes$", mcp_type=_TOOL),
-    RouteMap(methods=["POST"], pattern=r"^/delegations$", mcp_type=_TOOL),
-    RouteMap(methods=["PATCH"], pattern=r"^/delegations/[^/]+$", mcp_type=_TOOL),
+    RouteMap(methods=["POST"], pattern=r"^/moments$", mcp_type=_TOOL),
     # infra / admin never exposed to workers
     RouteMap(pattern=r"^/stream$", mcp_type=_EXCL),
     RouteMap(pattern=r"^/health$", mcp_type=_EXCL),
@@ -279,7 +279,6 @@ _WORKER_ROUTES = [
     RouteMap(pattern=r"^/export$", mcp_type=_EXCL),
     RouteMap(pattern=r"^/push.*", mcp_type=_EXCL),
     RouteMap(pattern=r".*/images.*", mcp_type=_EXCL),
-    RouteMap(pattern=r"^/note-images.*", mcp_type=_EXCL),
     RouteMap(pattern=r".*/photo$", mcp_type=_EXCL),
     # any other mutation is not permitted for workers
     RouteMap(methods=["POST", "PUT", "PATCH", "DELETE"], pattern=r".*", mcp_type=_EXCL),

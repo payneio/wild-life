@@ -26,12 +26,18 @@ def test_registry_owner_lookup() -> None:
 
 
 def test_worker_write_allow_matrix() -> None:
+    """The writes a worker may make, and the ones it may not.
+
+    This test asserted `/delegations` for weeks after that endpoint was retired,
+    which is how the policy came to permit three routes that did not exist. A
+    list checked only against itself cannot notice that. `test_worker_surface.py`
+    is the other half: it asserts every pattern here still matches a live route,
+    so the next retirement fails in the file that references it.
+    """
     allow = [
         ("POST", "/tasks"),
         ("PATCH", "/tasks/abc"),
         ("POST", "/moments"),
-        ("POST", "/delegations"),
-        ("PATCH", "/delegations/abc"),
         ("POST", "/mcp-worker"),
         ("DELETE", "/mcp-worker"),
     ]
@@ -46,6 +52,14 @@ def test_worker_write_allow_matrix() -> None:
         ("PATCH", "/areas/abc"),
         ("POST", "/people"),
         ("POST", "/mcp"),  # the full server is owner-only
+        # Retired. Delegation left wild-life for docket, and nothing here should
+        # invite it back by permitting a write to a route that no longer exists.
+        ("POST", "/delegations"),
+        ("PATCH", "/delegations/abc"),
+        ("POST", "/requests"),
+        ("POST", "/notes"),
+        ("POST", "/tasks/abc/claim"),
+        ("POST", "/tasks/abc/release"),
     ]
     for method, path in deny:
         assert not worker_write_allowed(method, path), (method, path)
