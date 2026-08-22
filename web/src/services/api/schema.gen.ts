@@ -2296,7 +2296,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Tasks */
+        /**
+         * List Tasks
+         * @description List tasks.
+         *
+         *     `status_filter` accepts a comma-separated set of task statuses
+         *     (`inbox`, `planned`, `in_progress`, `waiting`, `completed`, `cancelled`)
+         *     and/or the convenience tokens `open` (everything not done/cancelled) and
+         *     `closed`. `status_filter=open` is the intended way to list live work;
+         *     an unrecognised token is rejected rather than silently ignored.
+         */
         get: operations["tasks_list"];
         put?: never;
         /** Create Task */
@@ -11850,7 +11859,7 @@ export interface operations {
         parameters: {
             query?: {
                 queue?: "personal" | "delegated" | "all";
-                status_filter?: ("inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled") | null;
+                status_filter?: string | null;
                 priority?: ("low" | "medium" | "high" | "urgent") | null;
                 area_id?: string | null;
                 program_id?: string | null;

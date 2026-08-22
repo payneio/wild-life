@@ -21266,6 +21266,7 @@
     },
     "/tasks": {
       "get": {
+        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of task statuses\n(`inbox`, `planned`, `in_progress`, `waiting`, `completed`, `cancelled`)\nand/or the convenience tokens `open` (everything not done/cancelled) and\n`closed`. `status_filter=open` is the intended way to list live work;\nan unrecognised token is rejected rather than silently ignored.",
         "operationId": "tasks_list",
         "parameters": [
           {
@@ -21290,14 +21291,6 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "inbox",
-                    "planned",
-                    "in_progress",
-                    "waiting",
-                    "completed",
-                    "cancelled"
-                  ],
                   "type": "string"
                 },
                 {

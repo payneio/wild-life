@@ -2,7 +2,7 @@
 
 import calendar as _cal
 from datetime import date, datetime, timedelta, timezone
-from typing import Literal
+from typing import Literal, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
@@ -52,6 +52,41 @@ _PRIORITY_ORDER = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
 # Statuses that represent delegated (not personal-execution) work.
 # Derived, never restated: `lifecycle.LIFECYCLE` is the one authority on closed.
 _CLOSED_STATUSES = closed_statuses("task")
+_TASK_STATUSES = frozenset(get_args(TaskStatus))
+
+
+def _resolve_statuses(spec: str) -> set[str]:
+    """Expand a `status_filter` spec into the concrete task statuses to keep.
+
+    Accepts a comma-separated list whose members are either real task statuses
+    or one of the convenience tokens `open` / `closed`. This is the fix for the
+    report that `status_filter` was ignored: the only accepted value used to be
+    a single concrete status, so a caller asking for `open` (the natural way to
+    say "not done") supplied a value the query could not use, and because
+    `include_closed` defaults to True the request fell through to the full
+    history. An unrecognised token now 422s rather than silently widening.
+    """
+    out: set[str] = set()
+    for raw in spec.split(","):
+        tok = raw.strip().lower()
+        if not tok:
+            continue
+        if tok == "open":
+            out |= _TASK_STATUSES - _CLOSED_STATUSES
+        elif tok == "closed":
+            out |= _CLOSED_STATUSES
+        elif tok in _TASK_STATUSES:
+            out.add(tok)
+        else:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=(
+                    f"unknown status {tok!r}; use one of "
+                    f"{sorted(_TASK_STATUSES)} or a convenience token "
+                    "'open' / 'closed'"
+                ),
+            )
+    return out
 
 
 def _add_months(d: date, months: int) -> date:
@@ -222,7 +257,7 @@ async def list_tasks(
     request: Request,
     session: AsyncSession = Depends(get_session),
     queue: Literal["personal", "delegated", "all"] = "all",
-    status_filter: TaskStatus | None = None,
+    status_filter: str | None = None,
     priority: Priority | None = None,
     area_id: UUID | None = None,
     program_id: UUID | None = None,
@@ -230,6 +265,14 @@ async def list_tasks(
     include_closed: bool = True,
     available: bool | None = None,
 ) -> list[Task]:
+    """List tasks.
+
+    `status_filter` accepts a comma-separated set of task statuses
+    (`inbox`, `planned`, `in_progress`, `waiting`, `completed`, `cancelled`)
+    and/or the convenience tokens `open` (everything not done/cancelled) and
+    `closed`. `status_filter=open` is the intended way to list live work;
+    an unrecognised token is rejected rather than silently ignored.
+    """
     stmt = select(Task)
     if available is not None:
         # S12. `not_before` was storable and nothing read it, which makes a
@@ -239,7 +282,11 @@ async def list_tasks(
         not_yet = and_(Task.not_before.isnot(None), Task.not_before > date.today())
         stmt = stmt.where(~not_yet if available else not_yet)
     if status_filter is not None:
-        stmt = stmt.where(Task.status == status_filter)
+        # A set, not a single value: `open` and `closed` expand to several
+        # statuses, and a caller may name several explicitly. `.in_()` over an
+        # empty set (e.g. a spec of only commas) matches nothing, which is the
+        # honest answer to "none of these statuses".
+        stmt = stmt.where(Task.status.in_(_resolve_statuses(status_filter)))
     if priority is not None:
         stmt = stmt.where(Task.priority == priority)
     # Rooted, not exact: a task hangs off one rung, so "tasks in this area" has
