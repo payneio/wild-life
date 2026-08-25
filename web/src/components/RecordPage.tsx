@@ -1,6 +1,8 @@
+import { useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { ChevronLeft } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
+import { recordVisit } from "@/lib/recentRecords"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity } from "@/services/api/types"
 
@@ -24,6 +26,19 @@ export function RecordPage({
   const def = REGISTRY[entityKey]
   const { data, isLoading, isError } = def.crud.useGet(id)
   const close = () => navigate(backTo)
+
+  // Every full-page record is a place you have been, which is the second band of
+  // the ⌘K launcher. Recorded here rather than at each call site because this is
+  // the one frame every registered object opens in — a per-page call is a call a
+  // new object silently forgets to make.
+  // `def.entityType`, not `entityKey`: the registry key is a camelCase handle
+  // (`metricGroup`) and the type is the API's own name (`metric_group`), which
+  // is what `routeFor` reads to turn the entry back into a link.
+  const type = def.entityType
+  const title = data ? def.title(data as Entity) : undefined
+  useEffect(() => {
+    if (type && id && title) recordVisit(type, id, title)
+  }, [type, id, title])
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">

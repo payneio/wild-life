@@ -4,6 +4,7 @@ import { DateText, PriorityBadge, StatusBadge } from "@/components/cells"
 import { ListToolbar } from "@/components/ListToolbar"
 import { QuickCreate } from "@/components/QuickCreate"
 import { Card, EmptyState } from "@/components/ui/primitives"
+import { agoLabel, asDay } from "@/lib/date"
 import { deriveListConfig, useListFilter } from "@/lib/listFilter"
 import { cn } from "@/lib/utils"
 import { PROJECT_FIELDS } from "@/services/api/fields"
@@ -25,6 +26,14 @@ import type { Area, Program, Project } from "@/services/api/types"
  *
  * Programs are grouped under their area in turn, so the page reads as the whole
  * hierarchy at once without a project ever storing an area of its own.
+ *
+ * A program holding no visible project gets a *line*, not a section. With 20 open
+ * projects across 20 programs this page rendered 20 headings and 20 create boxes,
+ * 13 of which introduced nothing — about a third of its height spent offering to
+ * start work in programs that had none, which is the wrong thing for the page you
+ * open to find work already started. Capture is not lost: a program's own record
+ * carries a Projects panel (`registry.ts` → program relations), which is where
+ * you already are when you are setting one up.
  */
 export function ProjectsPage() {
   const navigate = useNavigate()
@@ -71,6 +80,9 @@ export function ProjectsPage() {
       )
   }, [list, programList, areaList])
 
+  const filled = useMemo(() => sections.filter((s) => s.items.length > 0), [sections])
+  const empty = useMemo(() => sections.filter((s) => s.items.length === 0), [sections])
+
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       <div className="min-w-0">
@@ -90,7 +102,7 @@ export function ProjectsPage() {
         <EmptyState>No matches — {closedCount} closed hidden.</EmptyState>
       ) : (
         <div className="space-y-4">
-          {sections.map((section) => (
+          {filled.map((section) => (
             <div key={section.key}>
               <div className="mb-1.5 flex items-center gap-2">
                 <span className="text-xs font-medium tracking-wide text-slate-400 uppercase">
@@ -122,6 +134,17 @@ export function ProjectsPage() {
                             <StatusBadge status={p.status} />
                             <PriorityBadge priority={p.priority} />
                             <DateText value={p.target_date} />
+                            {/* When work last happened here — folded from this
+                                project's tasks and moments, so it is a fact
+                                rather than a field. It is what tells the live
+                                part of the hierarchy from the dormant part at a
+                                glance, which nothing on this page could say
+                                while it was a column nobody wrote. */}
+                            {p.last_activity_date && (
+                              <span className="text-slate-400">
+                                worked {agoLabel(asDay(p.last_activity_date))}
+                              </span>
+                            )}
                           </div>
                           {/* GTD's Weekly Review check, and the only thing this
                               page can say that the project's own name cannot:
@@ -155,6 +178,38 @@ export function ProjectsPage() {
               </Card>
             </div>
           ))}
+
+          {/* Accounted for, never hidden — the same rule the closed-row count
+              follows. One line says how many programs have nothing in them and
+              opens them for capture, instead of thirteen headings saying it one
+              at a time. */}
+          {empty.length > 0 && (
+            <details className="group">
+              <summary className="cursor-pointer list-none text-xs text-slate-400 hover:text-slate-600">
+                {empty.length} program{empty.length === 1 ? "" : "s"} with no open
+                project
+                <span className="ml-1 group-open:hidden">…</span>
+              </summary>
+              <div className="mt-2 space-y-4">
+                {empty.map((section) => (
+                  <div key={section.key}>
+                    <div className="mb-1.5 text-xs font-medium tracking-wide text-slate-400 uppercase">
+                      {section.area} · {section.label}
+                    </div>
+                    <Card>
+                      <QuickCreate
+                        className="px-2 py-2"
+                        placeholder={`New project in ${section.label}…`}
+                        onCreate={(name) =>
+                          create.mutate({ name, program_id: section.key })
+                        }
+                      />
+                    </Card>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
         </div>
       )}
     </div>

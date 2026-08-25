@@ -27,6 +27,7 @@ import {
   Pill,
   Rocket,
   Scale,
+  Search as SearchIcon,
   ShieldPlus,
   StickyNote,
   Sun,
@@ -40,7 +41,7 @@ import type { ComponentType } from "react"
 import { useAuth } from "@/auth/context"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { JobHealthBanner } from "@/components/JobHealthBanner"
-import { GlobalSearch } from "@/components/GlobalSearch"
+import { CommandPalette } from "@/components/CommandPalette"
 import { OverflowDebug } from "@/components/OverflowDebug"
 import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
@@ -50,7 +51,6 @@ import {
   disablePush,
   enablePush,
   getPushState,
-  sendTestPush,
   type PushState,
 } from "@/services/push"
 
@@ -180,33 +180,27 @@ function ReminderToggle() {
     }
   }
 
+  // The toggle only. There was a "Test" beside it that fired a push at yourself;
+  // it answered a setup question once and then sat in the header of every page
+  // forever. Whether reminders are arriving is S44's question and the job ledger
+  // is where it is answered — a button you press to find out reports only that
+  // the button works. `POST /push/test` is still there for a curl.
   return (
-    <div className="flex items-center">
-      <button
-        onClick={onClick}
-        disabled={busy || state === "denied"}
-        aria-label="Toggle reminders"
-        title={title}
-        className={cn(
-          "flex h-9 w-9 items-center justify-center rounded-lg transition",
-          on
-            ? "text-indigo-600 hover:bg-indigo-50"
-            : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
-          (busy || state === "denied") && "opacity-50",
-        )}
-      >
-        {on ? <Bell size={18} /> : <BellOff size={18} />}
-      </button>
-      {on && (
-        <button
-          onClick={() => void sendTestPush()}
-          title="Send a test notification"
-          className="flex h-9 items-center rounded-lg px-2 text-xs font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-        >
-          Test
-        </button>
+    <button
+      onClick={onClick}
+      disabled={busy || state === "denied"}
+      aria-label="Toggle reminders"
+      title={title}
+      className={cn(
+        "flex h-9 w-9 items-center justify-center rounded-lg transition",
+        on
+          ? "text-indigo-600 hover:bg-indigo-50"
+          : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
+        (busy || state === "denied") && "opacity-50",
       )}
-    </div>
+    >
+      {on ? <Bell size={18} /> : <BellOff size={18} />}
+    </button>
   )
 }
 
@@ -374,17 +368,25 @@ function BottomBar({ onMore }: { onMore: () => void }) {
 export function Layout() {
   const { pathname } = useLocation()
   const [moreOpen, setMoreOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const { openNote } = useFloatingNote()
 
   // Global quick-capture: ⌘/Ctrl+Shift+N pops out a fresh, unrooted capture
   // from anywhere, so a stray thought never means losing your place. Writing
   // *about* something is a different act with a different home — the Log band
   // on that thing's record — so nothing here roots itself to the current page.
+  // ⌘K opens the launcher. `preventDefault` is not optional: Chrome binds
+  // ctrl/⌘-K to the omnibox, so without it the browser eats the key and the app
+  // never sees it. Shift is excluded so ⌘⇧K stays the devtools console.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.shiftKey && (e.key === "N" || e.key === "n")) {
         e.preventDefault()
         openNote()
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && (e.key === "k" || e.key === "K")) {
+        e.preventDefault()
+        setPaletteOpen((open) => !open)
       }
     }
     window.addEventListener("keydown", onKey)
@@ -393,6 +395,7 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen bg-background text-slate-900">
+      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-slate-200 bg-surface lg:block">
         <Sidebar />
@@ -411,10 +414,25 @@ export function Layout() {
           >
             <Brand />
           </button>
+          {/* One search surface, not two. The box that used to live here was
+              the only way in, needed the mouse, and did nothing under three
+              characters; behind ⌘K it also carries the zero-query bands. This
+              stays as the mouse path and as the place the shortcut is
+              advertised — a keybinding nothing names is a keybinding you forget. */}
           <div className="min-w-0 flex-1">
-            <div className="max-w-xl">
-              <GlobalSearch />
-            </div>
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="flex w-full max-w-xl items-center gap-2 rounded-lg border border-slate-300 bg-surface px-3 py-2 text-left text-sm text-slate-400 transition hover:border-slate-400 hover:text-slate-500"
+            >
+              <SearchIcon size={16} className="shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                Go to anything — or pick up where you left off
+              </span>
+              <kbd className="hidden shrink-0 rounded border border-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-400 sm:inline">
+                ⌘K
+              </kbd>
+            </button>
           </div>
           <div className="flex items-center gap-1">
             <button

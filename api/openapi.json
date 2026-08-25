@@ -8496,18 +8496,6 @@
             ],
             "title": "Accountable Owner Id"
           },
-          "last_activity_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Activity Date"
-          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -8784,18 +8772,6 @@
               }
             ],
             "title": "Accountable Owner Id"
-          },
-          "last_activity_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Activity Date"
           },
           "name": {
             "anyOf": [

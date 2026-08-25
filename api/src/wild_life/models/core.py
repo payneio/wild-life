@@ -22,20 +22,22 @@ moves Responsible; Accountable does not move.
 `Project.last_activity_date` records **activity, not examination**: a project can
 look alive because something touched it and still be unexamined.
 
-`Project.next_action` is **derived, not stored** — the first available task in the
-project. It is defined below the class rather than in it, because it is a query.
+`Project.next_action` and `Project.last_activity_date` are both **derived, not
+stored**. They are defined below the class rather than in it, because they are
+queries.
 """
 
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Text, exists, func, or_, select
+from sqlalchemy import Date, DateTime, ForeignKey, Text, cast, exists, func, or_, select
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
 from wild_life.db.base import Base
 from wild_life.lifecycle import closed_statuses, statuses_in
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+from wild_life.models.moments import Moment, MomentLink
 from wild_life.models.tasks import Task
 
 
@@ -124,7 +126,6 @@ class Project(UUIDPrimaryKey, TimestampMixin, Base):
     target_date: Mapped[date | None] = mapped_column(Date)
     accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()
     responsible_lead_id: Mapped[uuid.UUID | None] = _person_fk()
-    last_activity_date: Mapped[date | None] = mapped_column(Date)
     # How often this project expects to be *examined*. Distinct from
     # `last_activity_date`, which says whether work happened inside it — a
     # project can be busy and unattended, and that is the neglect worth
@@ -178,6 +179,59 @@ Project.next_action = column_property(
     .order_by(Task.position, Task.created_at)
     .limit(1)
     .scalar_subquery(),
+)
+
+
+# `Project.last_activity_date` — read-only, computed, never stored.
+#
+# The same defect as `next_action` above, one column over, and it outlived the
+# fix: a `Date` nothing wrote. Eleven of its twelve non-null values read
+# `2026-07-17` — the import that wrote them — eight projects were null, and
+# `reviews.py` reads it to decide staleness, so on 2026-08-25 `stale_projects`
+# named all twelve active projects, including four whose tasks had moved that
+# morning. A band that fires on its whole population carries no information.
+#
+# Activity is not a claim anyone should have to make. It is a fact about what
+# happened, and the record of what happened already exists in two places:
+#
+#   - a moment whose `subject` is this project — writing *about* the project is
+#     work in it. `mention` is excluded: naming a project in writing about
+#     something else is not work in it, which is the line `moment_links` already
+#     draws (`routers/moments.TIMELINE_ROLES`). `participant` and `place` are
+#     excluded because a project can be neither.
+#   - a task in this project changing. `updated_at` subsumes creating,
+#     completing and re-ranking, which are all work; S45's own act — ranking the
+#     tasks — is the last of them and would otherwise not count.
+#
+# `started_at` is capped at now because a moment's may be in the future when the
+# time is settled (`docs/domain.md` → Occurrence): a meeting booked for next week
+# is not activity that has happened.
+#
+# The `Date` cast reads in the database session's zone, which is the same
+# assumption `reviews.py`'s `latest.astimezone().date()` already makes — one box,
+# one person, the server's zone is his. S7 is the guard if that stops being true.
+_activity_moment = (
+    select(func.max(Moment.started_at))
+    .select_from(Moment)
+    .join(MomentLink, MomentLink.moment_id == Moment.id)
+    .where(
+        MomentLink.entity_type == "project",
+        MomentLink.entity_id == Project.id,
+        MomentLink.role == "subject",
+        Moment.started_at <= func.now(),
+    )
+    .scalar_subquery()
+)
+_activity_task = (
+    select(func.max(Task.updated_at))
+    .where(Task.scope_type == "project", Task.scope_id == Project.id)
+    .scalar_subquery()
+)
+# GREATEST ignores nulls in Postgres and returns null only when every argument
+# is — which is exactly the wanted reading: a project nothing has happened in
+# has no last activity, rather than a zero date that sorts oldest.
+Project.last_activity_date = column_property(
+    cast(func.greatest(_activity_moment, _activity_task), Date)
 )
 
 

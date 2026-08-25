@@ -184,7 +184,8 @@ export const PROJECT_FIELDS: FieldSpec[] = [
   // by it finds text the task itself already answers with.
   { name: "start_date", label: "Start", type: "date" },
   { name: "target_date", label: "Target", type: "date" },
-  { name: "last_activity_date", label: "Last activity", type: "date" },
+  // No `last_activity_date` either: it is folded from this project's moments and
+  // tasks per read, so an edit field would offer to type over a fact.
   { name: "review_frequency", label: "Review frequency", placeholder: "inherits" },
   { name: "accountable_owner_id", label: "Accountable", type: "entity", lookup: "people" },
   { name: "responsible_lead_id", label: "Lead", type: "entity", lookup: "people" },

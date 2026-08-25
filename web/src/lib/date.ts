@@ -223,6 +223,20 @@ export const dayLabel = (d: CalendarDay | Instant | null | undefined): string =>
   return formatDay(cd, opts)
 }
 
+/** How long ago, compressed to the width of a chip: "today" / "2d" / "3w".
+ *  For reading a column of dates at a glance, where the date itself is noise and
+ *  the distance is the signal. Future days read as "today" — nothing that has not
+ *  happened is older than now. */
+export const agoLabel = (d: CalendarDay | Instant | null | undefined): string | undefined => {
+  const delta = daysFromToday(d)
+  if (delta == null) return undefined
+  const past = Math.max(0, -delta)
+  if (past === 0) return "today"
+  if (past < 7) return `${past}d`
+  if (past < 70) return `${Math.round(past / 7)}w`
+  return `${Math.round(past / 30)}mo`
+}
+
 // --- form round-trip --------------------------------------------------------
 /** Instant → "YYYY-MM-DDTHH:MM" for a <input type=datetime-local> (in local tz). */
 export const instantToLocalInput = (i: Instant | null | undefined): string => {

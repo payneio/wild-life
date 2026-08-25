@@ -5031,8 +5031,6 @@ export interface components {
         ProjectCreate: {
             /** Accountable Owner Id */
             accountable_owner_id?: string | null;
-            /** Last Activity Date */
-            last_activity_date?: CalendarDay | null;
             /** Name */
             name: string;
             /**
@@ -5118,8 +5116,6 @@ export interface components {
         ProjectUpdate: {
             /** Accountable Owner Id */
             accountable_owner_id?: string | null;
-            /** Last Activity Date */
-            last_activity_date?: CalendarDay | null;
             /** Name */
             name?: string | null;
             /** Priority */

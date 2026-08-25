@@ -86,6 +86,24 @@ with them. Nothing planned it, and it still belongs to your life.
 it, without a task, a project, or a prior intention to attach it to.
 *Guards:* a system that can only describe what it predicted.
 
+**S49 · Picking up where you left off.** Weekday morning, thirty seconds, from
+whatever page you are already on. Twenty open projects; you are living in four of
+them this fortnight and the other sixteen are real but dormant.
+*Must work:* reach the work you are actually in without navigating to a list and
+scanning it — the live ones offered first, ordered by when work last happened in
+them, each showing the next thing to do. Which ones those are is read off what
+happened, never typed. Naming one you can already name must not cost more than
+that.
+*Guards:* an index page pressed into service as a launcher. The hierarchy is the
+right shape for browsing containment and the wrong shape for this: ordering the
+morning by area name is alphabetical, not attentional. On 2026-08-25 Projects
+rendered 20 program headings for 20 open projects, 13 of them holding nothing but
+a create box — a third of the page's height offering to start work in programs
+that had none. And the ordering key rotting the way prose does: S45 retired
+`projects.next_action`; `last_activity_date` sat beside it, was written once by an
+import on 2026-07-17, and made the review dashboard report all twelve active
+projects stale, including four whose tasks had moved that morning.
+
 ---
 
 ## C · Commitment and planning
@@ -179,8 +197,8 @@ value — rather than carry it silently among claims that mean something.
 and have that examination count against the cadence — activity inside it does not.
 *Guards:* activity mistaken for attention; a busy project nobody has looked at.
 
-**S45 · The project you cannot pick up.** Sunday, scanning twenty-five open
-projects. Some have something you could start this minute; some have nothing —
+**S45 · The project you cannot pick up.** Sunday, one screen, scanning twenty-five
+open projects. Some have something you could start this minute; some have nothing —
 every task done, or every one waiting on somebody. Nothing is overdue and nothing
 is unexamined, so neither of S17's failures fires.
 *Must work:* see, per project, what the next thing to do actually *is*, and see
@@ -400,7 +418,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Today | S6 |
 | Timeline, moments, backlinks | S7, S8, S25 |
 | Tasks: create, schedule, bound, rank, block | S10–S14 |
-| Areas, Programs, Projects | S16, S20, S45 |
+| Areas, Programs, Projects | S16, S20, S45, S49 |
 | Outcomes, evaluations, means-end | S15, S16, S18, S19 |
 | Reviews, review dashboard | S17, S18, S20, S45 |
 | Delegations, requests, assignment | S21, S22, S46 |
@@ -415,7 +433,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Reminders, push, nudges | S37 |
 | Resources, Decisions | S23, S38 |
 | Whiteboard (the scratch buffer) | S1, S2, S39 |
-| Search | S38 |
+| Search, the ⌘K launcher | S38, S49 |
 | History / change log | S40 |
 | Agents, API tokens | S41, S47, S48 |
 | SSE stream | S42 |

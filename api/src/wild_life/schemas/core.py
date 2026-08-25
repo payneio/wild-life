@@ -107,7 +107,6 @@ class ProjectCreate(BaseModel):
     target_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
-    last_activity_date: date | None = None
     review_frequency: str | None = None
 
 
@@ -124,7 +123,6 @@ class ProjectUpdate(BaseModel):
     target_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
-    last_activity_date: date | None = None
     review_frequency: str | None = None
 
 
@@ -142,5 +140,8 @@ class ProjectRead(Entity):
     # per read by `models.core`. Absent from Create and Update on purpose — the
     # way to change it is to re-rank the tasks, which is where the answer lives.
     next_action: str | None
+    # Read-only, and absent from Create and Update for the same reason: the day
+    # work last happened in this project, folded per read from its moments and
+    # its tasks by `models.core`. The way to change it is to do some.
     last_activity_date: date | None
     review_frequency: str | None

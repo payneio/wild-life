@@ -4,12 +4,13 @@ import { DateText, StatusBadge } from "@/components/cells"
 import { ListToolbar } from "@/components/ListToolbar"
 import { QuickCreate } from "@/components/QuickCreate"
 import { Card, EmptyState } from "@/components/ui/primitives"
+import { agoLabel, asDay } from "@/lib/date"
 import { deriveListConfig, useListFilter } from "@/lib/listFilter"
 import { cn } from "@/lib/utils"
 import { PROGRAM_FIELDS } from "@/services/api/fields"
-import { areas, programs } from "@/services/api/hooks"
+import { areas, programs, projects } from "@/services/api/hooks"
 import { byLifecycle, isTerminal } from "@/services/api/lifecycle"
-import type { Area, Program } from "@/services/api/types"
+import type { Area, Program, Project } from "@/services/api/types"
 
 /** Programs with no area, which the model allows and capture here doesn't create. */
 const UNASSIGNED = "__unassigned__"
@@ -29,10 +30,18 @@ const UNASSIGNED = "__unassigned__"
  * per-section capture *are* the design here, and it keeps the shared list rig —
  * `useListFilter`'s search/sort and hide-closed default — exactly as every other
  * list has it.
+ *
+ * A row carries what is *inside* the program, because its own columns cannot say
+ * anything useful: name, a status that is `proposed` on nine of twenty, and an
+ * `ended_date` that is null for everything still running. So the row was a name
+ * and a pill, and could not answer the one question you open this page with —
+ * is there work in here. Open-project count and last activity answer it, and
+ * both are read off the projects rather than typed on the program.
  */
 export function ProgramsPage() {
   const navigate = useNavigate()
   const { data: areaData } = areas.useList()
+  const { data: projectData } = projects.useList()
   const { data, isLoading } = programs.useList()
   const create = programs.useCreate()
   const rows = useMemo(() => data ?? [], [data])
@@ -47,6 +56,23 @@ export function ProgramsPage() {
     "program",
   )
   const list = filtered as unknown as Program[]
+
+  // What each program holds, folded from the projects rather than stored on it.
+  // `last_activity_date` is itself derived per project (`api/models/core.py`), so
+  // this is a fold over a fold and nothing here can go stale.
+  const rollup = useMemo(() => {
+    const out = new Map<string, { open: number; worked: string | null }>()
+    for (const p of (projectData ?? []) as Project[]) {
+      if (isTerminal("project", p.status)) continue
+      const at = out.get(p.program_id) ?? { open: 0, worked: null }
+      at.open += 1
+      if (p.last_activity_date && (!at.worked || p.last_activity_date > at.worked)) {
+        at.worked = p.last_activity_date
+      }
+      out.set(p.program_id, at)
+    }
+    return out
+  }, [projectData])
 
   const sections = useMemo(() => {
     const byArea = new Map<string, Program[]>()
@@ -135,6 +161,16 @@ export function ProgramsPage() {
                           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                             <StatusBadge status={p.status} />
                             <DateText value={p.ended_date} />
+                            <span className="text-slate-400">
+                              {rollup.get(p.id)?.open
+                                ? `${rollup.get(p.id)?.open} open`
+                                : "no open project"}
+                            </span>
+                            {rollup.get(p.id)?.worked && (
+                              <span className="text-slate-400">
+                                worked {agoLabel(asDay(rollup.get(p.id)!.worked!))}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
