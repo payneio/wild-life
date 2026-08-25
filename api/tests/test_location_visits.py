@@ -6,9 +6,17 @@ anything older is left to `rebuild_visits`. Tests that mean to exercise the repl
 therefore publish into a historical window and ask for a rebuild, rather than
 expecting ingest to have done it.
 
-The historical windows are set in the past for isolation: this runs against the real
-castle Postgres, where the actual phone is also depositing pings, and a fix from
-somewhere else in the middle of a test window would legitimately close its visits.
+Isolation here is **spatial as well as historical**, and the spatial half is the
+one that is easy to forget. This runs against the real castle Postgres, where the
+actual phone is also depositing pings, so the windows are set in the past: a fix
+from somewhere else in the middle of a test window would legitimately close its
+visits. But a dirty-fence rebuild reads *all* of history, so a past window buys
+nothing once a fence is drawn — what decides whether a real ping lands in a test
+visit is where the fence is, not when the test's own fixes were. These tests used
+to draw theirs around downtown Seattle; widening one to 600m for
+`test_moving_a_fence...` swept up five real pings from 2026-08-11 to 2026-08-23
+and derived four visits where the test asserted one. So the fences are anchored
+somewhere no phone will ever be.
 
 Everything is MARK-prefixed and removed in a `finally`.
 """
@@ -26,7 +34,10 @@ from wild_life.geofence import invalidate_fences
 
 MARK = "ZZ-visit-test"
 SECRET = "test-ingest-secret"
-OFFICE = (47.6205, -122.3493)
+# Point Nemo, the oceanic pole of inaccessibility — the furthest point on earth
+# from any land. A fence here can be widened to any radius these tests need
+# without a real ping ever falling inside it.
+NOWHERE = (-48.8767, -123.3933)
 
 
 @pytest.fixture
@@ -84,8 +95,8 @@ def _make_location(client: TestClient, headers: dict, name: str, radius: float) 
         headers=headers,
         json={
             "name": f"{MARK} {name}",
-            "latitude": OFFICE[0],
-            "longitude": OFFICE[1],
+            "latitude": NOWHERE[0],
+            "longitude": NOWHERE[1],
             "radius_m": radius,
         },
     )
@@ -113,7 +124,7 @@ def test_nested_fences_open_concurrent_visits(
         made += [city["id"], office["id"]]
         invalidate_fences()
 
-        _publish(client, datetime.now(UTC) - timedelta(seconds=10), *OFFICE)
+        _publish(client, datetime.now(UTC) - timedelta(seconds=10), *NOWHERE)
 
         r = client.get("/where-was-i", headers=auth_headers)
         assert r.status_code == 200, r.text
@@ -167,7 +178,7 @@ def test_staying_put_does_not_flood_the_change_log(
         # Tight and recent, so every fix is the newest and takes the live path.
         now = datetime.now(UTC)
         for i in range(12):
-            _publish(client, now - timedelta(seconds=60 - i * 5), *OFFICE)
+            _publish(client, now - timedelta(seconds=60 - i * 5), *NOWHERE)
 
         # Two arrivals (city, office) — and nothing at all for the ten that followed.
         assert visit_log_count() - before == 2
@@ -191,8 +202,8 @@ def test_a_fence_drawn_later_backfills_its_own_history(
     try:
         base = datetime(2021, 6, 1, 9, 0, tzinfo=UTC)
         for i in range(4):
-            _publish(client, base + timedelta(minutes=i * 5), *OFFICE)
-        _publish(client, base + timedelta(minutes=40), *_north(*OFFICE, 5_000))
+            _publish(client, base + timedelta(minutes=i * 5), *NOWHERE)
+        _publish(client, base + timedelta(minutes=40), *_north(*NOWHERE, 5_000))
 
         # Only now does the place exist.
         office = _make_location(client, auth_headers, "late office", 75)
@@ -224,9 +235,9 @@ def test_leaving_closes_the_visit_at_the_last_confirmed_sighting(
     try:
         base = datetime(2021, 7, 1, 9, 0, tzinfo=UTC)
         last_inside = base + timedelta(minutes=10)
-        _publish(client, base, *OFFICE)
-        _publish(client, last_inside, *OFFICE)
-        _publish(client, base + timedelta(minutes=20), *_north(*OFFICE, 5_000))
+        _publish(client, base, *NOWHERE)
+        _publish(client, last_inside, *NOWHERE)
+        _publish(client, base + timedelta(minutes=20), *_north(*NOWHERE, 5_000))
 
         office = _make_location(client, auth_headers, "departure", 75)
         made.append(office["id"])
@@ -269,7 +280,7 @@ def test_moving_a_fence_marks_it_dirty_and_the_tick_re_derives(
         # readings interleave with these and split the visit in two.
         base = datetime(2021, 8, 1, 9, 0, tzinfo=UTC)
         for i in range(3):
-            _publish(client, base + timedelta(minutes=i * 5), *_north(*OFFICE, 300))
+            _publish(client, base + timedelta(minutes=i * 5), *_north(*NOWHERE, 300))
 
         # A fence too small to contain those fixes.
         spot = _make_location(client, auth_headers, "widening", 50)

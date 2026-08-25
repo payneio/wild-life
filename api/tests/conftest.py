@@ -100,6 +100,12 @@ _MARKED = (
     # measurement moments accumulated in the live app's timeline.
     ("metric_groups", "name"),
     ("metrics", "name"),
+    # A fence outlives the run that drew it. One `ZZ-visit-test departure`
+    # survived a crashed run from 2026-08-20 and sat in the live app for five
+    # days, where it also broke the next run of the test that made it: the
+    # replay found two locations at the same coordinates and could not say
+    # which one it had been at.
+    ("locations", "name"),
     ("tasks", "title"),
     ("projects", "name"),
     ("protocols", "name"),
