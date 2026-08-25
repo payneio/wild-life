@@ -9,12 +9,13 @@ gates the whole feature the way ``push.is_enabled()`` gates web push.
 from __future__ import annotations
 
 import asyncio
+import functools
 import logging
 from collections.abc import Iterable, Sequence
 from email.message import EmailMessage
 
 from wild_life.config import settings
-from wild_life.mail.transport import FetchedMessage, MailTransport
+from wild_life.mail.transport import MailboxWindow, MailTransport
 
 log = logging.getLogger("wild_life.mail")
 
@@ -76,14 +77,18 @@ async def send_email(
 
 
 async def fetch_messages(
-    transport: MailTransport, mailbox: str, unkeyword: str
-) -> list[FetchedMessage]:
-    """Fetch not-yet-handled messages off the event loop."""
-    return await asyncio.to_thread(transport.fetch, mailbox, unkeyword)
-
-
-async def mark_handled(
-    transport: MailTransport, mailbox: str, imap_id: bytes, keyword: str
-) -> None:
-    """Flag a message as handled off the event loop."""
-    await asyncio.to_thread(transport.mark_handled, mailbox, imap_id, keyword)
+    transport: MailTransport,
+    mailbox: str,
+    *,
+    since_uid: int | None = None,
+    expect_uidvalidity: int | None = None,
+) -> MailboxWindow:
+    """Fetch the window of mail above ``since_uid``, off the event loop."""
+    return await asyncio.to_thread(
+        functools.partial(
+            transport.fetch,
+            mailbox,
+            since_uid=since_uid,
+            expect_uidvalidity=expect_uidvalidity,
+        )
+    )

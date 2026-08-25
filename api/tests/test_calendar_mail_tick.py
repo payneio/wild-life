@@ -52,19 +52,28 @@ def fresh_engine() -> Generator[None, None, None]:
 
 
 @pytest.fixture
-def fake_mail() -> Generator[FakeTransport, None, None]:
-    """Force-enable mail + inject a FakeTransport for the duration of a test."""
+def fake_mail(request: pytest.FixtureRequest) -> Generator[FakeTransport, None, None]:
+    """Force-enable mail + inject a FakeTransport for the duration of a test.
+
+    Each test gets its **own mailbox name**, for two reasons. The tick now stores
+    a cursor per mailbox in the real database, so a shared name would let one
+    test's stored UID hide the next test's messages — every fake mailbox starts
+    numbering at 1 again. And the name it would otherwise share is `INBOX`, the
+    live one, whose cursor is not the suite's to overwrite.
+    """
     fake = FakeTransport()
     prev = (
         settings.mail_enabled,
         settings.smtp_user,
         settings.smtp_password,
         settings.mail_from,
+        settings.mail_mailbox,
     )
     settings.mail_enabled = True
     settings.smtp_user = "paul@payne.io"
     settings.smtp_password = "bridge-pw"
     settings.mail_from = "paul@payne.io"
+    settings.mail_mailbox = f"{MARK}-{request.node.name}"[:200]
     app.dependency_overrides[get_transport] = lambda: fake
     try:
         yield fake
@@ -75,6 +84,7 @@ def fake_mail() -> Generator[FakeTransport, None, None]:
             settings.smtp_user,
             settings.smtp_password,
             settings.mail_from,
+            settings.mail_mailbox,
         ) = prev
 
 
@@ -262,7 +272,7 @@ def test_guests_endpoint_reflects_status(
             summary="x",
             start=START_DT,
         )
-        fake_mail._inbound.append(make_ics_email("alice@x.com", reply, "REPLY"))
+        fake_mail.deliver(make_ics_email("alice@x.com", reply, "REPLY"))
         res = _tick(client, h)
         assert res["responses_ingested"] == 1
         guests = client.get(f"/moments/{eid}/guests", headers=h).json()
@@ -363,7 +373,7 @@ def test_inbound_request_and_cancel(
             start=START_DT,
             end=END_DT,
         )
-        fake_mail._inbound.append(make_ics_email("host@corp.com", req, "REQUEST"))
+        fake_mail.deliver(make_ics_email("host@corp.com", req, "REQUEST"))
         res = _tick(client, h)
         assert res["invites_ingested"] == 1
 
@@ -379,9 +389,59 @@ def test_inbound_request_and_cancel(
             summary="x",
             start=START_DT,
         )
-        fake_mail._inbound.append(make_ics_email("host@corp.com", cancel, "CANCEL"))
+        fake_mail.deliver(make_ics_email("host@corp.com", cancel, "CANCEL"))
         _tick(client, h)
         assert _by_ref(client, h, uid) == []
+    finally:
+        for e in _by_ref(client, h, uid):
+            client.delete(f"/moments/{e['moment_id']}", headers=h)
+
+
+def test_the_cursor_stops_the_tick_re_reading_the_mailbox(
+    client: TestClient, auth_headers: dict, require_db: None, fake_mail: FakeTransport
+) -> None:
+    """The mailbox is never marked; what stops a message being read twice is the
+    stored cursor, and nothing else.
+
+    Before this, the tick pulled every message it had not flagged, every pass —
+    204 full bodies every five minutes against a 211-message inbox — and the
+    fetch that did the pulling set \\Seen as it went.
+    """
+    h = auth_headers
+    uid = f"{MARK}-cursor@corp.com"
+    try:
+        req = ics.build_request(
+            uid=uid,
+            sequence=0,
+            organizer="mailto:host@corp.com",
+            attendees=[("paul@payne.io", None)],
+            summary=f"{MARK} cursor",
+            start=START_DT,
+            end=END_DT,
+        )
+        fake_mail.deliver(make_ics_email("host@corp.com", req, "REQUEST"))
+
+        first = _tick(client, h)
+        assert first["mailbox_resynced"] is True  # no cursor yet
+        assert first["messages_read"] == 1
+        assert first["invites_ingested"] == 1
+
+        # Nothing new has arrived, so the second pass reads nothing at all —
+        # the message is still sitting in the mailbox, unflagged.
+        second = _tick(client, h)
+        assert second["mailbox_resynced"] is False
+        assert second["messages_read"] == 0
+        assert second["invites_ingested"] == 0
+        assert fake_mail.fetches[-1] == 1  # asked for UIDs above 1, not for ALL
+
+        # A rebuilt UID space invalidates the cursor, so the pass re-reads
+        # everything. Ingest is an upsert, so re-reading changes nothing.
+        fake_mail.rebuild_uid_space()
+        third = _tick(client, h)
+        assert third["mailbox_resynced"] is True
+        assert third["messages_read"] == 1
+        assert third["invites_ingested"] == 0
+        assert len(_by_ref(client, h, uid)) == 1
     finally:
         for e in _by_ref(client, h, uid):
             client.delete(f"/moments/{e['moment_id']}", headers=h)
@@ -408,7 +468,7 @@ def test_inbound_html_description_is_stored_as_plain_text(
                 "<br>Learn more&nbsp;about Meet"
             ),
         )
-        fake_mail._inbound.append(make_ics_email("host@corp.com", req, "REQUEST"))
+        fake_mail.deliver(make_ics_email("host@corp.com", req, "REQUEST"))
         assert _tick(client, h)["invites_ingested"] == 1
 
         got = _by_ref(client, h, uid)

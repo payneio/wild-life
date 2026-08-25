@@ -30,7 +30,7 @@ from wild_life.models.moments import (
     MomentLink,
     MomentReading,
 )
-from wild_life.models.ops import ScheduledJob
+from wild_life.models.ops import MailboxCursor, ScheduledJob
 from wild_life.models.outcomes import Outcome
 from wild_life.models.organizations import Affiliation, Organization
 from wild_life.models.people import Person
@@ -63,6 +63,7 @@ __all__ = [
     "SentInvite",
     "AttendeeResponse",
     "Preference",
+    "MailboxCursor",
     "ScheduledJob",
     "Whiteboard",
     "Person",

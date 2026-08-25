@@ -124,9 +124,6 @@ class Settings(BaseSettings):
     # The organizer / From identity used on outbound invites (mailto sans scheme).
     mail_from: str = "paul@payne.io"
     mail_mailbox: str = "INBOX"
-    # IMAP keyword marking already-ingested messages. Distinct from the legacy
-    # calendar-mail sidecar's "CalIngested" so the two can coexist during rollout.
-    mail_keyword: str = "WLCalIngested"
     # How often the in-process poll loop runs the two-way sync (seconds). The
     # loop sleeps this long before its first pass, so tests never trigger it.
     mail_poll_seconds: int = 300

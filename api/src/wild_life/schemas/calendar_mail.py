@@ -13,6 +13,12 @@ class MailTickResult(BaseModel):
     invites_ingested: int = 0
     responses_ingested: int = 0
     errors: int = 0
+    # How many messages the inbound pass actually pulled. Normally 0-2; a large
+    # number means the cursor was reset and the whole mailbox was re-read.
+    messages_read: int = 0
+    # True when this pass ignored the stored cursor and re-read everything —
+    # either the first pass ever, or the server's UIDVALIDITY moved.
+    mailbox_resynced: bool = False
 
 
 class SendInvitesResult(BaseModel):

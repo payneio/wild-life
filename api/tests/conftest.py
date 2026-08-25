@@ -85,6 +85,11 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
 # Every table these tests write to, with the column carrying the MARK prefix.
 # Children first: a leaked area can only be removed once nothing points at it.
 _MARKED = (
+    # One row per fake mailbox. `fake_mail` gives every test its own mailbox name
+    # so a test cursor can never land on the production INBOX row — which the
+    # tick tests would otherwise rewrite with fake UIDs, against the live
+    # database they run on.
+    ("mailbox_cursors", "mailbox"),
     ("metric_entries", None),  # cascades from metrics; listed so the sweep reports it
     ("group_readings", None),  # cascades from metric_groups
     ("outcomes", "statement"),

@@ -3733,6 +3733,16 @@ export interface components {
              */
             invites_ingested: number;
             /**
+             * Mailbox Resynced
+             * @default false
+             */
+            mailbox_resynced: boolean;
+            /**
+             * Messages Read
+             * @default 0
+             */
+            messages_read: number;
+            /**
              * Replies Sent
              * @default 0
              */

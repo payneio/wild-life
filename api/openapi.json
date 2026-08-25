@@ -3725,6 +3725,16 @@
             "title": "Invites Ingested",
             "type": "integer"
           },
+          "mailbox_resynced": {
+            "default": false,
+            "title": "Mailbox Resynced",
+            "type": "boolean"
+          },
+          "messages_read": {
+            "default": 0,
+            "title": "Messages Read",
+            "type": "integer"
+          },
           "replies_sent": {
             "default": 0,
             "title": "Replies Sent",

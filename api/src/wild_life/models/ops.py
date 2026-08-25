@@ -8,7 +8,7 @@ findable from the app rather than from `journalctl`.
 
 from datetime import datetime
 
-from sqlalchemy import DateTime, Integer, Text, UniqueConstraint
+from sqlalchemy import BigInteger, DateTime, Integer, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from wild_life.db.base import Base
@@ -58,3 +58,42 @@ class ScheduledJob(UUIDPrimaryKey, TimestampMixin, Base):
     # reporter knows its own cadence; hard-coding a schedule in the reader would
     # be a second copy of the crontab.
     expect_within_seconds: Mapped[int | None] = mapped_column(Integer)
+
+
+class MailboxCursor(UUIDPrimaryKey, TimestampMixin, Base):
+    """How far the calendar-mail tick has read one IMAP mailbox.
+
+    **External**, like everything else here: it exists only because an IMAP
+    server does, and nothing in the domain references it.
+
+    It is here rather than in `preferences` because it is not a preference —
+    nobody sets it, the tick writes it — and a key/value table holding both what
+    Paul chose and what a loop last observed has two kinds of writer and no way
+    to tell them apart.
+
+    **It is the only record of what has been ingested, and that is the point.**
+    The mailbox itself held that fact twice before: `\\Seen`, set as a side effect
+    of the fetch, and a `WLCalIngested` keyword written back to each handled
+    message. Both put our bookkeeping inside a system we do not own — the second
+    deliberately, the first by accident — and the first was visible to Paul as 211
+    real emails going quietly read. One fact, one writer, on our side.
+
+    `uidvalidity` is not decoration. IMAP UIDs are only meaningful within it, and
+    Proton Bridge reassigns it whenever it rebuilds its local cache; a `last_uid`
+    compared across that boundary is a number that means something else. When it
+    moves we re-read the whole mailbox, which is safe because ingest is an upsert
+    on the iCalendar UID (`_ingest_request`) and re-reading costs nothing but time.
+    """
+
+    __tablename__ = "mailbox_cursors"
+    __table_args__ = (UniqueConstraint("mailbox", name="uq_mailbox_cursor"),)
+
+    # The IMAP mailbox name, e.g. "INBOX".
+    mailbox: Mapped[str] = mapped_column(Text, nullable=False)
+    # UIDVALIDITY and UIDs are 32-bit unsigned per RFC 3501 — wider than int4,
+    # and Bridge's values are already 8 digits.
+    uidvalidity: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # The highest UID whose ingest has been committed. Everything above it is
+    # unread by us, whatever the mail client thinks.
+    last_uid: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

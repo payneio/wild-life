@@ -10,7 +10,7 @@ from email import message_from_bytes
 from email.message import EmailMessage, Message
 
 from wild_life.mail.ics import build_reply, build_request
-from wild_life.mail.transport import FetchedMessage
+from wild_life.mail.transport import FetchedMessage, MailboxWindow
 
 
 def make_ics_email(from_addr: str, ics_bytes: bytes, method: str) -> Message:
@@ -31,26 +31,53 @@ def make_ics_email(from_addr: str, ics_bytes: bytes, method: str) -> Message:
 
 
 class FakeTransport:
-    """Records outbound messages; serves a queue of inbound ones."""
+    """Records outbound messages; serves inbound ones from a fake mailbox.
+
+    The inbound half models a real mailbox rather than a queue: messages keep
+    ascending UIDs and are *never* consumed by being read. What stops the tick
+    re-ingesting them is the stored cursor — which is the thing worth testing,
+    and which a self-draining queue would hide.
+    """
 
     def __init__(self, inbound: list[Message] | None = None) -> None:
         self.sent: list[EmailMessage] = []
-        self._inbound = list(inbound or [])
-        self.handled: list[bytes] = []
+        self.uidvalidity = 1
+        self._mailbox: list[FetchedMessage] = []
+        self.fetches: list[int | None] = []  # since_uid per call, for assertions
+        for msg in inbound or []:
+            self.deliver(msg)
+
+    def deliver(self, msg: Message) -> int:
+        """Put one message in the mailbox, as the server would. Returns its UID."""
+        uid = (self._mailbox[-1].uid if self._mailbox else 0) + 1
+        self._mailbox.append(FetchedMessage(uid=uid, message=msg))
+        return uid
+
+    def rebuild_uid_space(self) -> None:
+        """What Proton Bridge does when it rebuilds its cache: same messages,
+        new UIDVALIDITY, so every stored UID stops meaning anything."""
+        self.uidvalidity += 1
 
     def send(self, msg: EmailMessage) -> None:
         self.sent.append(msg)
 
-    def fetch(self, mailbox: str, unkeyword: str) -> list[FetchedMessage]:
-        out = [
-            FetchedMessage(imap_id=str(i).encode(), message=m)
-            for i, m in enumerate(self._inbound)
+    def fetch(
+        self,
+        mailbox: str,
+        *,
+        since_uid: int | None = None,
+        expect_uidvalidity: int | None = None,
+    ) -> MailboxWindow:
+        self.fetches.append(since_uid)
+        resynced = since_uid is None or expect_uidvalidity != self.uidvalidity
+        messages = [
+            m
+            for m in self._mailbox
+            if resynced or since_uid is None or m.uid > since_uid
         ]
-        self._inbound = []  # consumed (mirrors keyword-flagging in the real one)
-        return out
-
-    def mark_handled(self, mailbox: str, imap_id: bytes, keyword: str) -> None:
-        self.handled.append(imap_id)
+        return MailboxWindow(
+            uidvalidity=self.uidvalidity, messages=messages, resynced=resynced
+        )
 
     # --- introspection helpers for tests ---
     def sent_methods(self) -> list[str]:

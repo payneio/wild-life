@@ -35,10 +35,11 @@ from wild_life.db.session import get_session
 from wild_life.mail import ics
 from wild_life.mail.deps import get_transport
 from wild_life.mail.service import Attachment
-from wild_life.mail.transport import MailTransport
+from wild_life.mail.transport import MailboxWindow, MailTransport
 from wild_life.models.calendar import AttendeeResponse, SentInvite
 from wild_life.models.locations import Location
 from wild_life.models.moments import CalendarRecord, Moment, MomentLink
+from wild_life.models.ops import MailboxCursor
 from wild_life.occasions import Occasion
 from wild_life import occasions
 from wild_life.routers.preferences import load_calendar_prefs
@@ -479,6 +480,53 @@ async def _ingest_reply(session: AsyncSession, parsed: ics.ParsedEvent) -> int:
 # --------------------------------------------------------------------------- #
 
 
+async def _mailbox_cursor(session: AsyncSession, mailbox: str) -> MailboxCursor | None:
+    """Where the last committed pass left off in ``mailbox``, if ever."""
+    return (
+        await session.execute(
+            select(MailboxCursor).where(MailboxCursor.mailbox == mailbox)
+        )
+    ).scalar_one_or_none()
+
+
+def _advance_cursor(
+    session: AsyncSession,
+    cursor: MailboxCursor | None,
+    mailbox: str,
+    window: MailboxWindow,
+) -> None:
+    """Move the cursor to the last UID this pass read.
+
+    Written into the *same transaction* as the ingest above, so the two land
+    together or not at all: a pass that dies half-way rolls the cursor back with
+    it and re-reads the same window next time. That is safe because ingest is an
+    upsert on the iCalendar UID, so re-reading a message is a no-op rather than a
+    duplicate.
+    """
+    highest = max((m.uid for m in window.messages), default=None)
+    if highest is None:
+        # Nothing new. On a resync (or a first pass) an empty mailbox still has
+        # to record its UIDVALIDITY, or every pass re-scans from zero forever.
+        if cursor is not None and not window.resynced:
+            return
+        highest = 0
+
+    if cursor is None:
+        session.add(
+            MailboxCursor(
+                mailbox=mailbox,
+                uidvalidity=window.uidvalidity,
+                last_uid=highest,
+                last_synced_at=datetime.now(UTC),
+            )
+        )
+        return
+
+    cursor.uidvalidity = window.uidvalidity
+    cursor.last_uid = highest
+    cursor.last_synced_at = datetime.now(UTC)
+
+
 async def run_mail_tick(
     session: AsyncSession, transport: MailTransport
 ) -> MailTickResult:
@@ -520,46 +568,62 @@ async def run_mail_tick(
             log.exception("outbound mail failed for moment %s", occ.id)
             result.errors += 1
 
-    # 3. Inbound IMAP.
+    # 3. Inbound IMAP, from where we last left off.
+    mailbox = settings.mail_mailbox
+    cursor = await _mailbox_cursor(session, mailbox)
+    window = None
     try:
-        messages = await mail.fetch_messages(
-            transport, settings.mail_mailbox, settings.mail_keyword
+        window = await mail.fetch_messages(
+            transport,
+            mailbox,
+            since_uid=cursor.last_uid if cursor else None,
+            expect_uidvalidity=cursor.uidvalidity if cursor else None,
         )
     except Exception:  # noqa: BLE001 — IMAP hiccup shouldn't fail the whole tick
         log.exception("IMAP fetch failed")
-        messages = []
         result.errors += 1
 
-    for fetched in messages:
-        handled = False
-        for part in ics.calendar_parts_from_message(fetched.message):
-            for parsed in ics.parse_calendar(part):
-                try:
-                    if parsed.method == "REPLY":
-                        n = await _ingest_reply(session, parsed)
-                        result.responses_ingested += n
-                        handled = handled or n > 0
-                    elif parsed.method == "CANCEL":
-                        if await _ingest_cancel(session, parsed):
-                            result.invites_ingested += 1
-                        handled = True
-                    elif parsed.method in ("", "REQUEST"):
-                        if await _ingest_request(session, parsed):
-                            result.invites_ingested += 1
-                        handled = True
-                except Exception:  # noqa: BLE001
-                    log.exception("ingest failed for uid %s", parsed.uid)
-                    result.errors += 1
-        if handled:
-            try:
-                await mail.mark_handled(
-                    transport,
-                    settings.mail_mailbox,
-                    fetched.imap_id,
-                    settings.mail_keyword,
-                )
-            except Exception:  # noqa: BLE001
-                log.debug("mark_handled failed", exc_info=True)
+    if window is not None:
+        if window.resynced and cursor is not None:
+            log.warning(
+                "%s UIDVALIDITY moved %s -> %s; re-reading the whole mailbox",
+                mailbox,
+                cursor.uidvalidity,
+                window.uidvalidity,
+            )
+        result.mailbox_resynced = window.resynced
+        result.messages_read = len(window.messages)
+        for fetched in window.messages:
+            for part in ics.calendar_parts_from_message(fetched.message):
+                for parsed in ics.parse_calendar(part):
+                    try:
+                        if parsed.method == "REPLY":
+                            result.responses_ingested += await _ingest_reply(
+                                session, parsed
+                            )
+                        elif parsed.method == "CANCEL":
+                            if await _ingest_cancel(session, parsed):
+                                result.invites_ingested += 1
+                        elif parsed.method in ("", "REQUEST"):
+                            if await _ingest_request(session, parsed):
+                                result.invites_ingested += 1
+                    except Exception:  # noqa: BLE001
+                        # The cursor still advances past this message. Ingest
+                        # failures here are deterministic — a malformed part
+                        # throws identically next pass — so holding the cursor
+                        # back would re-read the whole tail of the mailbox
+                        # forever to retry something that cannot succeed. A
+                        # whole-pass failure is the case that must retry, and it
+                        # does: the exception escapes, the transaction rolls
+                        # back, and the cursor is never written.
+                        log.exception(
+                            "ingest failed for %s uid %s (message uid %s)",
+                            mailbox,
+                            parsed.uid,
+                            fetched.uid,
+                        )
+                        result.errors += 1
+        _advance_cursor(session, cursor, mailbox, window)
 
     await session.flush()
     for mid in changed_ids:
