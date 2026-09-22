@@ -16,6 +16,22 @@ class PushSubscriptionCreate(BaseModel):
     label: str | None = None
 
 
+class PushMessage(BaseModel):
+    """A notification to broadcast to every subscribed device."""
+
+    title: str
+    body: str = ""
+    url: str = "/"
+    tag: str | None = None
+    kind: str = "message"
+
+
+class PushSendResult(BaseModel):
+    subscriptions: int
+    sent: int
+    pruned: int
+
+
 class VapidPublicKey(BaseModel):
     key: str
 

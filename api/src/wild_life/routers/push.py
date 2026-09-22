@@ -1,5 +1,8 @@
 """Web Push subscription management."""
 
+import logging
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import delete as sql_delete
 from sqlalchemy import select
@@ -9,7 +12,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wild_life import push
 from wild_life.db.session import get_session
 from wild_life.models.push import PushSubscription
-from wild_life.schemas.push import PushSubscriptionCreate, VapidPublicKey
+from wild_life.schemas.push import (
+    PushMessage,
+    PushSendResult,
+    PushSubscriptionCreate,
+    VapidPublicKey,
+)
+
+log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/push", tags=["push"])
 
@@ -59,20 +69,15 @@ async def unsubscribe(
     )
 
 
-@router.post("/test")
-async def test_push(session: AsyncSession = Depends(get_session)) -> dict:
-    """Send a simple test notification to every subscription (self-diagnosis)."""
+def _require_push() -> None:
     if not push.is_enabled():
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, detail="Push not configured"
         )
-    payload = {
-        "kind": "test",
-        "title": "Test ✅",
-        "body": "Push notifications are working.",
-        "url": "/",
-        "tag": "push-test",
-    }
+
+
+async def _broadcast(session: AsyncSession, payload: dict[str, Any]) -> PushSendResult:
+    """Send one payload to every subscription, pruning the ones that are gone."""
     subs = (await session.execute(select(PushSubscription))).scalars().all()
     sent = pruned = 0
     gone: list = []
@@ -86,12 +91,35 @@ async def test_push(session: AsyncSession = Depends(get_session)) -> dict:
             gone.append(sub.id)
             pruned += 1
         except Exception:  # noqa: BLE001
-            pass
+            log.exception("push failed for %s", sub.endpoint)
     if gone:
         await session.execute(
             sql_delete(PushSubscription).where(PushSubscription.id.in_(gone))
         )
-    return {"subscriptions": len(subs), "sent": sent, "pruned": pruned}
+    return PushSendResult(subscriptions=len(subs), sent=sent, pruned=pruned)
+
+
+@router.post("/test", response_model=PushSendResult)
+async def test_push(session: AsyncSession = Depends(get_session)) -> PushSendResult:
+    """Send a simple test notification to every subscription (self-diagnosis)."""
+    _require_push()
+    payload = {
+        "kind": "test",
+        "title": "Test ✅",
+        "body": "Push notifications are working.",
+        "url": "/",
+        "tag": "push-test",
+    }
+    return await _broadcast(session, payload)
+
+
+@router.post("/send", response_model=PushSendResult)
+async def send_message(
+    message: PushMessage, session: AsyncSession = Depends(get_session)
+) -> PushSendResult:
+    """Broadcast a caller-supplied notification (for other services, e.g. alerts)."""
+    _require_push()
+    return await _broadcast(session, message.model_dump(exclude_none=True))
 
 
 @router.get("/subscriptions/count")
