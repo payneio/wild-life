@@ -119,6 +119,9 @@ class Settings(BaseSettings):
     smtp_port: int = 1025
     imap_host: str = "127.0.0.1"
     imap_port: int = 1143
+    # False = STARTTLS (Proton Bridge). True = TLS from connect, for servers that
+    # only offer implicit TLS (Stalwart: SMTP 465 / IMAP 993).
+    mail_implicit_tls: bool = False
     smtp_user: str = ""
     smtp_password: str = ""
     # The organizer / From identity used on outbound invites (mailto sans scheme).

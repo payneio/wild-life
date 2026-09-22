@@ -165,3 +165,73 @@ def test_transport_cannot_write_to_the_mailbox() -> None:
     \\Seen and the WLCalIngested keyword — and both leaked into real mail."""
     assert not hasattr(BridgeTransport, "mark_handled")
     assert not hasattr(BridgeTransport, "store")
+
+
+class _Conn:
+    """Records which constructor opened it and whether STARTTLS was issued."""
+
+    opened: list[tuple[str, "_Conn"]] = []
+
+    def __init__(self, kind: str) -> None:
+        self.kind = kind
+        self.starttls_called = False
+        _Conn.opened.append((kind, self))
+
+    def starttls(self) -> None:
+        self.starttls_called = True
+
+    def login(self, *_: object) -> None:
+        return None
+
+    def send_message(self, *_: object) -> None:
+        return None
+
+    def quit(self) -> None:
+        return None
+
+
+def _patch_connections(monkeypatch) -> None:
+    _Conn.opened = []
+    import imaplib
+    import smtplib
+
+    monkeypatch.setattr(smtplib, "SMTP", lambda *a, **k: _Conn("SMTP"))
+    monkeypatch.setattr(smtplib, "SMTP_SSL", lambda *a, **k: _Conn("SMTP_SSL"))
+    monkeypatch.setattr(imaplib, "IMAP4", lambda *a, **k: _Conn("IMAP4"))
+    monkeypatch.setattr(imaplib, "IMAP4_SSL", lambda *a, **k: _Conn("IMAP4_SSL"))
+
+
+def _transport(implicit_tls: bool) -> BridgeTransport:
+    return BridgeTransport(
+        smtp_host="h",
+        smtp_port=1,
+        imap_host="h",
+        imap_port=2,
+        username="u",
+        password="p",
+        implicit_tls=implicit_tls,
+    )
+
+
+def test_default_uses_starttls(monkeypatch) -> None:
+    """Proton Bridge speaks plaintext-then-STARTTLS; that stays the default."""
+    _patch_connections(monkeypatch)
+    t = _transport(implicit_tls=False)
+    t.send(service.build_message(to="a@x.com", subject="s", text_body="b"))
+    t._imap()
+    assert [(k, c.starttls_called) for k, c in _Conn.opened] == [
+        ("SMTP", True),
+        ("IMAP4", True),
+    ]
+
+
+def test_implicit_tls_skips_starttls(monkeypatch) -> None:
+    """Stalwart only offers implicit TLS (465/993); STARTTLS there would fail."""
+    _patch_connections(monkeypatch)
+    t = _transport(implicit_tls=True)
+    t.send(service.build_message(to="a@x.com", subject="s", text_body="b"))
+    t._imap()
+    assert [(k, c.starttls_called) for k, c in _Conn.opened] == [
+        ("SMTP_SSL", False),
+        ("IMAP4_SSL", False),
+    ]

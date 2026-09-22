@@ -18,4 +18,5 @@ def get_transport() -> MailTransport:
         imap_port=settings.imap_port,
         username=settings.smtp_user,
         password=settings.smtp_password,
+        implicit_tls=settings.mail_implicit_tls,
     )

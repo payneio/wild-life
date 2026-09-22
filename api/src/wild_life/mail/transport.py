@@ -1,8 +1,10 @@
-"""Mail transport — the blocking SMTP/IMAP boundary against Proton Bridge.
+"""Mail transport — the blocking SMTP/IMAP boundary against the mail server.
 
 `MailTransport` is a narrow `Protocol` so the service layer (and tests) can swap
-in a fake. `BridgeTransport` is the real thing: stdlib ``smtplib``/``imaplib`` over
-the local Proton Bridge (STARTTLS SMTP :1025 / IMAP :1143). Every method here is
+in a fake. `BridgeTransport` is the real thing: stdlib ``smtplib``/``imaplib``.
+It was written against the local Proton Bridge (STARTTLS SMTP :1025 / IMAP
+:1143), still the default; ``implicit_tls=True`` speaks TLS from the first byte
+instead, for servers like Stalwart (SMTP :465 / IMAP :993). Every method here is
 **synchronous and blocking** — callers wrap them in ``asyncio.to_thread`` (see
 ``service.py``). Lifted from the calendar-mail sidecar's proven send/fetch paths.
 
@@ -83,6 +85,7 @@ class BridgeTransport:
         imap_port: int,
         username: str,
         password: str,
+        implicit_tls: bool = False,
     ) -> None:
         self._smtp_host = smtp_host
         self._smtp_port = smtp_port
@@ -90,19 +93,26 @@ class BridgeTransport:
         self._imap_port = imap_port
         self._username = username
         self._password = password
+        self._implicit_tls = implicit_tls
 
     def send(self, msg: EmailMessage) -> None:
-        smtp = smtplib.SMTP(self._smtp_host, self._smtp_port)
-        try:
+        if self._implicit_tls:
+            smtp = smtplib.SMTP_SSL(self._smtp_host, self._smtp_port)
+        else:
+            smtp = smtplib.SMTP(self._smtp_host, self._smtp_port)
             smtp.starttls()
+        try:
             smtp.login(self._username, self._password)
             smtp.send_message(msg)
         finally:
             smtp.quit()
 
     def _imap(self) -> imaplib.IMAP4:
-        imap = imaplib.IMAP4(self._imap_host, self._imap_port)
-        imap.starttls()
+        if self._implicit_tls:
+            imap: imaplib.IMAP4 = imaplib.IMAP4_SSL(self._imap_host, self._imap_port)
+        else:
+            imap = imaplib.IMAP4(self._imap_host, self._imap_port)
+            imap.starttls()
         imap.login(self._username, self._password)
         return imap
 
