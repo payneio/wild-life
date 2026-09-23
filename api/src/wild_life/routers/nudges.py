@@ -11,17 +11,16 @@ from datetime import UTC, date, datetime, time
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
-from sqlalchemy import delete as sql_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import push
 from wild_life.db.session import get_session
 from wild_life.routers.occurrences import collect
 from wild_life.models.people import Person
-from wild_life.models.push import PushSubscription, SentNudge
+from wild_life.models.push import SentNudge
 from wild_life.models.tasks import Task
+from wild_life.notify import notify
 from wild_life.regimen import compute_regimen
-from wild_life.routers.stream import publish_event
 
 log = logging.getLogger("wild_life.nudges")
 
@@ -103,25 +102,6 @@ async def digest(session: AsyncSession = Depends(get_session)) -> dict:
     if not push.is_enabled():
         return {"sent": False, "reason": "push disabled", "body": body}
 
-    subs = (await session.execute(select(PushSubscription))).scalars().all()
-    sent = pruned = 0
-    gone: list = []
-    for sub in subs:
-        try:
-            push.send_push(
-                endpoint=sub.endpoint, p256dh=sub.p256dh, auth=sub.auth, payload=payload
-            )
-            sent += 1
-        except push.SubscriptionGone:
-            gone.append(sub.id)
-            pruned += 1
-        except Exception:  # noqa: BLE001
-            log.exception("digest push failed for %s", sub.endpoint)
-    if gone:
-        await session.execute(
-            sql_delete(PushSubscription).where(PushSubscription.id.in_(gone))
-        )
-
-    await publish_event("digest", payload)
+    result = await notify(session, payload)
     session.add(SentNudge(kind="digest", nudge_date=today))
-    return {"sent": True, "body": body, "pushes": sent, "pruned": pruned}
+    return {"sent": True, "body": body, "pushes": result.sent, "pruned": result.pruned}

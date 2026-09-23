@@ -340,6 +340,15 @@ third guest does **not** re-notify the first two.
 **S37 · Being reminded.** Something starts in ten minutes and you are elsewhere.
 *Must work:* the device tells you, once.
 
+**S50 · What did that buzz say?** A notification arrived while you were looking
+elsewhere; it is gone from the lock screen, or it came to a different device.
+*Must work:* the app shows everything it notified you about — what it said, where
+it points, which ones are new — and gets you from one to the thing it was about.
+Turning push off on a device, or never having turned it on, loses none of them.
+*Guards:* 2026-09-22 — a work alert titled "Teams: Alice Smith" reached the phone,
+and nothing in the app could say what it was or where it had come from, because
+a push was sent and then forgotten.
+
 ---
 
 ## I · Memory, machinery, and trust
@@ -430,7 +439,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Locations, Places, tracking ingest, candidates | S30, S31 |
 | Calendar, occurrences, rules, recurrence editing | S32, S34 |
 | Calendar mail (iMIP), invites, RSVP | S35, S36 |
-| Reminders, push, nudges | S37 |
+| Reminders, push, nudges, notifications | S37, S50 |
 | Resources, Decisions | S23, S38 |
 | Whiteboard (the scratch buffer) | S1, S2, S39 |
 | Search, the ⌘K launcher | S38, S49 |

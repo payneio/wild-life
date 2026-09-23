@@ -44,6 +44,7 @@ import type {
   Resource,
   Review,
   JobStanding,
+  NotificationList,
   ReviewDashboard,
   Routine,
   RoutineInstance,
@@ -120,6 +121,25 @@ export function useJobStandings() {
     refetchInterval: 5 * 60 * 1000,
     // A ledger that cannot itself be read is not worth a red banner of its own.
     retry: false,
+  })
+}
+
+/** The notification list behind the header bell (S50). Kept live by the SSE
+ *  stream: every notification and every mark-read is a `notifications` change. */
+export function useNotifications() {
+  return useQuery({
+    queryKey: ["notifications"],
+    queryFn: () => apiClient.get<NotificationList>("/notifications", { limit: "30" }),
+  })
+}
+
+/** Mark notifications read — the given ids, or every unread one when omitted. */
+export function useMarkNotificationsRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (ids?: string[]) =>
+      apiClient.post<{ unread: number }>("/notifications/read", { ids: ids ?? null }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["notifications"] }),
   })
 }
 

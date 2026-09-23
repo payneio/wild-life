@@ -79,6 +79,9 @@ export type DerivationKey = NonNullable<Metric["derivation"]>
 export type DashRow = S["DashRow"]
 export type ReviewDashboard = S["ReviewDashboard"]
 export type JobStanding = S["JobStanding"]
+/** What the app told you (S50). Named so it doesn't shadow the DOM `Notification`. */
+export type AppNotification = S["NotificationRead"]
+export type NotificationList = S["NotificationList"]
 
 // --- enums (derived from the entity that carries them) ----------------------
 export type Priority = Task["priority"]

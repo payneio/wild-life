@@ -35,7 +35,12 @@ from wild_life.models.outcomes import Outcome
 from wild_life.models.organizations import Affiliation, Organization
 from wild_life.models.people import Person
 from wild_life.models.preferences import Preference
-from wild_life.models.push import PushSubscription, SentNudge, SentReminder
+from wild_life.models.push import (
+    Notification,
+    PushSubscription,
+    SentNudge,
+    SentReminder,
+)
 from wild_life.models.reviews import Review
 from wild_life.models.routines import Routine, RoutineInstance
 from wild_life.models.tasks import Dependency, Task
@@ -69,6 +74,7 @@ __all__ = [
     "Person",
     "Organization",
     "Affiliation",
+    "Notification",
     "PushSubscription",
     "SentReminder",
     "SentNudge",

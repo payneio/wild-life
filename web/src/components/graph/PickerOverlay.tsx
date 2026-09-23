@@ -16,10 +16,13 @@ import { useIsDesktop } from "@/lib/viewport"
 export function PickerOverlay({
   getAnchor,
   onClose,
+  minWidth = 288,
   children,
 }: {
   getAnchor: () => HTMLElement | null
   onClose: () => void
+  /** Desktop popover width floor; it grows to the anchor's width beyond this. */
+  minWidth?: number
   children: ReactNode
 }) {
   useEffect(() => {
@@ -35,14 +38,14 @@ export function PickerOverlay({
       const anchor = getAnchor()
       if (!el || !anchor) return
       const r = anchor.getBoundingClientRect()
-      const width = Math.max(r.width, 288)
+      const width = Math.max(r.width, minWidth)
       let left = r.left
       if (left + width > window.innerWidth - 8) left = window.innerWidth - width - 8
       el.style.top = `${r.bottom + 6}px`
       el.style.left = `${Math.max(8, left)}px`
       el.style.width = `${width}px`
     },
-    [getAnchor],
+    [getAnchor, minWidth],
   )
 
   // One shell, mounted — not both with one hidden by a class. The picker body

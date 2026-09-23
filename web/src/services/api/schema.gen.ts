@@ -1336,6 +1336,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notifications
+         * @description The most recent notifications, newest first, with the unread count.
+         */
+        get: operations["notifications_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Read
+         * @description Mark the given notifications read (all unread ones when ``ids`` is omitted).
+         */
+        post: operations["notifications_mark_read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/nudges/digest": {
         parameters: {
             query?: never;
@@ -1908,6 +1948,28 @@ export interface paths {
         head?: never;
         /** Update */
         patch: operations["protocols_update"];
+        trace?: never;
+    };
+    "/push/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Message
+         * @description Notify with a caller-supplied message (for other services, e.g. alerts).
+         *
+         *     Recorded for the in-app list even when push is not configured.
+         */
+        post: operations["send_message_push_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/push/subscriptions": {
@@ -4326,6 +4388,46 @@ export interface components {
             /** Withdrawn At */
             withdrawn_at?: Instant | null;
         };
+        /** NotificationList */
+        NotificationList: {
+            /** Items */
+            items: components["schemas"]["NotificationRead"][];
+            /** Unread */
+            unread: number;
+        };
+        /** NotificationRead */
+        NotificationRead: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Read At */
+            read_at: Instant | null;
+            /** Tag */
+            tag: string | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
+        };
+        /**
+         * NotificationsMarkRead
+         * @description Which notifications to mark read; omit ``ids`` to mark all of them.
+         */
+        NotificationsMarkRead: {
+            /** Ids */
+            ids?: string[] | null;
+        };
         /**
          * Occurrence
          * @description One thing on the calendar, however it came to be there.
@@ -5251,6 +5353,40 @@ export interface components {
             p256dh: string;
         };
         /**
+         * PushMessage
+         * @description A notification to broadcast to every subscribed device.
+         */
+        PushMessage: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /**
+             * Kind
+             * @default message
+             */
+            kind: string;
+            /** Tag */
+            tag?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Url
+             * @default /
+             */
+            url: string;
+        };
+        /** PushSendResult */
+        PushSendResult: {
+            /** Pruned */
+            pruned: number;
+            /** Sent */
+            sent: number;
+            /** Subscriptions */
+            subscriptions: number;
+        };
+        /**
          * PushSubscriptionCreate
          * @description The shape the browser's PushSubscription serializes to, plus a label.
          */
@@ -6099,6 +6235,11 @@ export interface components {
              * Format: date-time
              */
             recorded_at: Instant;
+        };
+        /** UnreadCount */
+        UnreadCount: {
+            /** Unread */
+            unread: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -9357,6 +9498,70 @@ export interface operations {
             };
         };
     };
+    notifications_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    notifications_mark_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsMarkRead"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCount"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     digest_nudges_digest_post: {
         parameters: {
             query?: never;
@@ -10906,6 +11111,39 @@ export interface operations {
             };
         };
     };
+    send_message_push_send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushMessage"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushSendResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     subscribe_push_subscriptions_post: {
         parameters: {
             query?: never;
@@ -11003,9 +11241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PushSendResult"];
                 };
             };
         };

@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react"
 import { NavLink, Outlet, useLocation } from "react-router-dom"
 import {
-  Bell,
-  BellOff,
   Bookmark,
   CalendarDays,
   Building2,
@@ -38,6 +36,7 @@ import {
   X,
 } from "lucide-react"
 import type { ComponentType } from "react"
+import { NotificationsMenu } from "@/components/NotificationsMenu"
 import { useAuth } from "@/auth/context"
 import { ErrorBoundary } from "@/components/ErrorBoundary"
 import { JobHealthBanner } from "@/components/JobHealthBanner"
@@ -47,12 +46,6 @@ import { useTheme } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 import { FloatingNoteWindow } from "@/notes/FloatingNoteWindow"
 import { useFloatingNote } from "@/notes/floatingNoteContext"
-import {
-  disablePush,
-  enablePush,
-  getPushState,
-  type PushState,
-} from "@/services/push"
 
 type Item = { to: string; label: string; icon: ComponentType<{ size?: number }> }
 
@@ -146,60 +139,6 @@ function ThemeToggle() {
       className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-800"
     >
       {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-    </button>
-  )
-}
-
-function ReminderToggle() {
-  const [state, setState] = useState<PushState>("default")
-  const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    void getPushState().then(setState)
-  }, [])
-
-  if (state === "unsupported") return null
-
-  const on = state === "subscribed"
-  const title =
-    state === "denied"
-      ? "Notifications blocked in browser settings"
-      : on
-        ? "Reminders on — click to turn off"
-        : "Enable reminder notifications"
-
-  const onClick = async () => {
-    if (busy || state === "denied") return
-    setBusy(true)
-    try {
-      setState(on ? await disablePush() : await enablePush())
-    } catch {
-      setState(await getPushState())
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  // The toggle only. There was a "Test" beside it that fired a push at yourself;
-  // it answered a setup question once and then sat in the header of every page
-  // forever. Whether reminders are arriving is S44's question and the job ledger
-  // is where it is answered — a button you press to find out reports only that
-  // the button works. `POST /push/test` is still there for a curl.
-  return (
-    <button
-      onClick={onClick}
-      disabled={busy || state === "denied"}
-      aria-label="Toggle reminders"
-      title={title}
-      className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-lg transition",
-        on
-          ? "text-indigo-600 hover:bg-indigo-50"
-          : "text-slate-500 hover:bg-slate-100 hover:text-slate-800",
-        (busy || state === "denied") && "opacity-50",
-      )}
-    >
-      {on ? <Bell size={18} /> : <BellOff size={18} />}
     </button>
   )
 }
@@ -444,7 +383,7 @@ export function Layout() {
               <NotebookPen size={17} />
               <span className="hidden sm:inline">Capture</span>
             </button>
-            <ReminderToggle />
+            <NotificationsMenu />
             <ThemeToggle />
           </div>
         </header>

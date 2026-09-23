@@ -10,19 +10,17 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime, timedelta
-from typing import Any
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
-from sqlalchemy import delete as sql_delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import push
 from wild_life.config import settings
 from wild_life.db.session import get_session
 from wild_life.models.push import PushSubscription, SentReminder
+from wild_life.notify import notify
 from wild_life.routers.occurrences import collect
-from wild_life.routers.stream import publish_event
 from wild_life.schemas.push import ReminderTickResult
 
 log = logging.getLogger("wild_life.reminders")
@@ -61,7 +59,6 @@ async def tick(session: AsyncSession = Depends(get_session)) -> ReminderTickResu
     occurrences_notified = 0
     pushes_sent = 0
     pruned = 0
-    gone_ids: list[Any] = []
 
     for entry in upcoming:
         occ = entry.start_at
@@ -118,22 +115,9 @@ async def tick(session: AsyncSession = Depends(get_session)) -> ReminderTickResu
             "tag": f"reminder-{subject_id}-{occ.isoformat()}",
         }
 
-        for sub in subs:
-            try:
-                push.send_push(
-                    endpoint=sub.endpoint,
-                    p256dh=sub.p256dh,
-                    auth=sub.auth,
-                    payload=payload,
-                )
-                pushes_sent += 1
-            except push.SubscriptionGone:
-                gone_ids.append(sub.id)
-                pruned += 1
-            except Exception:  # noqa: BLE001 — one bad sub shouldn't stop the tick
-                log.exception("push send failed for %s", sub.endpoint)
-
-        await publish_event("reminder", payload)
+        result = await notify(session, payload)
+        pushes_sent += result.sent
+        pruned += result.pruned
         occurrences_notified += 1
 
         for ln in fresh:
@@ -145,11 +129,6 @@ async def tick(session: AsyncSession = Depends(get_session)) -> ReminderTickResu
                     lead_minutes=ln,
                 )
             )
-
-    if gone_ids:
-        await session.execute(
-            sql_delete(PushSubscription).where(PushSubscription.id.in_(gone_ids))
-        )
 
     return ReminderTickResult(
         occurrences_notified=occurrences_notified,

@@ -7,6 +7,10 @@ references the domain.
 `SentReminder` and `SentNudge` are idempotency ledgers, not history. They exist
 so a restart or a re-run cannot deliver the same notification twice, which is why
 they key on (what, when) rather than carrying a payload.
+
+`Notification` is the history: what the app told you, whether or not any device
+received it (S50). It carries the payload and is pruned, so it cannot stand in
+for the ledgers, which must outlive any retention window.
 """
 
 import uuid
@@ -79,3 +83,26 @@ class SentNudge(UUIDPrimaryKey, TimestampMixin, Base):
 
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     nudge_date: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class Notification(UUIDPrimaryKey, TimestampMixin, Base):
+    """One thing the app notified you about — the in-app list reads these (S50).
+
+    Written only by :func:`wild_life.notify.notify`, which every sender goes
+    through; the push to devices is a side effect of that write, not a separate
+    fact. Rows older than ``notify.RETENTION`` are pruned there too.
+    """
+
+    __tablename__ = "notifications"
+
+    # "reminder" | "digest" | "work" | "message" | … — the sender's label, open
+    # on purpose: /push/send callers name their own kind.
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False, server_default="")
+    # In-app path the notification points at, e.g. "/calendar/<id>".
+    url: Mapped[str | None] = mapped_column(Text)
+    tag: Mapped[str | None] = mapped_column(Text)
+    read_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), index=True
+    )

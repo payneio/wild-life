@@ -99,6 +99,9 @@ _MARKED = (
     # the moment, which the orphan pass then collects. Left out, 36 groups and 34
     # measurement moments accumulated in the live app's timeline.
     ("metric_groups", "name"),
+    # What /push/send and the reminder tick record (S50). The digest's title is
+    # fixed, so no test may call /nudges/digest against this database.
+    ("notifications", "title"),
     ("metrics", "name"),
     # A fence outlives the run that drew it. One `ZZ-visit-test departure`
     # survived a crashed run from 2026-08-20 and sat in the live app for five
@@ -239,6 +242,30 @@ def client(temp_data_dir: Path) -> Generator[TestClient, None, None]:
     """Create a test client with isolated data directory."""
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture
+def fresh_engine() -> Generator[None, None, None]:
+    """Drop the shared async engine's pool around a test that publishes events.
+
+    ``publish_event`` opens connections on the shared engine, and each
+    TestClient runs its own event loop, so a pooled asyncpg connection left
+    behind raises 'attached to a different loop' in a *later* test. Anything
+    that notifies (``wild_life.notify``) publishes, so its tests need this.
+    """
+    import asyncio
+
+    from wild_life.db.session import engine
+
+    def dispose() -> None:
+        try:
+            asyncio.run(engine.dispose())
+        except Exception:
+            pass
+
+    dispose()
+    yield
+    dispose()
 
 
 @pytest.fixture

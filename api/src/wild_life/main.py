@@ -40,6 +40,7 @@ from wild_life.routers import (
     metrics,
     moments,
     occurrences,
+    notifications,
     nudges,
     ops,
     organizations,
@@ -213,6 +214,7 @@ app.include_router(history.router)
 app.include_router(stream.router)
 app.include_router(push.router)
 app.include_router(reminders.router)
+app.include_router(notifications.router)
 app.include_router(nudges.router)
 app.include_router(ops.router)
 

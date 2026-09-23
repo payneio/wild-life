@@ -1,4 +1,4 @@
-"""POST /push/send broadcasts a caller-supplied message to every subscription."""
+"""POST /push/send notifies: records the message and pushes it to every subscription."""
 
 from collections.abc import Generator
 
@@ -8,6 +8,8 @@ from sqlalchemy import create_engine, text
 
 from wild_life import push
 from wild_life.config import settings
+
+pytestmark = pytest.mark.usefixtures("fresh_engine")
 
 MARK = "ZZ-push-send-test"
 
@@ -56,19 +58,22 @@ def test_send_broadcasts_message(
     resp = client.post(
         "/push/send",
         headers=auth_headers,
-        json={"title": "Teams: Alice", "body": "Can you review?", "tag": "work-1"},
+        json={"title": f"{MARK} Alice", "body": "Can you review?", "tag": "work-1"},
     )
     assert resp.status_code == 200, resp.text
     assert resp.json()["sent"] >= 1
-    assert captured_push == [
-        {
-            "title": "Teams: Alice",
-            "body": "Can you review?",
-            "url": "/",
-            "tag": "work-1",
-            "kind": "message",
-        }
-    ]
+    [pushed] = captured_push
+    note_id = pushed.pop("notification_id")
+    assert pushed == {
+        "title": f"{MARK} Alice",
+        "body": "Can you review?",
+        "url": "/",
+        "tag": "work-1",
+        "kind": "message",
+    }
+    listed = client.get("/notifications", headers=auth_headers).json()
+    [note] = [n for n in listed["items"] if n["id"] == note_id]
+    assert note["title"] == f"{MARK} Alice" and note["read_at"] is None
 
 
 def test_send_requires_title(client: TestClient, auth_headers: dict) -> None:
