@@ -67,7 +67,7 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
           panel further down. */}
       <EffortOutcomesAround effort={effort} />
 
-      <RecordSection title="Purpose">
+      <RecordSection>
         {/* What this is and what it is for, in one statement. What must be
             *true* is the Outcomes panel below. */}
         <F.Textarea field="purpose" label="Purpose" minRows={3} />

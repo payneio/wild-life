@@ -29,7 +29,7 @@ export function AreaDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         <ReviewThisScope type="area" id={entity.id} />
       </RecordSection>
 
-      <RecordSection title="Purpose">
+      <RecordSection>
         {/* What this area is *and* what it is for — one statement, because for a
             sphere you steward those are the same sentence. What must be *true*
             is the Outcomes panel below. */}
