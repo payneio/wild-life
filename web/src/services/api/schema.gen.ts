@@ -3257,12 +3257,16 @@ export interface components {
             id: string;
             /** Involves */
             involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            /** Last Activity At */
+            last_activity_at: Instant | null;
             /** Last Activity Date */
             last_activity_date: CalendarDay | null;
             /** Name */
             name: string;
             /** Next Action */
             next_action: string | null;
+            /** Next Action Task Id */
+            next_action_task_id: string | null;
             /** Parent Id */
             parent_id: string | null;
             /** Position */

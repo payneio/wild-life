@@ -37,6 +37,6 @@ describe("a scope that can hold tasks shows them", () => {
     expect(def, `${type} is a task scope with no registered object`).toBeDefined()
     const Detail = def!.detail
     mount(<Detail entity={FIXTURES[def!.key] as Entity} onClose={() => {}} />)
-    expect(screen.getAllByPlaceholderText("Add a task…").length).toBeGreaterThan(0)
+    expect(screen.getAllByPlaceholderText(/^Add a task/).length).toBeGreaterThan(0)
   })
 })

@@ -45,7 +45,18 @@ export const DERIVED_FROM: Record<string, readonly string[]> = {
   // computed per read. Completing, ranking or deferring a task changes it
   // without touching the `efforts` row, so S45's "no available action" would
   // keep reporting an effort you just unstalled.
-  tasks: ["efforts"],
+  //
+  // A task moving also changes which efforts serve an outcome (`served_by` is
+  // folded from the scopes of its contributing tasks).
+  // The review dashboard is a read over all of it, and Today's tiles showed
+  // yesterday's stalled count until something else refetched (S45).
+  tasks: ["efforts", "outcomes", "review-dashboard"],
+  efforts: ["review-dashboard"],
+  // Writing about an effort is work in it, so a moment moves the effort's last
+  // activity — and with it the launcher's order (S49) — without touching the
+  // `efforts` row. Both tables, because a moment's subject lives in its links.
+  moments: ["efforts"],
+  "moment-links": ["efforts"],
 }
 
 /**

@@ -6,8 +6,8 @@ metric carries a *reference* band instead — "under 100" is my claim, "90–130
 normal" is the world's.
 
 Rooted the way events and notes are (`entity_type`/`entity_id`), so the same object
-serves an area's standing standards, a program's targets, and a project's
-acceptance criteria without three sets of nullable FKs.
+serves an area's standing standards and an effort's targets or acceptance
+criteria, at any depth, without a nullable FK per kind of home.
 """
 
 import uuid

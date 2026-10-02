@@ -10,6 +10,8 @@ Needs the castle Postgres; everything is prefixed with MARK and deleted in a
 `finally`, with the conftest sweep behind it.
 """
 
+from datetime import datetime, timezone
+
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
@@ -268,3 +270,121 @@ def test_nothing_still_names_a_program_or_a_project(require_db: None) -> None:
             assert tokens == 0, f"{tokens} moments still mention a retired type"
     finally:
         eng.dispose()
+
+
+def test_a_child_folds_into_its_parent_by_merge(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S51's own repair: dissolve a stand-in child into the parent it serves.
+    The parent keeps its place — taking the child's `parent_id` would give it
+    two homes, or file it under itself — and the child's work moves up."""
+    t = _Tree(client, auth_headers)
+    try:
+        task = _post(
+            client,
+            auth_headers,
+            "/tasks",
+            title=f"{MARK} moving",
+            effort_id=t.inner["id"],
+        )
+        t.tasks.append(task["id"])
+        r = client.post(
+            "/merge",
+            headers=auth_headers,
+            json={
+                "type": "effort",
+                "survivor_id": t.outer["id"],
+                "loser_id": t.inner["id"],
+            },
+        )
+        assert r.status_code == 200, r.text
+        t.inner = t.outer  # gone; keep cleanup from deleting it twice
+        got = client.get(f"/tasks/{task['id']}", headers=auth_headers).json()
+        assert got["scope_id"] == t.outer["id"]
+        outer = client.get(f"/efforts/{t.outer['id']}", headers=auth_headers).json()
+        assert outer["area_id"] == t.area["id"]
+        assert outer["parent_id"] is None
+    finally:
+        t.cleanup()
+
+
+def test_an_effort_cannot_be_merged_into_one_beneath_it(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """The reverse would repoint the loser's children — the survivor among
+    them — and file the survivor under itself."""
+    t = _Tree(client, auth_headers)
+    try:
+        r = client.post(
+            "/merge",
+            headers=auth_headers,
+            json={
+                "type": "effort",
+                "survivor_id": t.inner["id"],
+                "loser_id": t.outer["id"],
+            },
+        )
+        assert r.status_code == 422, r.text
+    finally:
+        t.cleanup()
+
+
+def test_an_effort_holding_an_outcome_refuses_to_be_deleted(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """A claim whose home vanished could be neither shown nor reviewed."""
+    t = _Tree(client, auth_headers)
+    try:
+        outcome = _post(
+            client,
+            auth_headers,
+            "/outcomes",
+            statement=f"{MARK} held claim",
+            kind="standard",
+            entity_type="effort",
+            entity_id=t.inner["id"],
+        )
+        t.outcomes.append(outcome["id"])
+        r = client.delete(f"/efforts/{t.inner['id']}", headers=auth_headers)
+        assert r.status_code == 409, r.text
+    finally:
+        t.cleanup()
+
+
+def test_writing_about_a_medication_the_effort_holds_is_activity_in_it(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """A dose's subject is the medication, not the effort that treats with it.
+    Without reading through, a condition dosed every morning read as untouched
+    since July (S9)."""
+    t = _Tree(client, auth_headers)
+    med = _post(
+        client,
+        auth_headers,
+        "/medications",
+        name=f"{MARK} med",
+        effort_id=t.inner["id"],
+    )
+    moment_id = None
+    try:
+        before = client.get(f"/efforts/{t.outer['id']}", headers=auth_headers).json()
+        assert before["last_activity_at"] is None
+        m = _post(
+            client,
+            auth_headers,
+            "/moments",
+            kind="observation",
+            body=f"{MARK} took it",
+            started_at=datetime.now(timezone.utc).isoformat(),
+            links=[
+                {"role": "subject", "entity_type": "medication", "entity_id": med["id"]}
+            ],
+        )
+        moment_id = m["id"]
+        after = client.get(f"/efforts/{t.outer['id']}", headers=auth_headers).json()
+        assert after["last_activity_at"] is not None
+    finally:
+        if moment_id:
+            client.delete(f"/moments/{moment_id}", headers=auth_headers)
+        client.delete(f"/medications/{med['id']}", headers=auth_headers)
+        t.cleanup()

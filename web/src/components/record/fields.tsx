@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import type { Body } from "@/services/api/crud"
 import type { LookupKey } from "@/services/api/lookups"
 import type { PickerIntent } from "@/services/api/mentions"
+import type { EntityType } from "@/services/api/types"
 import { formatPhone, formatWhileTyping, toE164 } from "@/lib/phone"
 
 /**
@@ -493,8 +494,14 @@ export function RecordRoot({
   label = "Filed in",
   typeField = "entity_type",
   idField = "entity_id",
+  required = false,
+  types,
 }: {
   label?: string
+  /** See `RootField.required`. */
+  required?: boolean
+  /** See `RootField.types`. */
+  types?: readonly EntityType[]
   /** The pair this control binds. `tasks` names its scope `scope_type`/
    *  `scope_id`; everything else calls the same shape `entity_type`/`entity_id`,
    *  which is why the column names are a parameter rather than the concept. */
@@ -510,6 +517,8 @@ export function RecordRoot({
         onSave={(body) =>
           save({ [typeField]: body.entity_type, [idField]: body.entity_id })
         }
+        required={required}
+        types={types}
       />
     </Wrap>
   )

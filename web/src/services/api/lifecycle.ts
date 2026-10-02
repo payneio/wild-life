@@ -53,6 +53,12 @@ const TERMINAL_PHASES: ReadonlySet<LifecyclePhase> = new Set(["done", "cancelled
  * `Event.cancelled_at`, `Review.completed_at` — are invisible here; those surfaces
  * are reference-only today, so nothing depends on seeing them.
  */
+/** The phase a status sits in, or undefined for an unknown type or status. */
+export function phaseOf(type: EntityType, status: unknown): LifecyclePhase | undefined {
+  if (typeof status !== "string") return undefined
+  return (LIFECYCLE as Record<string, Record<string, LifecyclePhase>>)[type]?.[status]
+}
+
 export function isTerminal(type: EntityType, status: unknown): boolean {
   if (typeof status !== "string") return false
   const phases: Record<string, LifecyclePhase> | undefined = (

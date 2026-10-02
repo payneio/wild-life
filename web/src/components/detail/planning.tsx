@@ -33,6 +33,7 @@ import { formatBand, formatInstant, localDay, todayISO, ymd } from "@/lib/format
 import { agoLabel, asDay, type CalendarDay } from "@/lib/date"
 import { StatusBadge } from "@/components/cells"
 import { routeFor } from "@/services/api/routes"
+import { byLifecycle } from "@/services/api/lifecycle"
 
 // Task's detail surface moved to `entities/task/Detail.tsx` — it composes the
 // `Record` primitives directly instead of inserting a fragment below the generic
@@ -43,10 +44,10 @@ import { routeFor } from "@/services/api/routes"
  * Everything at or beneath an effort, worked from the effort's own page (S51).
  *
  * The board is a tree because the work is: the effort's own tasks first, then
- * one group per child in the order the children are ranked, each holding its
- * own tasks and its own children. That is the same order the API reads the
- * next action in (`models.core` → `Effort.next_action`), so the first task you
- * see at the top of an open group is the one the effort offers as next.
+ * one group per child — live ones first, each in the order the children are
+ * ranked — holding its own tasks and its own children. Within a group the board
+ * sections by status while the next action reads rank alone, so the task on
+ * offer is marked where it sits rather than assumed to be the top row.
  *
  * Each group is its own ranked list, because rank only means something among
  * siblings — a drag that crossed from one effort's tasks into another's would
@@ -59,6 +60,7 @@ export function EffortBoard({ entity }: { entity: Entity }) {
   const effort = entity as Effort
   const { data } = tasks.useList({ effort_id: effort.id, include_closed: "true" })
   const all = efforts.useList().data
+  const createEffort = efforts.useCreate()
   const byScope = useMemo(() => {
     const out = new Map<string, Task[]>()
     for (const t of data ?? []) {
@@ -73,7 +75,12 @@ export function EffortBoard({ entity }: { entity: Entity }) {
       if (!e.parent_id) continue
       out.set(e.parent_id, [...(out.get(e.parent_id) ?? []), e])
     }
-    for (const list of out.values()) list.sort((a, b) => a.position - b.position)
+    // Live children first, then by the rank you gave them — the order the
+    // index and the panels already use. A finished child interleaved by rank
+    // between two live ones pushed live work further down the page (S51).
+    for (const [k, list] of out) {
+      out.set(k, byLifecycle("effort", [...list].sort((a, b) => a.position - b.position)))
+    }
     return out
   }, [all])
 
@@ -123,7 +130,17 @@ export function EffortBoard({ entity }: { entity: Entity }) {
       <div className="text-sm">
         {effort.next_action ? (
           <span className="text-slate-600">
-            <span className="font-medium text-slate-500">Next:</span> {effort.next_action}
+            <span className="font-medium text-slate-500">Next:</span>{" "}
+            {effort.next_action_task_id ? (
+              <Link
+                to={routeFor("task", effort.next_action_task_id) ?? "#"}
+                className="hover:text-indigo-700 hover:underline"
+              >
+                {effort.next_action}
+              </Link>
+            ) : (
+              effort.next_action
+            )}
           </span>
         ) : stalled ? (
           <span className="text-amber-700">Nothing you could pick up — this effort is stalled.</span>
@@ -133,7 +150,12 @@ export function EffortBoard({ entity }: { entity: Entity }) {
       </div>
 
       <Section title="Work">
-        <EffortTasks effortId={effort.id} rows={byScope.get(effort.id) ?? []} />
+        <EffortTasks
+          effortId={effort.id}
+          label={effort.name}
+          rows={byScope.get(effort.id) ?? []}
+          nextId={effort.next_action_task_id}
+        />
         {(children.get(effort.id) ?? []).map((child) => (
           <ChildGroup
             key={child.id}
@@ -143,6 +165,15 @@ export function EffortBoard({ entity }: { entity: Entity }) {
             children={children}
           />
         ))}
+        {/* An effort inside this one is made here, beside the others, rather
+            than in a panel further down that listed the same children a second
+            time in a different order (S51). */}
+        <QuickCreate
+          placeholder={`New effort inside ${effort.name}…`}
+          onCreate={(name) => {
+            createEffort.mutate({ name, parent_id: effort.id })
+          }}
+        />
       </Section>
     </div>
   )
@@ -159,24 +190,38 @@ export function AreaTasks({ entity }: { entity: Entity }) {
   const own = (data ?? []).filter((t) => t.scope_type === "area" && t.scope_id === entity.id)
   return (
     <Section title="Tasks">
-      <ScopeTasks scope={{ area_id: entity.id }} rows={own} />
+      <ScopeTasks scope={{ area_id: entity.id }} label={(entity as { name?: string }).name ?? "this area"} rows={own} />
     </Section>
   )
 }
 
 /** One effort's own tasks: capture on top, its ranked board beneath. */
-function EffortTasks({ effortId, rows }: { effortId: string; rows: Task[] }) {
-  return <ScopeTasks scope={{ effort_id: effortId }} rows={rows} />
+function EffortTasks({
+  effortId,
+  label,
+  rows,
+  nextId,
+}: {
+  effortId: string
+  label: string
+  rows: Task[]
+  nextId?: string | null
+}) {
+  return <ScopeTasks scope={{ effort_id: effortId }} label={label} rows={rows} nextId={nextId} />
 }
 
 /** One scope's own tasks — an area's or an effort's. Every scope a task can be
  *  filed under shows this, and `taskScopes.test.tsx` holds it to that. */
 function ScopeTasks({
   scope,
+  label,
   rows,
+  nextId,
 }: {
   scope: { effort_id: string } | { area_id: string }
+  label: string
   rows: Task[]
+  nextId?: string | null
 }) {
   const createTask = tasks.useCreate()
   return (
@@ -187,15 +232,18 @@ function ScopeTasks({
           there was no way to add a task from a phone at all. `QuickCreate`
           submits through a real `<form>`, which is what the keyboard's Go key
           drives; its docstring holds the full reasoning. */}
+      {/* Named, because a parent's board carries one of these per open child
+          and identical "Add a task…" boxes leave you to work out by position
+          which one files where (S51). */}
       <QuickCreate
-        placeholder="Add a task…"
+        placeholder={`Add a task to ${label}…`}
         onCreate={(title) => {
           // Filed here and nowhere else; the area is a walk up the tree away.
           // Rank is left off too — the API puts a new capture last.
           createTask.mutate({ title, ...scope, status: "planned" })
         }}
       />
-      {rows.length > 0 && <TaskBoard tasks={rows} />}
+      {rows.length > 0 && <TaskBoard tasks={rows} nextId={nextId} />}
     </div>
   )
 }
@@ -242,7 +290,14 @@ function ChildGroup({
         )}
         <StatusBadge status={effort.status} />
         <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
-          {effort.next_action ? `→ ${effort.next_action}` : null}
+          {effort.next_action ? (
+            `→ ${effort.next_action}`
+          ) : effort.status === "active" ? (
+            // The same amber the Efforts index draws (S45): an active child
+            // with nothing available is stalled, and on its parent's board it
+            // was the one row that said nothing at all.
+            <span className="text-amber-600">— no available action</span>
+          ) : null}
         </span>
         {effort.last_activity_date && (
           <span className="shrink-0 text-xs text-slate-400">
@@ -264,7 +319,12 @@ function ChildGroup({
       </div>
       {open && (
         <div className="space-y-3 border-t border-slate-100 px-3 py-3">
-          <EffortTasks effortId={effort.id} rows={byScope.get(effort.id) ?? []} />
+          <EffortTasks
+            effortId={effort.id}
+            label={effort.name}
+            rows={byScope.get(effort.id) ?? []}
+            nextId={effort.next_action_task_id}
+          />
           {(children.get(effort.id) ?? []).map((child) => (
             <ChildGroup
               key={child.id}

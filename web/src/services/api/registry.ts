@@ -289,7 +289,9 @@ export const REGISTRY: Record<string, EntityDef> = {
   // criterion and got prose back; an effort's completion is its tasks and its
   // status. No Events panel: the Log band already renders what happened in it.
   effort: { key: "effort", label: "Effort", crud: efforts, fields: EFFORT_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["parent_id", "effort"], ["area_id", "area"]), entityType: "effort", titleField: "name", quickCreate: true, createRequires: [["area_id", "parent_id"]], detail: EffortRecord, relations: [
-    { mode: "fk-children", label: "Efforts", type: "effort", fkField: "parent_id" },
+    // No Efforts panel: the children are groups on the board above, with their
+    // capture line beside them. A panel listed them a second time, in another
+    // order, and was the only place to make one (S51).
     { mode: "soft-backref", label: "Outcomes", type: "outcome", defaults: { kind: "target" } },
     { mode: "soft-backref", label: "Metrics", type: "metric" },
     // A panel is rooted like the metrics in it. Without this there was no door:

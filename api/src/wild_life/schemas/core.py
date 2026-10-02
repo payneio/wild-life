@@ -115,3 +115,10 @@ class EffortRead(Entity):
     # work last happened in this effort or beneath it, folded per read from its
     # moments and its tasks by `models.core`. The way to change it is to do some.
     last_activity_date: date | None
+    # Read-only: the id of the task `next_action` names. Identity beside the
+    # label, so a reader can link to the task and tell two equal titles apart.
+    next_action_task_id: uuid.UUID | None
+    # Read-only: the instant behind `last_activity_date`. The day is for
+    # display; ordering by it ties every effort touched on the same day, and
+    # a launcher ordering "by when work last happened" needs the time.
+    last_activity_at: datetime | None

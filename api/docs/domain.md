@@ -58,8 +58,10 @@ it in view.
 work is expected, so an active effort with nothing available is *stalled*;
 `monitoring` says it is held without expecting work — a condition you carry, a
 relationship you keep — and is never stalled. Moving between the two is how one
-effort changes character and keeps one history: "get lipids under control" is
-monitored, then pushed on as a twelve-week intervention, then monitored again.
+effort changes character and keeps one history: a lipids effort is monitored,
+then pushed on, then monitored again. (A dated push with its own acceptance
+criterion — a twelve-week intervention — is an effort *inside* it; the claim
+"lipids under control" is an outcome, homed wherever it is answered for.)
 
 This replaces a Program/Project ladder, and the reason is worth keeping. Every
 difference between the two rungs turned out to be finishability, a facet one

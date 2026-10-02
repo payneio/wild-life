@@ -121,6 +121,10 @@ async def review_dashboard(
             "accountable_owner_id": str(p.accountable_owner_id)
             if p.accountable_owner_id
             else None,
+            # Where it sits, by name. Efforts nest, and a list of stalled ones
+            # read "Gut motility", "OpenClaw" with nothing to say what each was
+            # inside (S45). Resolved at return, once the tree is loaded.
+            "within": within.get(p.parent_id or p.area_id),
         }
 
     # Overdue / due-today tasks (personal, open).
@@ -215,6 +219,7 @@ async def review_dashboard(
         if (late := att.overdue_by(scope_ref(kind, obj.id), today)) is not None
     ]
     unexamined_scopes.sort(key=lambda r: -r["days_overdue"])
+    within = {e.id: e.name for e in att.efforts} | {a.id: a.name for a in att.areas}
 
     # A3 and A1 are the same act: looking at a scope is when its standing claims
     # get a truth value. A *standard* is never completed, so what it needs is not

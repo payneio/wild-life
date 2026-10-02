@@ -65,6 +65,14 @@ export function RelatedPanel({
     spec.mode === "fk-children"
       ? { [spec.fkField]: null }
       : { entity_type: null, entity_id: null }
+  // A row that cannot exist without this link — an outcome without a home, an
+  // effort without a parent — has no unlink to offer: the API refuses it, and a
+  // control that always 409s is a control that lies. It moves by being linked
+  // somewhere else, from there.
+  const linkField = spec.mode === "fk-children" ? spec.fkField : "entity_type"
+  const linkRequired = (targetDef.createRequires ?? []).some((r) =>
+    typeof r === "string" ? r === linkField : r.includes(linkField),
+  )
 
   // Quick-create inherits the linking field(s) plus any declared context.
   const createDefaults: Body =
@@ -123,7 +131,7 @@ export function RelatedPanel({
                   {String(targetDef.title(row))}
                 </EntityRef>
                 {status && <StatusBadge status={status} />}
-                {!readOnly && (
+                {!readOnly && !linkRequired && (
                   <button
                     type="button"
                     title="Unlink"

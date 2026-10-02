@@ -168,7 +168,9 @@ def test_recurrence_carries_both_ends_of_the_window(
 
         successors = [
             t
-            for t in client.get("/tasks", headers=owner, params={"limit": 500}).json()
+            for t in client.get(
+                "/tasks", headers=owner, params={"q": MARK, "limit": 500}
+            ).json()
             if t["title"] == f"{MARK} weekly" and t["id"] != task["id"]
         ]
         assert len(successors) == 1, "expected exactly one next occurrence"

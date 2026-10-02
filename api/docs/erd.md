@@ -9,7 +9,7 @@
 > you read it to find fault with. How many rows a table happens to hold is
 > evidence about past guesses, not about what the model needs, and putting it
 > here invited exactly that confusion. `domain.md` says what the concepts mean;
-> this one says what Postgres actually holds — all 54 tables, nothing elided.
+> this one says what Postgres actually holds — all 52 tables, nothing elided.
 
 ## How to read the diagrams
 
@@ -17,7 +17,7 @@
   constraint in `wild_life`.
 - **Dashed lines** (`||..o{`) are **soft polymorphic edges** — an
   `entity_type`/`entity_id` pair with no constraint behind it, because the target
-  may be any of two dozen tables. The permitted sets are tabulated in
+  may be any of eighteen tables. The permitted sets are tabulated in
   [Soft polymorphic edges](#soft-polymorphic-edges).
 
 ---
@@ -40,13 +40,13 @@ flowchart TB
     end
 
     subgraph ATT["Attention — scopes you allocate regard to"]
-        A[areas] --> P[programs] --> PR[projects]
+        A[areas] --> E[efforts]
+        E --> E
     end
 
     subgraph INT["Intention — what you have committed to"]
         T[tasks]
         O[outcomes]
-        RQ[requests]
     end
 
     subgraph WHO["People & organizations"]
@@ -69,6 +69,8 @@ flowchart TB
 
     subgraph INF["Infrastructure — not part of the model"]
         CL[change_log]
+        NT[notifications]
+        SJ[scheduled_jobs]
     end
 
     R -->|projects occurrences| M
@@ -95,8 +97,8 @@ A life is a series of moments; every other object is their *subject* rather than
 their owner.
 
 **A moment is what happened.** It carries no window and no intention — those live
-on the intention (`tasks.not_before`/`due_date`, `outcomes.by_when`), where the
-two ends close on each other as a plan sharpens. `moments.window_start`/
+on the intention (`tasks.not_before`/`due_date`, `outcomes.not_before`/`by_when`),
+where the two ends close on each other as a plan sharpens. `moments.window_start`/
 `window_end` did sit here once; every window ever written was zero-width, which
 is what retired them along with the `work` kind (`c1d2e3f4a5b6`).
 
@@ -110,11 +112,16 @@ Payload hangs off the **link**, not the moment: a reading belongs to
 *this moment concerning that metric*, so one measurement moment can carry a whole
 panel. That is why `moment_readings` and `moment_doses` key on `link_id`.
 
+`actor_token_id` records **which credential wrote the moment**, and nothing
+more. Null is the owner. It is a real foreign key to `api_tokens`
+(`ON DELETE SET NULL`), and it deliberately does not answer the wider question
+`domain.md` leaves open — whose *attention* a moment consumed.
+
 ```mermaid
 erDiagram
     moments {
         uuid id PK
-        text kind "MomentKind — 12 permitted, 10 in use"
+        text kind "MomentKind — 11 permitted"
         timestamptz started_at "nullable in schema; every writer sets it"
         timestamptz ended_at
         boolean all_day
@@ -126,6 +133,7 @@ erDiagram
         text source_ref UK "task:uuid:completion — uq_moments_source_ref"
         uuid rule_id FK "set when projected from a rule"
         timestamptz occurrence_at UK "uq_moments_rule_occurrence (rule_id, occurrence_at)"
+        uuid actor_token_id FK "which credential wrote it; null is the owner"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -176,7 +184,7 @@ erDiagram
     sent_invites {
         uuid id PK
         uuid moment_id FK
-        text attendee_email
+        text attendee_email UK "uq_sent_invite (moment, email, method, sequence)"
         text method "REQUEST | CANCEL"
         integer sequence
         timestamptz created_at
@@ -185,7 +193,7 @@ erDiagram
     attendee_responses {
         uuid id PK
         uuid moment_id FK
-        text attendee_email
+        text attendee_email UK "uq_attendee_response (moment, email)"
         text partstat
         text comment
         integer sequence
@@ -211,17 +219,20 @@ erDiagram
     moments ||--o{ calendar_records : "recurrence_parent_id"
     moment_links ||--o| moment_readings : "measured"
     moment_links ||--o| moment_doses : "dosed"
+    api_tokens ||--o{ moments : "wrote (actor_token_id)"
 ```
 
-**`MomentKind` permits twelve**, and every one is written by the surface that
+**`MomentKind` permits eleven**, and every one is written by the surface that
 creates the moment — no surface asks the user:
 
-`capture` · `reflection` · `observation` · `occasion` · `exchange` · `visit` ·
+`reflection` · `observation` · `occasion` · `exchange` · `visit` ·
 `measurement` · `dose` · `activity` · `completion` · `withdrawal` · `decision`
 
 `work` was removed (`c1d2e3f4a5b6`) — the window belonged to the intention, so a
-shadow moment said the same thing twice. `exchange` is the delegation half that
-has no writer; see §4.
+shadow moment said the same thing twice. `capture` was removed with the inbox
+(`16f28ca`): uncategorised writing waits in the whiteboard, not as a moment.
+`exchange` is written by `POST /tasks/{id}/assignment`, one moment per move in
+the assignment conversation; see §4.
 
 **Link roles** are four and closed: `subject` puts the moment on a thing's
 timeline, `mention` puts it in that thing's backlinks, and `participant` /
@@ -240,9 +251,9 @@ erDiagram
     routines {
         uuid id PK
         text name "null for a dose — labelled by its medication"
-        text kind "occasion 71 | dose 15 | activity 6"
+        text kind "MomentKind — what its occurrences are"
         uuid area_id FK
-        uuid program_id FK
+        uuid effort_id FK
         uuid protocol_id FK "nullable since 1ec77e09ce82"
         uuid medication_id FK
         uuid responsible_id FK
@@ -264,7 +275,7 @@ erDiagram
         text unit
         text tracking_method
         text rationale
-        text source_ref
+        text source_ref UK "uq_routines_source_ref"
         integer sort_order
         timestamptz created_at
         timestamptz updated_at
@@ -272,7 +283,7 @@ erDiagram
     rule_links {
         uuid id PK
         uuid rule_id FK
-        text role
+        text role UK "unique (rule_id, role, entity_type, entity_id)"
         text entity_type "soft link"
         uuid entity_id "soft link"
     }
@@ -280,7 +291,7 @@ erDiagram
         uuid id PK
         uuid routine_id FK
         uuid medication_id FK
-        date scheduled_date
+        date scheduled_date UK "unique (routine, date, slot) WHERE NOT ad_hoc"
         text slot
         text status "pending | done | skipped"
         timestamptz completed_at
@@ -295,20 +306,51 @@ erDiagram
     routines ||--o{ rule_links : "concerns"
     routines ||--o{ routine_instances : "logged as"
     routines ||--o{ moments : "projects (rule_id)"
+    areas ||--o{ routines : "filed under"
+    efforts ||--o{ routines : "filed under"
+    protocols ||--o{ routines : "step of"
+    medications ||--o{ routines : "dosed by"
+    medications ||--o{ routine_instances : "taken as"
+    people ||--o{ routines : "responsible"
 ```
 
 `rule_links` carries the same four roles as `moment_links`, against the same
-unconstrained `entity_type`.
+unconstrained `entity_type`. The typed `area_id`/`effort_id`/`medication_id`
+columns are the rule's *filing*; `rule_links` is its subject matter.
 
 ---
 
 ## 3. Attention — the scopes
 
-Scopes nest, one parent each. Each carries a `review_frequency`, and a cadence
-declared at a scope is **not** inherited by the scopes below it — nothing in the
-schema or the code propagates one. Projects are judged by `last_activity_date`,
-which records activity rather than examination: a project can look alive because
-something touched it and still be unexamined.
+Two tables: `areas`, and `efforts` beneath them. An effort nests **under an area
+or under another effort, to any depth, one parent each** — the two real foreign
+keys `area_id` and `parent_id`, and the check constraint `ck_efforts_one_parent`
+(`(area_id IS NULL) <> (parent_id IS NULL)`) that makes exactly one of them set.
+A child reaches its area by asking upward; there is no copy to drift. Both FKs are
+`NO ACTION`, so an effort with children refuses to be deleted, but a whole subtree
+can go in one statement. `position` ranks siblings, as `tasks.position` does.
+
+Efforts replaced the two-rung `programs`/`projects` ladder on 2026-10-01
+(`d735514`). Whether an effort can finish is its `status` (`EffortStatus`:
+`proposed | active | monitoring | waiting | paused | completed | cancelled`), not
+which table it is in. The health facet — `category` (`HealthCategory`) and
+`involves` — is carried at any depth; a condition is an effort in the Health area.
+
+**Nothing here stores a next action or a last activity.** `Effort.next_action`
+(the first available task in the subtree, by rank) and
+`Effort.last_activity_at` (the latest `subject` moment or task change in the
+subtree) are computed on every read. Both walk the tree through one SQL function,
+**`wild_life.effort_subtree(root uuid, prune text[])`** — a recursive CTE
+returning `(id, path)`, where `path` is the sibling `position`s from the root
+down, so ordering by it reads the tree depth-first in ranked order; `prune` names
+statuses whose subtrees are not descended into, and a `CYCLE` clause guards
+against a loop the foreign keys alone would not prevent.
+
+Each scope carries a `review_frequency`. The schema does not propagate a cadence;
+the code does — the review dashboard resolves a scope's effective cadence by
+walking upward to the nearest ancestor that declares one (`attention.py`).
+Examination is not inherited: `reviews.entities_reviewed` names exactly which
+scopes a review covered.
 
 ```mermaid
 erDiagram
@@ -324,50 +366,32 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
-    programs {
+    efforts {
         uuid id PK
         text name
         text purpose
-        uuid area_id FK
-        text category
-        text status
+        uuid area_id FK "a root effort; exactly one of area_id / parent_id"
+        uuid parent_id FK "a child effort — ck_efforts_one_parent"
+        float position "rank among siblings"
+        text status "EffortStatus"
+        text priority
         date start_date
+        date target_date
         date ended_date
         uuid accountable_owner_id FK
         uuid responsible_lead_id FK
-        text review_frequency
-        text reporting_cadence
+        text review_frequency "usually null; inherited upward in code"
+        text category "HealthCategory — the health facet"
         array involves
         timestamptz created_at
         timestamptz updated_at
     }
-    projects {
-        uuid id PK
-        text name
-        text purpose
-        uuid program_id FK
-        text status
-        text priority
-        date start_date
-        date target_date
-        uuid accountable_owner_id FK
-        uuid responsible_lead_id FK
-        text next_action
-        date last_activity_date "activity, NOT examination"
-        text review_frequency
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    project_contributors {
-        uuid project_id PK
-        uuid person_id PK
-    }
     reviews {
         uuid id PK
-        text review_type
+        text review_type "daily | weekly | monthly | quarterly | area | effort"
         date period_start
         date period_end
-        array entities_reviewed
+        array entities_reviewed "soft — type:id strings"
         text observations
         text decisions
         text risks
@@ -377,27 +401,21 @@ erDiagram
         timestamptz updated_at
     }
 
-    areas ||--o{ programs : "contains"
-    programs ||--o{ projects : "contains"
-    projects ||--o{ project_contributors : "staffed by"
+    areas ||--o{ efforts : "contains (area_id)"
+    efforts ||--o{ efforts : "contains (parent_id)"
     people ||--o{ areas : "owns / leads"
-    people ||--o{ programs : "owns / leads"
-    people ||--o{ projects : "owns / leads"
-    people ||--o{ project_contributors : "contributes to"
+    people ||--o{ efforts : "owns / leads"
 ```
-
-`project_contributors` is the one table in the schema with **no write path in
-the API at all** — no router references it. Every other unused table has a
-surface; this one has none.
 
 ---
 
 ## 4. Intention — what has been committed to
 
-Two species today — `tasks` and `outcomes` — with different shapes for what is
+Two species — `tasks` and `outcomes` — with different shapes for what is
 arguably one concept (see `domain.md`). A task names its scope by a **single
-polymorphic reference** (`scope_type`/`scope_id`); the three nullable rung FKs
-are gone, and so is the check constraint that policed them.
+polymorphic reference** (`scope_type`/`scope_id`, `ScopeType` = `area | effort`);
+it is soft because the altitude varies, and the efforts router refuses to delete
+an effort that still holds tasks, since no foreign key can.
 
 ```mermaid
 erDiagram
@@ -405,15 +423,12 @@ erDiagram
         uuid id PK
         text title
         text description
-        text status
+        text status "TaskStatus"
         text priority
-        text scope_type "soft — area | program | project"
+        text scope_type "soft — area | effort"
         uuid scope_id "soft"
         uuid accountable_owner_id FK
-        uuid responsible_id FK
-        uuid assignee_id FK
-        uuid claimed_by_id FK "cooperative lock"
-        timestamptz claimed_at
+        uuid responsible_id FK "RACI R — the only person column left"
         boolean acceptance_required
         date not_before "window opens"
         date due_date "window closes"
@@ -468,70 +483,10 @@ erDiagram
     }
     intention_moments {
         uuid id PK
-        text intention_type "soft — task"
+        text intention_type "soft — task | outcome"
         uuid intention_id "soft"
         uuid moment_id FK
         text role "discharges | generates"
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    requests {
-        uuid id PK
-        uuid requester_id FK
-        uuid addressee_id FK
-        text external_label
-        text kind "question | decision | input | deliverable"
-        text subject
-        text body
-        text entity_type "soft"
-        uuid entity_id "soft"
-        date needed_by
-        date follow_up_date
-        text status
-        text resolution
-        timestamptz resolved_at
-        text last_communication
-        text next_action
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    commitments {
-        uuid id PK
-        text description
-        uuid owner_id FK
-        uuid beneficiary_id FK
-        uuid responsible_id FK
-        date date_made
-        date due_date
-        text status
-        text evidence
-        text acceptance_status
-        text entity_type "soft"
-        uuid entity_id "soft"
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    delegations {
-        uuid id PK
-        uuid delegator_id FK
-        uuid responsible_id FK
-        uuid accountable_owner_id FK "accountability does not fan out"
-        text requested_outcome
-        text instructions
-        text priority
-        text status
-        date date_delegated
-        date expected_completion_date
-        date follow_up_date
-        date last_contact_date
-        date delivered_date
-        date accepted_date
-        boolean acceptance_required
-        text latest_update
-        text completion_evidence
-        integer escalation_level
-        text entity_type "soft"
-        uuid entity_id "soft"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -551,50 +506,30 @@ erDiagram
     tasks ||--o{ tasks : "blocked_by_task_id"
     outcomes }o--o| metrics : "measured by"
     moments ||--o{ intention_moments : "discharges / generates"
-    people ||--o{ requests : "requester / addressee"
-    people ||--o{ commitments : "owner / beneficiary / responsible"
-    people ||--o{ delegations : "delegator / responsible / accountable"
-    people ||--o{ tasks : "accountable / responsible / assignee / claimed_by"
+    people ||--o{ tasks : "accountable / responsible"
 ```
 
-**Six places model the same loop, and they do not agree.** This is the largest
-structural defect visible in the schema:
+**What is owed between parties is no longer in this schema.** `requests`,
+`commitments` and `delegations` were dropped on 2026-08-20 (`ce168d1`), together
+with `tasks.assignee_id`, `claimed_by_id` and `claimed_at` and the `delegated` /
+`delivered` values of `TaskStatus`. The assignment loop now lives in `docket`, a
+separate service; this database keeps the intention and, for every move you make
+through `POST /tasks/{id}/assignment`, an `exchange` moment about the task. The
+endpoint moves `responsible_id` only on `accept`/`redirect` (set) and
+`decline`/`withdraw` (cleared) — an offer does not move responsibility.
 
-| where | its version of the loop |
-|---|---|
-| `tasks` | `assignee_id`, `responsible_id`, `claimed_by_id` + `claimed_at`, `acceptance_required` |
-| `delegations` | a twelve-state `status`, `accepted_date`, `delivered_date`, `escalation_level` |
-| `commitments` | `acceptance_status`, owner / beneficiary / responsible, `evidence` |
-| `requests` | requester / addressee, `needed_by`, `resolution`, `resolved_at` |
-| `POST /tasks/{id}/assignment` | offer · accept · decline · withdraw, written as `exchange` moments — **complete, correct, and never called** |
-| `TaskStatus` | `delegated` and `delivered` — assignment states inside the *intention's* enum |
+`TaskStatus` is now `inbox | planned | in_progress | waiting | completed |
+cancelled`. `acceptance_required` survives on `tasks`, though nothing in this
+schema records an acceptance.
 
-The last two are not tables, which is why a schema-only reading misses them. The
-endpoint matters most: it already separates assignment from intention exactly as
-the model requires, so the work here is to *call* it, not to build it.
-`TaskStatus.delegated`/`delivered` matter because they are the one place the
-constraint is already broken — no row uses either value today, so removing them
-is free now and will not be later.
+**Blocking is said three ways.** `blocked_by_task_id` (one blocker, a real FK,
+and the one `Effort.next_action` reads); `waiting_on` (free text); and
+`dependencies`, a soft-polymorphic edge table whose model docstring says it
+replaces the other two. No router, schema or reader touches `dependencies` —
+it is the one table in the schema with neither a write path nor a read path.
 
-`tasks` carries **both** `assignee_id` and `responsible_id`, and they hold the
-same person on every row. Which is canonical is undecided; `GET /tasks/mine`
-therefore routes on either.
-
-`DelegationStatus` in `common.py` reads `requested → accepted | declined →
-in_progress → delivered → revision_requested | accepted_as_complete`. That is the
-*conversation for action* — request, promise, performance, declaration of
-satisfaction, with counter-offer and decline as first-class moves — from Winograd
-& Flores, *Understanding Computers and Cognition* (1986), built as The
-Coordinator and later Action Workflow (Medina-Mora et al., CSCW '92). The schema
-rediscovered fragments of it four times without converging on one.
-
-The only path with a UI gesture behind it is `tasks.assignee_id`, which is the
-degenerate case: it names a person and skips the loop entirely. `MomentKind`
-reserves `exchange` for the transitions and nothing writes it.
-
-`dependencies` is superseded by `tasks.blocked_by_task_id`. `task_objectives`
-(means-end, M:N) and `outcome_evaluations` (the truth history of a standing
-claim) both have API writers and no gesture that calls them.
+`task_objectives` (means-end, M:N) and `outcome_evaluations` (the truth history
+of a standing claim) both have API writers and web components that call them.
 
 ---
 
@@ -656,7 +591,7 @@ erDiagram
     api_tokens {
         uuid id PK
         text label
-        text token_hash
+        text token_hash UK "ix_wild_life_api_tokens_token_hash"
         uuid person_id FK
         text role "full | worker"
         timestamptz revoked_at
@@ -669,7 +604,8 @@ erDiagram
     people ||--o{ api_tokens : "acts through"
 ```
 
-`api_tokens.role` is `full | worker`; worker tokens are how agents act.
+`api_tokens.role` is `full | worker`; worker tokens are how agents act, and
+`moments.actor_token_id` is how a moment records which token wrote it (§1).
 
 ---
 
@@ -677,7 +613,10 @@ erDiagram
 
 A medication is an **identity**; protocols own all scheduling, and every schedule
 is a rule (§2). There is no PRN flag and no `notes` column — `adjustments`,
-`instructions` and `reason` are each named for the question they answer.
+`instructions` and `reason` are each named for the question they answer. There is
+no `conditions` table: a condition is an effort (§3), so what a medication treats
+is the effort it belongs to. Medications, protocols and routines all name that
+effort by `effort_id` (`ON DELETE SET NULL`).
 
 ```mermaid
 erDiagram
@@ -691,7 +630,7 @@ erDiagram
         text adjustments
         uuid prescriber_id FK
         uuid pharmacy_id FK
-        uuid program_id FK
+        uuid effort_id FK
         timestamptz created_at
         timestamptz updated_at
     }
@@ -700,12 +639,12 @@ erDiagram
         text name
         text category
         text purpose
-        uuid program_id FK
+        uuid effort_id FK
         uuid provider_id FK
         date start_date
         date end_date
         text duration
-        boolean paused
+        boolean paused "the one stored lifecycle bit"
         text adjustments
         timestamptz created_at
         timestamptz updated_at
@@ -740,8 +679,8 @@ erDiagram
 
     people ||--o{ medications : "prescribes"
     organizations ||--o{ medications : "dispenses"
-    programs ||--o{ medications : "part of"
-    programs ||--o{ protocols : "part of"
+    efforts ||--o{ medications : "part of"
+    efforts ||--o{ protocols : "part of"
     people ||--o{ protocols : "provides"
     organizations ||--o{ insurance_plans : "issues"
     medications ||--o{ routines : "dosed by"
@@ -755,8 +694,8 @@ reference facts about the person, not part of a protocol.
 ## 7. Metrics
 
 A metric names a scope polymorphically, the same way an outcome does. A *group*
-is a panel taken together — a lipid panel is one draw with six numbers — which is
-why `group_readings` exists between the group and its entries.
+is a panel taken together — a lipid panel is one draw with several numbers —
+which is why `group_readings` exists between the group and its entries.
 
 ```mermaid
 erDiagram
@@ -764,7 +703,7 @@ erDiagram
         uuid id PK
         text name
         text unit
-        text entity_type "soft — area 66 | program 14"
+        text entity_type "soft scope reference"
         uuid entity_id "soft"
         text source "manual | derived"
         text derivation
@@ -829,8 +768,8 @@ erDiagram
 folding a panel's members into **one** measurement moment carrying many readings.
 
 Every `metric_entry` is expected to have exactly one `moment_reading`, and every
-panel exactly one `measurement` moment. **Nothing enforces either correspondence**
-— no foreign key, no constraint, no test. It holds only because one function
+panel exactly one `measurement` moment. **Nothing in the schema enforces either
+correspondence** — no foreign key, no constraint. It holds because one function
 produces both sides in one transaction, and it would break silently the day a
 second writer appears.
 
@@ -864,7 +803,7 @@ erDiagram
     }
     location_pings {
         bigint id PK
-        text device_id
+        text device_id UK "unique (device_id, recorded_at)"
         timestamptz recorded_at
         timestamptz received_at
         float latitude
@@ -883,7 +822,7 @@ erDiagram
     }
     location_visits {
         uuid id PK
-        uuid location_id FK
+        uuid location_id FK "unique WHERE exited_at IS NULL — one open visit"
         timestamptz entered_at
         timestamptz exited_at
         timestamptz last_seen_inside_at
@@ -913,7 +852,7 @@ erDiagram
     }
     geocode_cache {
         uuid id PK
-        text provider
+        text provider UK "unique (provider, coord_key)"
         text coord_key
         text display_name
         text name
@@ -940,18 +879,36 @@ erDiagram
 ## 9. Infrastructure — deliberately outside the model
 
 These are not domain objects. `change_log` is the write-ahead feed that drives
-`LISTEN/NOTIFY` → SSE → a global React Query invalidation. The whiteboard is one
-buffer, not a collection: `__audit__ = False`, absent from `EntityType` and from
-`change_log`, because a scratch space has no subject, no date and no identity.
+`LISTEN/NOTIFY` → SSE → a global React Query invalidation; the trigger
+`change_log_notify` (function `wild_life.notify_change`) is the one trigger in the
+schema. The whiteboard is one buffer, not a collection: `ck_whiteboard_single_row`
+pins its `id` to 1, and it is `__audit__ = False`, absent from `EntityType` and
+from `change_log`, because a scratch space has no subject, no date and no
+identity.
+
+Three tables are newer than the rest, and all three are *external* in
+`domain.md`'s sense:
+
+- **`notifications`** — what the app told you, whether or not a device received
+  it (S50). Written only through `notify.notify`, which also sends the push, and
+  pruned there. It carries the payload; `sent_reminders` and `sent_nudges` are the
+  idempotency ledgers and must outlive its retention window.
+- **`scheduled_jobs`** — one row per scheduled job holding where it stands, not
+  one row per run (S44). `expect_within_seconds` is the reporter's own cadence, so
+  a job that has stopped firing reads as stale against `last_run_at`. The tick
+  script that runs the job is the only writer.
+- **`mailbox_cursors`** — how far the calendar-mail tick has read one IMAP
+  mailbox. `last_uid` is meaningful only within `uidvalidity`; when that changes,
+  the whole mailbox is re-read.
 
 ```mermaid
 erDiagram
     change_log {
         uuid id PK
-        text entity_type
-        uuid entity_id
+        text entity_type "plural table name — not EntityType"
+        uuid entity_id "null for keyless join-table rows"
         text entity_label
-        text action
+        text action "insert | update | delete"
         jsonb changes
         timestamptz created_at
     }
@@ -960,7 +917,7 @@ erDiagram
         uuid source_id PK
         text target_type PK
         uuid target_id PK
-        text relation PK "attendee 443 | diagnosed_by 4 — part of the key, so a pair may carry several"
+        text relation PK "part of the key, so a pair may carry several"
     }
     resources {
         uuid id PK
@@ -989,7 +946,7 @@ erDiagram
         timestamptz updated_at
     }
     whiteboard {
-        integer id PK "single row"
+        integer id PK "single row — ck_whiteboard_single_row"
         text content
         integer version
         timestamptz updated_at
@@ -1002,7 +959,7 @@ erDiagram
     }
     push_subscriptions {
         uuid id PK
-        text endpoint
+        text endpoint UK "uq_push_endpoint"
         text p256dh
         text auth
         text label
@@ -1011,8 +968,39 @@ erDiagram
     }
     sent_nudges {
         uuid id PK
-        text kind
+        text kind UK "unique (kind, nudge_date)"
         date nudge_date
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    notifications {
+        uuid id PK
+        text kind "the sender's label; open on purpose"
+        text title
+        text body
+        text url "in-app path it points at"
+        text tag
+        timestamptz read_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    scheduled_jobs {
+        uuid id PK
+        text job UK "uq_scheduled_job"
+        timestamptz last_run_at
+        timestamptz last_ok_at "null until it has ever succeeded"
+        text last_error
+        integer consecutive_failures
+        integer expect_within_seconds "silence allowed before stale"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    mailbox_cursors {
+        uuid id PK
+        text mailbox UK "uq_mailbox_cursor"
+        bigint uidvalidity
+        bigint last_uid "highest UID whose ingest committed"
+        timestamptz last_synced_at
         timestamptz created_at
         timestamptz updated_at
     }
@@ -1029,107 +1017,132 @@ erDiagram
 ```
 
 `change_log` is append-only and grows with every write; `whiteboard_revisions`
-likewise. Neither is pruned.
+likewise. Neither is pruned. `notifications` is the one infrastructure table
+that is.
 
 ---
 
 ## Soft polymorphic edges
 
-Sixteen places where a reference has no constraint behind it, because the target
+Fourteen places where a reference has no constraint behind it, because the target
 may be any of the types in `EntityType`. This is the price of one moments table
-rather than many, and it is paid knowingly — but it means **referential integrity here is
-the application's job, not Postgres's**.
+rather than many, and it is paid knowingly — but it means **referential integrity
+here is the application's job, not Postgres's**.
+
+`EntityType` (`schemas/common.py`) has eighteen members: `area`, `effort`,
+`task`, `routine`, `outcome`, `metric`, `metric_group`, `person`,
+`organization`, `location`, `review`, `resource`, `decision`, `medication`,
+`protocol`, `insurance_plan`, `allergy`, `moment`.
 
 | table | columns | permitted target | nullable |
 |---|---|---|---|
-| `moment_links` | `entity_type` / `entity_id` | all of `EntityType` (22) | no |
-| `rule_links` | `entity_type` / `entity_id` | all | no |
-| `tasks` | `scope_type` / `scope_id` | area, program, project | **yes** |
-| `outcomes` | `entity_type` / `entity_id` | any scope | no |
-| `metrics` | `entity_type` / `entity_id` | any scope | no |
-| `metric_groups` | `entity_type` / `entity_id` | any scope | no |
-| `intention_moments` | `intention_type` / `intention_id` | task, outcome | no |
-| `requests` | `entity_type` / `entity_id` | all | **yes** |
-| `commitments` | `entity_type` / `entity_id` | all | **yes** |
-| `delegations` | `entity_type` / `entity_id` | all | **yes** |
-| `dependencies` | `dependent_*` / `blocker_*` | all | no |
-| `resources` | `entity_type` / `entity_id` | all | **yes** |
-| `decisions` | `entity_type` / `entity_id` | all | **yes** |
-| `entity_links` | `source_*` / `target_*` | all | no |
+| `moment_links` | `entity_type` / `entity_id` | all of `EntityType` | no |
+| `rule_links` | `entity_type` / `entity_id` | all (no schema validates it) | no |
+| `tasks` | `scope_type` / `scope_id` | `ScopeType`: area, effort | **yes** |
+| `outcomes` | `entity_type` / `entity_id` | all of `EntityType` (the model means a scope) | no |
+| `metrics` | `entity_type` / `entity_id` | all of `EntityType` | no |
+| `metric_groups` | `entity_type` / `entity_id` | all of `EntityType` | no |
+| `intention_moments` | `intention_type` / `intention_id` | task, outcome (by convention; no `Literal`) | no |
+| `dependencies` | `dependent_*` / `blocker_*` | unvalidated — nothing writes it | no |
+| `resources` | `entity_type` / `entity_id` | all of `EntityType` | **yes** |
+| `decisions` | `entity_type` / `entity_id` | all of `EntityType` | **yes** |
+| `entity_links` | `source_*` / `target_*` | unvalidated — only `merge` writes it | no |
 | `sent_reminders` | `subject_type` / `subject_id` | moment, routine | no |
-| `change_log` | `entity_type` / `entity_id` | *(a different vocabulary — see below)* | no |
+| `reviews` | `entities_reviewed` (array of `type:id` text) | area, effort | no (may be empty) |
+| `change_log` | `entity_type` / `entity_id` | *(a different vocabulary — see below)* | `entity_id` **yes** |
 
 **A nullable soft reference is two defects, not one.** It cannot be checked by
 Postgres *and* it need not be present, so `resources` and `decisions` can hold
 rows that belong to nothing — with no constraint, no default, and nothing that
-would ever notice.
+would ever notice. `tasks` is nullable on purpose: an unfiled task is a designed
+state, since capture takes a title and nothing else.
+
+**`reviews.entities_reviewed` is a soft reference packed into a string.** It uses
+the same `type:id` form as everything else (`attention.scope_ref`), but as array
+elements rather than a type/id column pair, so no index or merge that walks the
+pairs above can see it.
 
 **`change_log.entity_type` is not `EntityType`.** It stores *plural table names*
-(`tasks`, `moments`, `events`), so it shares not one value with the singular
-vocabulary every other row in this table draws from — a second namespace, not a
-superset of the first. It is also unpruned: it still carries the names of tables
-that no longer exist (`events`, `notes`, `note_mentions`, `protocol_items`,
-`entity_tags`, `note_images`, `health_events`, `tags`, `conditions`,
-`medication_doses`, `goals`, `waiting_items`, `interactions`). That is harmless
-as history — a feed of what changed is *supposed* to remember tables that have
-since gone — but it means `protocol_items` is still a live string in this
-database, which is the thing the note below says cannot be constructed.
+(`tasks`, `moments`), so it shares not one value with the singular vocabulary
+every other row in this table draws from — a second namespace, not a superset of
+the first. It is also unpruned, so it still carries the names of tables that no
+longer exist. That is correct as history — a feed of what changed is *supposed*
+to remember tables that have since gone — but it means the set of values there is
+not a statement about what the schema currently holds.
 
-`EntityType` deliberately **excludes `event`, `note` and `protocol_item`**: each
-names a table that no longer exists, and a type that can be named but not
-constructed is a constructor for something that cannot exist. `protocol_item`
-outlived its table until this survey found it, having pointed at nothing in any
-soft reference above — which is exactly what kept it invisible. (`change_log`
-still holds `protocol_items` rows, but that is the plural table name in the other
-vocabulary, and history is meant to outlive its table.)
+`EntityType` deliberately **excludes `event`, `note`, `protocol_item`,
+`commitment`, `request`, `delegation`, `program` and `project`**: each names a
+table that no longer exists, and a type that can be named but not constructed is
+a constructor for something that cannot exist.
 
 ---
 
 ## What the ERD makes visible
 
-Three things are easier to see here than in the code, stated as observations
-rather than proposals.
+Stated as observations rather than proposals.
 
-**1. One concept is modelled four times.** `tasks`, `delegations`, `commitments`
-and `requests` each hold a partial, mutually inconsistent version of the same
-request-and-acceptance loop (§4). No amount of finishing any one of them resolves
-this; it is a question about what the concept *is*, and it is the strongest
-argument in this file for `domain.md` existing.
+**1. The scope tree has real constraints; what points into it does not.**
+`efforts` is held together by two foreign keys and a check constraint, so the
+tree itself cannot dangle. But every reference *to* a scope — `tasks.scope_*`,
+`outcomes`, `metrics`, `metric_groups`, `moment_links`, `rule_links`,
+`reviews.entities_reviewed` — is soft. The efforts router refuses a delete while
+tasks or child efforts remain; nothing refuses it on account of outcomes,
+metrics or moments that name the effort, and those would be left pointing at
+nothing.
 
-**2. Soft references outnumber the constraints that could police them.** Fifteen
-places carry a type-plus-id pair Postgres cannot check, six of them nullable.
-That is the price of one moments table rather than many, and it is the reason a
-referential bug here surfaces as a 404 in the UI rather than an error at write.
+**2. Soft references outnumber the constraints that could police them.** Fourteen
+places carry a type-plus-id reference Postgres cannot check, four of them
+nullable. That is the price of one moments table rather than many, and it is the
+reason a referential bug here surfaces as a 404 in the UI rather than an error at
+write.
 
-**3. Attention has no representation.** Every moment has a duration
-(`started_at`→`ended_at`) and nothing records whose attention it consumed, because
-`moments` was built by inverting nine tables that were all one person's. It
-has no actor column. As long as only one person writes moments this is a saving;
-the first agent that writes one makes it a defect.
+**3. Blocking has three representations and one reader.** `blocked_by_task_id`,
+`waiting_on` and `dependencies` each say "this cannot proceed until that". Only
+the first is read — by `Effort.next_action` and the availability rule — and
+`dependencies`, whose docstring presents it as the replacement for the other two,
+has no reader and no writer at all.
+
+**4. A moment's actor is asserted, not attested.** `moments.actor_token_id`
+records which credential wrote a moment. A bearer token names itself and nothing
+checks the claim, so the column is exactly as good as the writer's honesty (S47);
+and it answers *which credential*, not *whose attention* — the question
+`domain.md` still leaves open.
 
 ---
 
 ## Regenerating this
 
 ```bash
-export PGPASSWORD="$(wildpc secret get POSTGRES_PASSWORD)"
-PSQL="psql -h localhost -U castle -d castle -At -F|"
+P="$(wildpc secret get POSTGRES_PASSWORD)"
+PSQL() { docker exec -e PGPASSWORD="$P" wildpc-postgres psql -U castle -d castle -At -F'|' -c "$1"; }
 
 # every table
-$PSQL -c "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-          WHERE n.nspname='wild_life' AND relkind='r' ORDER BY 1;"
+PSQL "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='wild_life' AND relkind='r' ORDER BY 1;"
 
 # every column, in order, with nullability
-$PSQL -c "SELECT table_name, ordinal_position, column_name, data_type, is_nullable
-          FROM information_schema.columns WHERE table_schema='wild_life'
-          ORDER BY table_name, ordinal_position;"
+PSQL "SELECT table_name, ordinal_position, column_name, data_type, is_nullable
+      FROM information_schema.columns WHERE table_schema='wild_life'
+      ORDER BY table_name, ordinal_position;"
 
 # every foreign key
-$PSQL -c "SELECT src.relname||'|'||ka.attname||'|'||tgt.relname
-          FROM pg_constraint con
-          JOIN pg_class src ON src.oid=con.conrelid
-          JOIN pg_class tgt ON tgt.oid=con.confrelid
-          JOIN pg_namespace n ON n.oid=src.relnamespace
-          JOIN pg_attribute ka ON ka.attrelid=src.oid AND ka.attnum=con.conkey[1]
-          WHERE con.contype='f' AND n.nspname='wild_life' ORDER BY 1;"
+PSQL "SELECT src.relname||'|'||ka.attname||'|'||tgt.relname
+      FROM pg_constraint con
+      JOIN pg_class src ON src.oid=con.conrelid
+      JOIN pg_class tgt ON tgt.oid=con.confrelid
+      JOIN pg_namespace n ON n.oid=src.relnamespace
+      JOIN pg_attribute ka ON ka.attrelid=src.oid AND ka.attnum=con.conkey[1]
+      WHERE con.contype='f' AND n.nspname='wild_life' ORDER BY 1;"
+
+# every CHECK and UNIQUE constraint, and every unique index
+PSQL "SELECT c.relname, con.conname, pg_get_constraintdef(con.oid)
+      FROM pg_constraint con JOIN pg_class c ON c.oid=con.conrelid
+      JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='wild_life' AND con.contype IN ('c','u') ORDER BY 1,2;"
+PSQL "SELECT indexrelid::regclass, pg_get_indexdef(indexrelid) FROM pg_index i
+      JOIN pg_class c ON c.oid=i.indrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+      WHERE n.nspname='wild_life' AND i.indisunique AND NOT i.indisprimary ORDER BY 1;"
+
+# functions that are ours (the rest are pg_trgm's)
+PSQL "SELECT pg_get_functiondef('wild_life.effort_subtree'::regproc);"
 ```

@@ -79,6 +79,10 @@ def covering_surfaces(lines: list[str], number: int) -> list[str]:
     return found
 
 
+#: Words that open a clause saying where, which a budget may end on.
+LOCATIVE = frozenset({"from", "in", "at", "on", "with", "anywhere", "wherever"})
+
+
 def read_budget(block: list[str]) -> str:
     """The constraint clause that opens the scenario, if it states one.
 
@@ -92,6 +96,9 @@ def read_budget(block: list[str]) -> str:
     a fragment of setup invents a pass line and makes the Cost dimension look
     measured when nothing was. So a clause qualifies only as a list of at least
     two short verbless-looking parts, and anything else reads as none stated.
+    The last part may run longer when it says *where* — "from whatever page you
+    are already on" (S49) is a constraint, not setup, and an earlier rule that
+    held every part to four words read S49 as stating none.
     Known false negative: S17 states its budget ("A Sunday hour") three sentences
     in, and this will miss it.
     """
@@ -105,7 +112,13 @@ def read_budget(block: list[str]) -> str:
     first = tail.split(".")[0].strip()
 
     parts = [p.strip() for p in first.split(",")]
-    if len(parts) >= 2 and all(p and len(p.split()) <= 4 for p in parts):
+    short = all(p and len(p.split()) <= 4 for p in parts[:-1])
+    last = parts[-1]
+    last_ok = bool(last) and (
+        len(last.split()) <= 4
+        or (len(last.split()) <= 8 and last.split()[0].lower() in LOCATIVE)
+    )
+    if len(parts) >= 2 and short and last_ok:
         return first
     return "none stated"
 

@@ -4,10 +4,13 @@ import uuid
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.models.core import Area, Effort
+from wild_life.models.metric_groups import MetricGroup
+from wild_life.models.metrics import Metric
+from wild_life.models.outcomes import Outcome
 from wild_life.models.tasks import Task
 from wild_life.ranking import GAP
 from wild_life.routers.crud import crud_router
@@ -83,16 +86,29 @@ async def _refuse_if_holding(session: AsyncSession, effort_id: uuid.UUID) -> Non
     the effort kept a `scope_id` that resolved to nothing — they stopped
     appearing in any scope view, without an error to say where they went.
     """
+    # Outcomes, metrics and panels are filed the same soft way: deleting their
+    # home would leave a claim nothing can show or review. Moments are not
+    # here — what was written about an effort stays true after it is gone.
+    rooted = [
+        exists().where(m.entity_type == "effort", m.entity_id == effort_id)
+        for m in (Outcome, Metric, MetricGroup)
+    ]
     holding = await session.scalar(
         select(
-            exists().where(Task.scope_type == "effort", Task.scope_id == effort_id)
-            | exists().where(Effort.parent_id == effort_id)
+            or_(
+                exists().where(Task.scope_type == "effort", Task.scope_id == effort_id),
+                exists().where(Effort.parent_id == effort_id),
+                *rooted,
+            )
         )
     )
     if holding:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
-            detail="this effort still holds tasks or efforts; move or delete them first",
+            detail=(
+                "this effort still holds tasks, efforts, outcomes or metrics; "
+                "move or delete them first"
+            ),
         )
 
 

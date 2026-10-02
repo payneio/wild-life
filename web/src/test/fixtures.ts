@@ -241,7 +241,9 @@ export const EFFORT: Effort = {
   responsible_lead_id: null,
   review_frequency: null,
   next_action: "Confirm the cabinet order",
+  next_action_task_id: "33333333-3333-3333-3333-333333333333",
   last_activity_date: "2026-07-20" as CalendarDay,
+  last_activity_at: "2026-07-20T16:00:00Z" as Instant,
 }
 
 export const OUTCOME: Outcome = {

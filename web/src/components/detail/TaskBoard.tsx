@@ -83,10 +83,12 @@ function SortableTaskRow({
   task,
   onTop,
   canMove,
+  isNext,
 }: {
   task: Task
   onTop: () => void
   canMove: boolean
+  isNext: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id: task.id, disabled: !canMove })
@@ -126,6 +128,14 @@ function SortableTaskRow({
       <div className="min-w-0 flex-1">
         <TaskRow task={task} hideProject />
       </div>
+      {/* The reading, marked where it lives. Sections order the board by
+          status, while the next action reads rank alone, so the top row of a
+          section is not always the one on offer (S45). */}
+      {isNext && (
+        <span className="mr-2 shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
+          Next
+        </span>
+      )}
     </div>
   )
 }
@@ -146,19 +156,36 @@ function SectionShell({
   children: React.ReactNode
 }) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: !droppable })
+  // An empty section is its heading and nothing else until a drag reaches it.
+  // A dashed "Drop a task here" box in every empty section was fine on one
+  // board and became most of the page once an effort's board held a group per
+  // child — eight empty "In progress" boxes on CSTF. The heading itself is the
+  // drop target, so there is still somewhere to aim, and it opens under the
+  // pointer.
+  if (count === 0 && !isOver) {
+    return (
+      <div
+        ref={setNodeRef}
+        className={cn(
+          "text-xs font-medium text-slate-400",
+          droppable && "rounded border border-dashed border-transparent hover:border-slate-200",
+        )}
+      >
+        {title} · 0
+      </div>
+    )
+  }
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" ref={count === 0 ? setNodeRef : undefined}>
       <div className="text-xs font-medium text-slate-500">
         {title} · {count}
       </div>
       <div
-        ref={setNodeRef}
+        ref={count === 0 ? undefined : setNodeRef}
         className={cn(
           "rounded-lg border transition-colors",
           isOver ? "border-indigo-300 bg-indigo-50/40" : "border-slate-100",
           capped ? "max-h-64 overflow-y-auto" : "overflow-hidden",
-          // An empty drop target needs somewhere to aim. "In progress" is empty
-          // most of the time, which is exactly when you want to drag into it.
           droppable && count === 0 && "border-dashed py-4",
         )}
       >
@@ -174,7 +201,7 @@ function SectionShell({
   )
 }
 
-export function TaskBoard({ tasks: rows }: { tasks: Task[] }) {
+export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: string | null }) {
   const move = useMoveTask()
   const [pending, setPending] = useState<Pending>({})
   const [dragging, setDragging] = useState<Task | null>(null)
@@ -272,6 +299,38 @@ export function TaskBoard({ tasks: rows }: { tasks: Task[] }) {
     [bySection, tasks, move, unsettled],
   )
 
+  // "Make this the next thing" — so first in the whole scope, not first in its
+  // section. The next action reads rank across sections, and anchoring only
+  // inside one did nothing for an in-progress task outranked by planned ones,
+  // and sent a task alone in its section to the *end* (no anchors on either
+  // side falls through to "append"). S45, 2026-10-01.
+  const toFront = useCallback(
+    (task: Task) => {
+      const first = [...tasks]
+        .filter((t) => t.id !== task.id)
+        .sort((a, b) => a.position - b.position)[0]
+      if (!first || first.position > task.position) return
+      setPending({ ...unsettled, [task.id]: { position: first.position - GAP, status: task.status } })
+      move.mutate(
+        { id: task.id, after_id: null, before_id: first.id, status: null },
+        {
+          onSuccess: (updated) =>
+            setPending((p) => ({
+              ...p,
+              [task.id]: { position: updated.position, status: updated.status },
+            })),
+          onError: () =>
+            setPending((p) => {
+              const next = { ...p }
+              delete next[task.id]
+              return next
+            }),
+        },
+      )
+    },
+    [tasks, move, unsettled],
+  )
+
   const onDragStart = (e: DragStartEvent) =>
     setDragging(tasks.find((t) => t.id === e.active.id) ?? null)
 
@@ -335,7 +394,8 @@ export function TaskBoard({ tasks: rows }: { tasks: Task[] }) {
                     key={t.id}
                     task={t}
                     canMove={!!s.drop}
-                    onTop={() => commit(t, s.key, 0)}
+                    onTop={() => toFront(t)}
+                    isNext={t.id === nextId}
                   />
                 ))}
               </SortableContext>

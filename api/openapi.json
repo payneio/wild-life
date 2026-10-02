@@ -2219,6 +2219,18 @@
             "title": "Involves",
             "type": "array"
           },
+          "last_activity_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity At"
+          },
           "last_activity_date": {
             "anyOf": [
               {
@@ -2245,6 +2257,18 @@
               }
             ],
             "title": "Next Action"
+          },
+          "next_action_task_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action Task Id"
           },
           "parent_id": {
             "anyOf": [
@@ -2369,7 +2393,9 @@
           "category",
           "involves",
           "next_action",
-          "last_activity_date"
+          "last_activity_date",
+          "next_action_task_id",
+          "last_activity_at"
         ],
         "title": "EffortRead",
         "type": "object"

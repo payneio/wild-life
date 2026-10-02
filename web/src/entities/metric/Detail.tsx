@@ -52,7 +52,7 @@ export function MetricDetail({ entity, onClose }: { entity: Entity; onClose: () 
       <RecordSection title="Context">
         {/* One root: what this measures. It replaced an area/program/condition
             triple that let two readings of the same kind be filed differently. */}
-        <F.Root label="Measures" />
+        <F.Root label="Measures" required />
         {!derived && <F.Text field="data_source" label="Data source" />}
         {/* How to read the instrument — a lab's phrasing, or the scale you
             defined. Without it a bare number on the chart means nothing. */}

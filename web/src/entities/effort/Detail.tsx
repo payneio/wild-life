@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { ReviewThisScope } from "@/components/ReviewThisScope"
 import { EffortBoard } from "@/components/detail/planning"
+import { EffortOutcomesAround } from "@/components/EffortOutcomesAround"
 import { recordFields } from "@/components/record/typed"
 import { EFFORT_STATUS, HEALTH_CATEGORY, PRIORITIES } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
@@ -38,6 +39,11 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
         // Also derived: the day work last happened here or beneath. Both inputs
         // are on this page in the form you can act on.
         "last_activity_date",
+        // The identity and the instant behind the two readings above, for
+        // readers that link to the task or order by time. The board renders
+        // the task itself; the day is the display.
+        "next_action_task_id",
+        "last_activity_at",
         // Rank among siblings is set where the siblings are — on the parent's
         // board, by moving a group to the top. A number on its own says
         // nothing without the list beside it (S13).
@@ -48,12 +54,18 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
         <F.Title field="name" placeholder="Effort name" />
       </RecordSection>
 
-      <EffortBoard entity={entity} />
-
+      {/* Above the board, so "whether it can finish" stays where you left it as
+          the subtree beneath it grows (S51). */}
       <RecordSection>
         <F.Select field="status" label="Status" options={EFFORT_STATUS} />
         <F.Select field="priority" label="Priority" options={PRIORITIES} />
       </RecordSection>
+
+      <EffortBoard entity={entity} />
+
+      {/* The claims filed above and beneath this one. Its own are the Outcomes
+          panel further down. */}
+      <EffortOutcomesAround effort={effort} />
 
       <RecordSection title="Purpose">
         {/* What this is and what it is for, in one statement. What must be

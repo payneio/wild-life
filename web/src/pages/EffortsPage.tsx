@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { ChevronDown, ChevronRight } from "lucide-react"
 import { DateText, PriorityBadge, StatusBadge } from "@/components/cells"
 import { ListToolbar } from "@/components/ListToolbar"
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { EFFORT_FIELDS } from "@/services/api/fields"
 import { areas, efforts } from "@/services/api/hooks"
 import { byLifecycle, isTerminal } from "@/services/api/lifecycle"
+import { routeFor } from "@/services/api/routes"
 import type { Area, Effort } from "@/services/api/types"
 
 /**
@@ -59,12 +60,24 @@ export function EffortsPage() {
     // case it opens, because the match is the reason it is on screen.
     const visible = new Set<string>()
     const forced = new Set<string>()
-    const walk = (e: Effort): boolean => {
+    // A stalled effort is the finding this page exists to show (S45), so one
+    // beneath a parent opens the parent: a folded "+3" under a row that reads
+    // healthy hid three of the six on the day this was walked.
+    const stalled = (e: Effort) => e.status === "active" && !e.next_action
+    const walk = (e: Effort): { shown: boolean; stall: boolean } => {
       let below = false
-      for (const c of kids.get(e.id) ?? []) below = walk(c) || below
-      if (below) forced.add(e.id)
+      let stallBelow = false
+      for (const c of kids.get(e.id) ?? []) {
+        const r = walk(c)
+        below = r.shown || below
+        stallBelow = (r.shown && r.stall) || stallBelow
+      }
+      // Opens when it is on screen only because of what is beneath it — the
+      // match is the reason, so hiding it would hide the reason — or when
+      // something beneath it is stalled.
+      if (below && (stallBelow || !matched.has(e.id))) forced.add(e.id)
       if (below || matched.has(e.id)) visible.add(e.id)
-      return visible.has(e.id)
+      return { shown: visible.has(e.id), stall: stallBelow || (matched.has(e.id) && stalled(e)) }
     }
     const roots = rows.filter((e) => !e.parent_id)
     roots.forEach(walk)
@@ -249,7 +262,17 @@ function EffortRow({
               quiet, and a closed one is meant to have nothing left. */}
           {!isTerminal("effort", e.status) && (
             <div className="mt-0.5 truncate text-xs">
-              {e.next_action ? (
+              {e.next_action && e.next_action_task_id ? (
+                // A reference, not prose: it opens the task, which on a parent
+                // may live in a child the row does not name.
+                <Link
+                  to={routeFor("task", e.next_action_task_id) ?? "#"}
+                  onClick={(ev) => ev.stopPropagation()}
+                  className="text-slate-500 hover:text-indigo-700 hover:underline"
+                >
+                  → {e.next_action}
+                </Link>
+              ) : e.next_action ? (
                 <span className="text-slate-500">→ {e.next_action}</span>
               ) : e.status === "active" ? (
                 <span className="text-amber-600">— no available action</span>

@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
+import { OutcomeEvaluations } from "@/components/OutcomeEvaluations"
 import { OutcomeServedBy } from "@/components/OutcomeServedBy"
 import { OutcomeTasks } from "@/components/OutcomeTasks"
 import { OUTCOME_KIND, OUTCOME_STATUS } from "@/services/api/enums"
@@ -50,7 +51,7 @@ export function OutcomeRecord({
       </RecordSection>
 
       <RecordSection title="Belongs to">
-        <F.Root label="Belongs to" />
+        <F.Root label="Belongs to" required />
       </RecordSection>
     
       {/* What is left before it. No progress bar: finishing every contributing
@@ -58,6 +59,10 @@ export function OutcomeRecord({
       <RecordSection title="What serves this" columns={false}>
         <OutcomeServedBy />
         <OutcomeTasks outcomeId={entity.id} />
+      </RecordSection>
+
+      <RecordSection title="Judgements" columns={false}>
+        <OutcomeEvaluations outcomeId={entity.id} />
       </RecordSection>
 
       {/* A target is discharged once; a standard cannot be, and accumulates

@@ -2,10 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Search } from "lucide-react"
 import { Highlight } from "@/components/Highlight"
-import { agoLabel, asDay } from "@/lib/date"
+import { agoLabel, type Instant } from "@/lib/date"
 import { readRecents } from "@/lib/recentRecords"
 import { efforts, useSearch } from "@/services/api/hooks"
-import { isTerminal } from "@/services/api/lifecycle"
+import { phaseOf } from "@/services/api/lifecycle"
 import { routeFor, typeLabel } from "@/services/api/mentions"
 import type { Effort, EntityType } from "@/services/api/types"
 
@@ -54,37 +54,62 @@ const RECENT_LIMIT = 6
  */
 const SERVER_QUERY_MIN = 3
 
-function useLiveWork(): Row[] {
-  const { data } = efforts.useList()
-  return useMemo(() => {
-    const rows = ((data ?? []) as Effort[]).filter(
-      (e) => !isTerminal("effort", e.status) && e.next_action,
+/** The phases an effort could be picked up in. Waiting, paused and finished
+ *  efforts are not — the same line the API draws when it prunes a parent's
+ *  reading (`models.core` → `_NOT_LIVE`), so the two surfaces cannot disagree
+ *  about what "somewhere you could pick work up" means. */
+const LIVE_PHASES = new Set(["backlog", "active"])
+
+function useLiveWork(): { rows: Row[]; loading: boolean } {
+  const { data, isLoading } = efforts.useList()
+  const rows = useMemo(() => {
+    const all = (data ?? []) as Effort[]
+    const byId = new Map(all.map((e) => [e.id, e]))
+    const offerable = all.filter(
+      (e) => LIVE_PHASES.has(phaseOf("effort", e.status) ?? "") && e.next_action_task_id,
     )
     // A parent's next action is often its child's task, read up the tree. The
-    // same action offered twice is one choice shown as two, so the effort it
+    // same task offered twice is one choice shown as two, so the effort it
     // actually lives in is the one offered — that is where you will work it.
-    const representedBelow = new Set(
-      rows
-        .filter((e) => e.parent_id)
-        .filter((e) => rows.some((p) => p.id === e.parent_id && p.next_action === e.next_action))
+    // Compared by task, not title: two efforts can each have a "Weekly update".
+    const taskOf = new Map(offerable.map((e) => [e.id, e.next_action_task_id]))
+    const suppressed = new Set(
+      offerable
+        .filter((e) => e.parent_id && taskOf.get(e.parent_id) === e.next_action_task_id)
         .map((e) => e.parent_id as string),
     )
-    return rows
-      .filter((e) => !representedBelow.has(e.id))
+    // The offered child ranks by when work last happened in it *or* in any
+    // ancestor it stands in for. A parent's activity is what made it live —
+    // writing on CSTF this morning is work in CSTF — and ranking the stand-in
+    // by its own older date would sink the work you are actually in.
+    const lastAt = (e: Effort): string => {
+      let at = e.last_activity_at ?? ""
+      let parent = e.parent_id ? byId.get(e.parent_id) : undefined
+      while (parent && suppressed.has(parent.id)) {
+        if ((parent.last_activity_at ?? "") > at) at = parent.last_activity_at ?? ""
+        parent = parent.parent_id ? byId.get(parent.parent_id) : undefined
+      }
+      return at
+    }
+    return offerable
+      .filter((e) => !suppressed.has(e.id))
       // An effort with nothing you could start is not work you can pick up, so
       // it is not offered here. That it is *stalled* is a different finding and
       // the Efforts page and review dashboard are where it is reported.
-      .sort((a, b) => (b.last_activity_date ?? "").localeCompare(a.last_activity_date ?? ""))
+      .map((e) => ({ e, at: lastAt(e) }))
+      // By the instant, not the day: every effort touched today ties on the day.
+      .sort((a, b) => b.at.localeCompare(a.at))
       .slice(0, LIVE_LIMIT)
-      .map((e) => ({
+      .map(({ e, at }) => ({
         key: `effort:${e.id}`,
         type: "effort" as EntityType,
         id: e.id,
         label: e.name,
         detail: e.next_action ?? undefined,
-        meta: e.last_activity_date ? agoLabel(asDay(e.last_activity_date)) : undefined,
+        meta: at ? agoLabel(at as Instant) : undefined,
       }))
   }, [data])
+  return { rows, loading: isLoading }
 }
 
 export function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -95,7 +120,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const query = q.trim()
 
-  const live = useLiveWork()
+  const { rows: live, loading: liveLoading } = useLiveWork()
   const recents = useMemo(
     () =>
       readRecents()
@@ -211,7 +236,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             <p className="px-4 py-6 text-center text-sm text-slate-400">
               {query
                 ? "No matches."
-                : "Nothing to pick up — no open effort has an available next action."}
+                : liveLoading
+                  ? "Loading…"
+                  : "Nothing to pick up — no open effort has an available next action."}
             </p>
           ) : (
             sections.map((section) => (

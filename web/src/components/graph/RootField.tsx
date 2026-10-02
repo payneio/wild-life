@@ -39,27 +39,52 @@ export function RootField({
   entityType,
   entityId,
   onSave,
+  required = false,
+  types = ROOTABLE_TYPES,
 }: {
   entityType: string | null
   entityId: string | null
   onSave: (body: { entity_type: string | null; entity_id: string | null }) => void
+  /** The row cannot exist unfiled (an outcome's home is NOT NULL), so there is
+   *  no "none" and no Clear to offer. */
+  required?: boolean
+  /** The types this pair may name, where narrower than everything rootable —
+   *  a task's scope is an area or an effort and nothing else. */
+  types?: readonly EntityType[]
 }) {
   const resolve = useEntityResolver()
   const [open, setOpen] = useState(false)
+  // A type chosen but not yet paired with a row. Held here rather than saved,
+  // because saving a type with no id wrote `entity_id: null` — which a required
+  // root refuses with a 409, so an outcome could never be moved to a different
+  // kind of scope from its own page (S16, 2026-10-01). Both columns are written
+  // together, once a row is picked.
+  const [pendingType, setPendingType] = useState<EntityType | null>(null)
   const btnRef = useRef<HTMLButtonElement>(null)
-  const type = (entityType as EntityType | null) ?? null
+  const type = pendingType ?? (entityType as EntityType | null) ?? null
+  const shownId = pendingType ? null : entityId
   const label = type && entityId ? resolve(type, entityId) : undefined
 
   return (
     <div className="flex flex-col gap-2 sm:flex-row">
       <select
-        value={entityType ?? ""}
+        value={type ?? ""}
         className="rounded-lg border border-slate-300 bg-surface px-2 py-1.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-        // Switching the type clears the row until a new one is picked.
-        onChange={(e) => onSave({ entity_type: e.target.value || null, entity_id: null })}
+        // Switching the type asks for a row; nothing is written until one is
+        // picked. Choosing "none" unfiles at once, where unfiled is allowed.
+        onChange={(e) => {
+          const next = (e.target.value || null) as EntityType | null
+          if (!next) {
+            setPendingType(null)
+            if (!required) onSave({ entity_type: null, entity_id: null })
+            return
+          }
+          setPendingType(next === entityType ? null : next)
+          if (next !== entityType) setOpen(true)
+        }}
       >
-        <option value="">— none</option>
-        {ROOTABLE_TYPES.map((t) => (
+        {(!required || !type) && <option value="">— none</option>}
+        {types.map((t) => (
           <option key={t} value={t}>
             {typeLabel(t)}
           </option>
@@ -68,10 +93,10 @@ export function RootField({
 
       {type && (
         <div className="flex flex-1 items-center gap-2">
-          {entityId ? (
+          {shownId ? (
             <>
               {/* Current value is a real link you can click through to. */}
-              <EntityRef type={type} id={entityId} className="min-w-0 flex-1 truncate text-sm text-slate-900">
+              <EntityRef type={type} id={shownId} className="min-w-0 flex-1 truncate text-sm text-slate-900">
                 {label ?? "…"}
               </EntityRef>
               <button
@@ -82,14 +107,16 @@ export function RootField({
               >
                 Change
               </button>
-              <button
-                type="button"
-                aria-label="Clear"
-                onClick={() => onSave({ entity_type: entityType, entity_id: null })}
-                className="shrink-0 rounded p-1 text-slate-400 transition hover:text-red-600"
-              >
-                <X size={14} />
-              </button>
+              {!required && (
+                <button
+                  type="button"
+                  aria-label="Clear"
+                  onClick={() => onSave({ entity_type: null, entity_id: null })}
+                  className="shrink-0 rounded p-1 text-slate-400 transition hover:text-red-600"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </>
           ) : (
             <button
@@ -106,13 +133,14 @@ export function RootField({
             <EntityPicker
               getAnchor={() => btnRef.current}
               type={type}
-              // Rooting a record to the finished project it's about is the
+              // Rooting a record to the finished effort it's about is the
               // ordinary case, not an error.
               intent="reference"
               allowCreate={false}
               onClose={() => setOpen(false)}
               onSelect={(r) => {
                 onSave({ entity_type: r.type, entity_id: r.id })
+                setPendingType(null)
                 setOpen(false)
               }}
             />

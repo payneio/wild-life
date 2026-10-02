@@ -323,3 +323,56 @@ def test_a_reading_past_its_cadence_is_stale(
         _cleanup(client, owner, "outcomes", outcomes)
         _cleanup(client, owner, "metrics", metrics)
         _cleanup(client, owner, "areas", areas)
+
+
+def test_pace_is_reckoned_from_the_window_opening_not_from_creation(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S16: a target that is the acceptance criterion of an intervention opens
+    when the intervention does. Thirty days into a sixty-day window with no
+    movement is behind — reckoned from creation (today) it read on pace."""
+    owner = auth_headers
+    areas: list[str] = []
+    metrics: list[str] = []
+    outcomes: list[str] = []
+    try:
+        area = _post(client, owner, "/areas", name=f"{MARK} area-pace")
+        areas.append(area["id"])
+        m = _post(
+            client,
+            owner,
+            "/metrics",
+            name=f"{MARK} ldl",
+            entity_type="area",
+            entity_id=area["id"],
+            unit="mg/dL",
+        )
+        metrics.append(m["id"])
+        o = _post(
+            client,
+            owner,
+            "/outcomes",
+            statement=f"{MARK} LDL under 100",
+            kind="target",
+            entity_type="area",
+            entity_id=area["id"],
+            metric_id=m["id"],
+            target_max=100,
+            baseline=160,
+            not_before=(date.today() - timedelta(days=30)).isoformat(),
+            by_when=(date.today() + timedelta(days=30)).isoformat(),
+        )
+        outcomes.append(o["id"])
+        _post(
+            client,
+            owner,
+            "/metric-entries",
+            metric_id=m["id"],
+            value=160,
+            recorded_at=datetime.now(UTC).isoformat(),
+        )
+        assert _evaluate(client, owner, o["id"])["state"] == "behind"
+    finally:
+        _cleanup(client, owner, "outcomes", outcomes)
+        _cleanup(client, owner, "metrics", metrics)
+        _cleanup(client, owner, "areas", areas)

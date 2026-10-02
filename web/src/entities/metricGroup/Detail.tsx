@@ -26,7 +26,7 @@ export function MetricGroupDetail({
     <Record def={REGISTRY.metricGroup} entity={entity} onClose={onClose}>
       <RecordSection>
         <F.Title field="name" placeholder="Group name" />
-        <F.Root label="Measures" />
+        <F.Root label="Measures" required />
         <F.Textarea field="description" label="Description" />
       </RecordSection>
 

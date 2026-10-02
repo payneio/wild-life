@@ -161,8 +161,9 @@ contributing task must **not** satisfy the objective.
 publish the paper.
 
 **S16 · An objective changing altitude.** "Get lipids under control" starts as a
-standing concern under Health, becomes a program with numeric targets, and one
-target later becomes the acceptance criterion of a twelve-week intervention.
+standing concern under Health, becomes the claim of an effort with numeric
+targets, and one target later becomes the acceptance criterion of a twelve-week
+intervention.
 *Must work:* it remains the same objective throughout, with one history.
 *Guards:* re-creating it at each altitude, which loses the case most worth
 auditing.

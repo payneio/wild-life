@@ -200,9 +200,15 @@ async def evaluate_outcome(
 
     # On pace = far enough along for how much of the window has elapsed. Without a
     # baseline there is no distance to have covered, so pace can't be judged.
+    #
+    # The window opens at `not_before` when the claim has one — the start of the
+    # intervention it is the acceptance criterion of — and at its creation only
+    # when it does not. Reckoned from creation, a target written in March for a
+    # twelve-week block starting in September read "behind" from day one (S16).
     if outcome.baseline is not None and outcome.baseline != edge:
-        elapsed = (today - outcome.created_at.date()).days
-        window = (outcome.by_when - outcome.created_at.date()).days
+        opened = outcome.not_before or outcome.created_at.date()
+        elapsed = max(0, (today - opened).days)
+        window = (outcome.by_when - opened).days
         result["pace_required"] = round(
             abs(edge - outcome.baseline) / max(window, 1), 4
         )

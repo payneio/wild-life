@@ -28,7 +28,7 @@ class Review(UUIDPrimaryKey, TimestampMixin, Base):
 
     review_type: Mapped[str] = mapped_column(
         Text, nullable=False
-    )  # daily/weekly/monthly/quarterly/area/program/project/delegation
+    )  # ReviewType: daily/weekly/monthly/quarterly/area/effort
     period_start: Mapped[date | None] = mapped_column(Date)
     period_end: Mapped[date | None] = mapped_column(Date)
     entities_reviewed: Mapped[list[str]] = mapped_column(

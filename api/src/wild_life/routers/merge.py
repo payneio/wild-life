@@ -150,6 +150,11 @@ SOFT_POLY = [
 ]
 
 SKIP_FIELDS = {"id", "created_at", "updated_at"}
+# Columns that say *where* a row sits rather than what it is. Filling one from
+# the loser moves the survivor: an effort that took its child's `parent_id`
+# would hold both an area and a parent — refused by the one-parent CHECK — or
+# be filed under itself. The survivor keeps its own place.
+PLACEMENT_FIELDS: dict[str, set[str]] = {"effort": {"area_id", "parent_id", "position"}}
 # Prose the survivor should end up with both halves of, rather than whichever
 # side happened to be non-empty. Named explicitly: a column called `notes` used
 # to stand in for "this is prose", and no column is called that any more.
@@ -330,6 +335,22 @@ async def merge_entities(
             status.HTTP_404_NOT_FOUND, detail="Survivor or loser not found"
         )
 
+    # Folding a child into its parent is the merge efforts most need (S51: two
+    # stand-in children made only so a program could hold tasks). The other
+    # direction cannot work: repointing the loser's children would file the
+    # survivor under itself. Said plainly instead of failing on a constraint.
+    if req.type == "effort":
+        cur = survivor.parent_id
+        seen: set[UUID] = set()
+        while cur is not None and cur not in seen:
+            if cur == loser.id:
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail="merge the inner effort into the outer one, not the reverse",
+                )
+            seen.add(cur)
+            cur = await session.scalar(select(Effort.parent_id).where(Effort.id == cur))
+
     repointed: dict[str, int] = {}
     fk, soft = await _sites(model)
     for tbl, col in fk:
@@ -360,7 +381,7 @@ async def merge_entities(
     # worse than a duplicated paragraph they can edit down.
     if req.fill_fields:
         for c in model.__table__.columns:
-            if c.name in SKIP_FIELDS:
+            if c.name in SKIP_FIELDS or c.name in PLACEMENT_FIELDS.get(req.type, ()):
                 continue
             sv, lv = getattr(survivor, c.name, None), getattr(loser, c.name, None)
             if c.name in APPEND_FIELDS:

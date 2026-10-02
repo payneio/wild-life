@@ -24,19 +24,23 @@ interface Cat {
 const linkType = (c: Cat, r: DashRow): EntityType =>
   typeof c.type === "function" ? c.type(r) : c.type
 
+/** "in CSTF" — an effort row's place, since efforts nest and a name alone
+ *  does not say which "Communication" is stalled. */
+const within = (r: Record<string, unknown>) => (r.within ? `in ${String(r.within)}` : "")
+
 const CATS: Cat[] = [
   { key: "overdue_tasks", title: "Overdue tasks", type: "task", label: (r) => String(r.title ?? ""), sub: (r) => (r.due_date ? `due ${formatDate(asDay(String(r.due_date)))}` : "") },
   { key: "due_today", title: "Due today", type: "task", label: (r) => String(r.title ?? "") },
   // S17's third case. Overdue is a commitment failing and an unexamined scope is
   // attention failing at the top; this is attention failing at the bottom.
   { key: "untouched_tasks", title: "Captured, never returned to", type: "task", label: (r) => String(r.title ?? "") },
-  { key: "stale_efforts", title: "Stale efforts", type: "effort", label: (r) => String(r.name ?? "") },
+  { key: "stale_efforts", title: "Stale efforts", type: "effort", label: (r) => String(r.name ?? ""), sub: within },
   // Derived, not a blank field: an active effort with nothing at or beneath it
   // you could pick up today. GTD's Weekly Review check, asked of the task list
   // rather than of prose — and at every depth, which is why "inactive programs"
   // is gone: a parent with no active child is the same finding one level up.
-  { key: "stalled_efforts", title: "No available action", type: "effort", label: (r) => String(r.name ?? "") },
-  { key: "unclear_ownership", title: "Unclear ownership", type: "effort", label: (r) => String(r.name ?? "") },
+  { key: "stalled_efforts", title: "No available action", type: "effort", label: (r) => String(r.name ?? ""), sub: within },
+  { key: "unclear_ownership", title: "Unclear ownership", type: "effort", label: (r) => String(r.name ?? ""), sub: within },
   // Attention failure at every altitude, replacing "areas with no work in them".
   // The row already knows which kind it is, so one section covers both and
   // the reader sees them ranked by how late rather than split by type.

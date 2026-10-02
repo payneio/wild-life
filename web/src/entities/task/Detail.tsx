@@ -11,6 +11,11 @@ import type { CalendarDay } from "@/lib/date"
 
 const F = recordFields<Task>()
 
+/** What a task can be filed under — the API's `ScopeType`, and nothing wider.
+ *  Offering every rootable type here put outcomes and people in a picker the
+ *  API answers with a 422. */
+const TASK_SCOPES = ["area", "effort"] as const satisfies readonly NonNullable<Task["scope_type"]>[]
+
 
 const PRIORITIES: { value: Priority; label: string }[] = [
   { value: "low", label: "Low" },
@@ -141,7 +146,7 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
             area for a single action that has no project and should not have one
             invented for it. Three separate pickers implied a task could sit in
             three places, which is how the copies drifted apart. */}
-        <F.Root label="Scope" typeField="scope_type" idField="scope_id" />
+        <F.Root label="Scope" typeField="scope_type" idField="scope_id" types={TASK_SCOPES} />
         <F.Ref field="blocked_by_task_id" label="Blocked by" lookup="task" />
       </RecordSection>
 

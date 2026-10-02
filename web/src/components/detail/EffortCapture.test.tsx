@@ -61,7 +61,7 @@ describe("adding a task to an effort", () => {
     createTask.mockClear()
     mount(<EffortBoard entity={effort} />)
 
-    const input = screen.getByPlaceholderText("Add a task…")
+    const input = screen.getByPlaceholderText("Add a task to Deck…")
     await user.type(input, "Order the boards")
 
     // What a phone keyboard's return key actually drives: native form
@@ -80,7 +80,7 @@ describe("adding a task to an effort", () => {
     createTask.mockClear()
     mount(<EffortBoard entity={effort} />)
 
-    const input = screen.getByPlaceholderText("Add a task…")
+    const input = screen.getByPlaceholderText("Add a task to Deck…")
     await user.type(input, "Order the boards{Enter}")
     expect(createTask).toHaveBeenCalledTimes(1)
     expect(input).toHaveValue("")

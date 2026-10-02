@@ -43,6 +43,7 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Text,
+    and_,
     cast,
     exists,
     func,
@@ -55,8 +56,11 @@ from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
 from wild_life.db.base import Base
 from wild_life.lifecycle import closed_statuses, statuses_in
+from wild_life.models.health import Medication
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.moments import Moment, MomentLink
+from wild_life.models.protocols import Protocol
+from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
 
 
@@ -200,25 +204,37 @@ _UNAVAILABLE = statuses_in("task", "blocked", "done", "cancelled")
 _NOT_LIVE = frozenset(statuses_in("effort", "blocked", "done", "cancelled"))
 _blocker = aliased(Task)
 _live = subtree(Effort.id, _NOT_LIVE)
-Effort.next_action = column_property(
-    select(Task.title)
-    .select_from(_live)
-    .join(Task, Task.scope_id == _live.c.id)
-    .where(
-        Task.scope_type == "effort",
-        Task.status.notin_(_UNAVAILABLE),
-        or_(Task.not_before.is_(None), Task.not_before <= func.current_date()),
-        ~exists(
-            select(_blocker.id).where(
-                _blocker.id == Task.blocked_by_task_id,
-                _blocker.status.notin_(closed_statuses("task")),
-            )
-        ),
+
+
+def _first_available(column: object):  # noqa: ANN202
+    """One column of the first available task at or beneath the effort."""
+    return (
+        select(column)
+        .select_from(_live)
+        .join(Task, Task.scope_id == _live.c.id)
+        .where(
+            Task.scope_type == "effort",
+            Task.status.notin_(_UNAVAILABLE),
+            or_(Task.not_before.is_(None), Task.not_before <= func.current_date()),
+            ~exists(
+                select(_blocker.id).where(
+                    _blocker.id == Task.blocked_by_task_id,
+                    _blocker.status.notin_(closed_statuses("task")),
+                )
+            ),
+        )
+        .order_by(_live.c.path, Task.position, Task.created_at)
+        .limit(1)
+        .scalar_subquery()
     )
-    .order_by(_live.c.path, Task.position, Task.created_at)
-    .limit(1)
-    .scalar_subquery(),
-)
+
+
+Effort.next_action = column_property(_first_available(Task.title))
+# The same reading, as the task it names. The title is the label; this is the
+# identity — two efforts offering "Weekly update" are not offering the same
+# task, and a surface that compared titles (the launcher's de-duplication)
+# would hide one of them. It is also what lets "Next:" be a link to the task.
+Effort.next_action_task_id = column_property(_first_available(Task.id))
 
 
 # `Effort.last_activity_date` — read-only, computed, never stored.
@@ -253,17 +269,39 @@ Effort.next_action = column_property(
 # done after five in the evening, Pacific, was dated tomorrow (S7, found
 # 2026-10-01 by a test run at 7pm). `reviews.py`'s `latest.astimezone().date()`
 # is the convention this now follows: one box, one person, its zone is his.
+#   - a dose or a protocol step taken, for a medication or routine the effort
+#     holds. A dose's subject is the medication, not the effort, so without
+#     this a condition being treated every morning read as untouched since
+#     July (S9, 2026-10-01: IMO, holding all five gut protocols).
 _all = subtree(Effort.id)
+_in_effort = select(_all.c.id)
+_held = or_(
+    and_(MomentLink.entity_type == "effort", MomentLink.entity_id.in_(_in_effort)),
+    and_(
+        MomentLink.entity_type == "medication",
+        MomentLink.entity_id.in_(
+            select(Medication.id).where(Medication.effort_id.in_(_in_effort))
+        ),
+    ),
+    and_(
+        MomentLink.entity_type == "routine",
+        MomentLink.entity_id.in_(
+            select(Routine.id).where(
+                or_(
+                    Routine.effort_id.in_(_in_effort),
+                    Routine.protocol_id.in_(
+                        select(Protocol.id).where(Protocol.effort_id.in_(_in_effort))
+                    ),
+                )
+            )
+        ),
+    ),
+)
 _activity_moment = (
     select(func.max(Moment.started_at))
     .select_from(Moment)
     .join(MomentLink, MomentLink.moment_id == Moment.id)
-    .where(
-        MomentLink.entity_type == "effort",
-        MomentLink.entity_id.in_(select(_all.c.id)),
-        MomentLink.role == "subject",
-        Moment.started_at <= func.now(),
-    )
+    .where(_held, MomentLink.role == "subject", Moment.started_at <= func.now())
     .scalar_subquery()
 )
 _activity_task = (

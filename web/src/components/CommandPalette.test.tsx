@@ -22,7 +22,9 @@ const EFFORTS = [
     parent_id: null,
     status: "active",
     next_action: "Draft the schema",
+    next_action_task_id: "t-p-stale",
     last_activity_date: "2026-07-17",
+    last_activity_at: "2026-07-17T12:00:00Z",
   },
   {
     id: "p-fresh",
@@ -30,7 +32,9 @@ const EFFORTS = [
     parent_id: null,
     status: "active",
     next_action: "Write up the Castle post",
+    next_action_task_id: "t-p-fresh",
     last_activity_date: "2026-08-24",
+    last_activity_at: "2026-08-24T12:00:00Z",
   },
   {
     id: "p-stalled",
@@ -38,7 +42,9 @@ const EFFORTS = [
     parent_id: null,
     status: "active",
     next_action: null,
+    next_action_task_id: null,
     last_activity_date: "2026-08-25",
+    last_activity_at: "2026-08-25T12:00:00Z",
   },
   {
     id: "p-done",
@@ -46,7 +52,9 @@ const EFFORTS = [
     parent_id: null,
     status: "completed",
     next_action: "Should never show",
+    next_action_task_id: "t-p-done",
     last_activity_date: "2026-08-25",
+    last_activity_at: "2026-08-25T12:00:00Z",
   },
   // A parent whose next action is its child's task, read up the tree.
   {
@@ -55,7 +63,9 @@ const EFFORTS = [
     parent_id: null,
     status: "active",
     next_action: "Submit the concept note",
+    next_action_task_id: "t-concept-note",
     last_activity_date: "2026-07-01",
+    last_activity_at: "2026-07-01T12:00:00Z",
   },
   {
     id: "p-fund",
@@ -63,7 +73,62 @@ const EFFORTS = [
     parent_id: "p-cstf",
     status: "active",
     next_action: "Submit the concept note",
+    next_action_task_id: "t-concept-note",
     last_activity_date: "2026-07-01",
+    last_activity_at: "2026-07-01T12:00:00Z",
+  },
+  // Paused: an open task, but not somewhere you could pick work up.
+  {
+    id: "p-paused",
+    name: "Paused thing",
+    parent_id: null,
+    status: "paused",
+    next_action: "Should not be offered",
+    next_action_task_id: "t-paused",
+    last_activity_date: "2026-08-30",
+    last_activity_at: "2026-08-30T12:00:00Z",
+  },
+  // Two efforts whose next actions share a title but are different tasks.
+  {
+    id: "p-ops",
+    name: "Ops",
+    parent_id: null,
+    status: "active",
+    next_action: "Weekly update",
+    next_action_task_id: "t-ops-own",
+    last_activity_date: "2026-06-01",
+    last_activity_at: "2026-06-01T12:00:00Z",
+  },
+  {
+    id: "p-ops-infra",
+    name: "Ops: infra",
+    parent_id: "p-ops",
+    status: "active",
+    next_action: "Weekly update",
+    next_action_task_id: "t-ops-child",
+    last_activity_date: "2026-06-01",
+    last_activity_at: "2026-06-01T11:00:00Z",
+  },
+  // A parent worked this morning whose action lives in a dormant child.
+  {
+    id: "p-garden",
+    name: "Garden",
+    parent_id: null,
+    status: "active",
+    next_action: "Turn the beds",
+    next_action_task_id: "t-beds",
+    last_activity_date: "2026-08-30",
+    last_activity_at: "2026-08-30T08:00:00Z",
+  },
+  {
+    id: "p-garden-beds",
+    name: "Garden: beds",
+    parent_id: "p-garden",
+    status: "active",
+    next_action: "Turn the beds",
+    next_action_task_id: "t-beds",
+    last_activity_date: "2026-05-01",
+    last_activity_at: "2026-05-01T12:00:00Z",
   },
 ]
 
@@ -101,8 +166,29 @@ describe("the ⌘K launcher, before anything is typed", () => {
   it("offers live efforts newest-worked first", () => {
     mount()
     const rows = bandRows("live work")
-    expect(rows[0]).toContain("Wild PC")
-    expect(rows[1]).toContain("Wild Directory")
+    const at = (name: string) => rows.findIndex((r) => r.startsWith(name))
+    expect(at("Wild PC")).toBeLessThan(at("Wild Directory"))
+  })
+
+  it("ranks a stand-in by the ancestor it stands in for", () => {
+    // Garden was worked this morning; its action lives in Garden: beds, last
+    // touched in May. The work you are in is Garden, so the row leads.
+    mount()
+    expect(bandRows("live work")[0]).toContain("Garden: beds")
+  })
+
+  it("does not offer a paused effort, whatever its open tasks", () => {
+    mount()
+    expect(bandRows("live work").join(" ")).not.toContain("Paused thing")
+  })
+
+  it("tells two tasks with one title apart", () => {
+    // Compared by task, not by title: Ops and its child each have their own
+    // "Weekly update", and hiding the parent would hide its action entirely.
+    mount()
+    const rows = bandRows("live work").join(" | ")
+    expect(rows).toContain("Ops: infra")
+    expect(rows).toMatch(/(^| \| )Ops→/)
   })
 
   it("shows each one's next action, which is why the band is worth reading", () => {
