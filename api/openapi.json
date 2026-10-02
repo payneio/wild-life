@@ -2091,9 +2091,9 @@
             "title": "Start Date"
           },
           "status": {
-            "default": "proposed",
+            "default": "active",
             "enum": [
-              "proposed",
+              "someday",
               "active",
               "monitoring",
               "waiting",
@@ -2344,7 +2344,7 @@
           },
           "status": {
             "enum": [
-              "proposed",
+              "someday",
               "active",
               "monitoring",
               "waiting",
@@ -2594,7 +2594,7 @@
             "anyOf": [
               {
                 "enum": [
-                  "proposed",
+                  "someday",
                   "active",
                   "monitoring",
                   "waiting",

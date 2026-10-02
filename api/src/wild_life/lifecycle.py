@@ -29,7 +29,9 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
         "cancelled": "cancelled",
     },
     "effort": {
-        "proposed": "backlog",
+        # Not committed to — GTD's Someday/Maybe. Kept, seen at review, and out
+        # of everything that asks what you could do now.
+        "someday": "backlog",
         "active": "active",
         # Held without expecting work — a condition you carry, a relationship you
         # keep. Live, and the one live status that is never *stalled*: nothing

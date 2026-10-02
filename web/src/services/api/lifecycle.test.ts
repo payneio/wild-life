@@ -42,7 +42,7 @@ describe("isTerminal", () => {
     expect(isTerminal("effort", "completed")).toBe(true)
     expect(isTerminal("effort", "cancelled")).toBe(true)
     expect(isTerminal("effort", "active")).toBe(false)
-    expect(isTerminal("effort", "proposed")).toBe(false)
+    expect(isTerminal("effort", "someday")).toBe(false)
     // Held without expecting work is still live.
     expect(isTerminal("effort", "monitoring")).toBe(false)
     // Paused/waiting are blocked, not finished — still assignable.
@@ -85,24 +85,24 @@ describe("byLifecycle", () => {
     ).map((r) => r.status)
 
   it("puts live work first and finished work last", () => {
-    expect(order("effort", ["completed", "proposed", "active"])).toEqual([
+    expect(order("effort", ["completed", "someday", "active"])).toEqual([
       "active",
-      "proposed",
+      "someday",
       "completed",
     ])
-    expect(order("effort", ["cancelled", "completed", "proposed", "monitoring"])).toEqual([
+    expect(order("effort", ["cancelled", "completed", "someday", "monitoring"])).toEqual([
       "monitoring",
-      "proposed",
+      "someday",
       "completed",
       "cancelled",
     ])
   })
 
   it("keeps stalled work with the living, ahead of what hasn't started", () => {
-    expect(order("effort", ["proposed", "paused", "waiting"])).toEqual([
+    expect(order("effort", ["someday", "paused", "waiting"])).toEqual([
       "paused",
       "waiting",
-      "proposed",
+      "someday",
     ])
   })
 

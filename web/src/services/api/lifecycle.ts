@@ -79,7 +79,7 @@ export function rowIsTerminal(type: EntityType, row: unknown): boolean {
  * what hasn't started, then what's over.
  *
  * Statuses are per-type and their enum order is definition order, not
- * importance — `proposed` comes before `active` in `EFFORT_STATUS`. The phase is
+ * importance — `someday` comes after `active` in `EFFORT_STATUS`. The phase is
  * the shared axis, so one rank orders every status-bearing type the same way.
  */
 const PHASE_ORDER: readonly LifecyclePhase[] = ["active", "blocked", "backlog", "done", "cancelled"]

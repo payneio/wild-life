@@ -124,7 +124,7 @@ class Effort(UUIDPrimaryKey, TimestampMixin, Base):
         Float, server_default="0", nullable=False, index=True
     )
     status: Mapped[str] = mapped_column(
-        Text, server_default="proposed", nullable=False
+        Text, server_default="active", nullable=False
     )  # EffortStatus
     priority: Mapped[str] = mapped_column(
         Text, server_default="medium", nullable=False
@@ -190,8 +190,8 @@ def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201
 #               order the children are ranked — depth-first, which is what
 #               ordering by the subtree's `path` gives
 #
-# A child that is waiting, paused or over is not somewhere you could pick work
-# up, so its subtree is pruned from its parent's reading. The effort being read
+# A child that is someday, waiting, paused or over is not somewhere you could
+# pick work up, so its subtree is pruned from its parent's reading. The effort being read
 # is always included: its own next action is a fact whatever its status.
 #
 # `blocked` is excluded and `delegated` is not, which is the same line GTD draws:
@@ -201,7 +201,9 @@ def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201
 # `func.current_date()` rather than `date.today()`: the latter would be evaluated
 # once, at import, and the API process runs for weeks.
 _UNAVAILABLE = statuses_in("task", "blocked", "done", "cancelled")
-_NOT_LIVE = frozenset(statuses_in("effort", "blocked", "done", "cancelled"))
+# Someday efforts (`backlog`) are pruned too: not committed to, so nothing in
+# them is something you could pick up now.
+_NOT_LIVE = frozenset(statuses_in("effort", "backlog", "blocked", "done", "cancelled"))
 _blocker = aliased(Task)
 _live = subtree(Effort.id, _NOT_LIVE)
 

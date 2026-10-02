@@ -14,7 +14,7 @@ import { EFFORT } from "@/test/fixtures"
 const ROWS = [
   { ...EFFORT, id: "cstf", name: "CSTF", area_id: "a1", parent_id: null, status: "active", next_action: "Write the brief", next_action_task_id: "t1" },
   { ...EFFORT, id: "dir", name: "Wild Directory", area_id: null, parent_id: "cstf", status: "active", next_action: null, next_action_task_id: null },
-  { ...EFFORT, id: "net", name: "Networking", area_id: null, parent_id: "cstf", status: "proposed", next_action: "Reach out", next_action_task_id: "t2" },
+  { ...EFFORT, id: "net", name: "Networking", area_id: null, parent_id: "cstf", status: "someday", next_action: "Reach out", next_action_task_id: "t2" },
   { ...EFFORT, id: "home", name: "Home", area_id: "a1", parent_id: null, status: "active", next_action: "Fix the gate", next_action_task_id: "t3" },
   { ...EFFORT, id: "shed", name: "Shed", area_id: null, parent_id: "home", status: "active", next_action: "Order wood", next_action_task_id: "t4" },
 ]

@@ -23,7 +23,7 @@ export const LIFECYCLE = {
     "completed": "done",
     "monitoring": "active",
     "paused": "blocked",
-    "proposed": "backlog",
+    "someday": "backlog",
     "waiting": "blocked",
   },
   "insurance_plan": {

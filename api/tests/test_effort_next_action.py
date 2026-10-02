@@ -296,3 +296,29 @@ def test_the_reading_reaches_any_depth(
         assert f.next_action(kid) == "two down"
     finally:
         f.cleanup()
+
+
+def test_a_someday_child_is_not_read_by_its_parent(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """Someday is not committed to, so nothing in it is something you could pick
+    up now — and `proposed`, which this replaced, was read as live here while
+    the stall check read it as not expecting work."""
+    f = _Fixture(client, auth_headers)
+    try:
+        kid = f.child("kid", status="someday")
+        f.task("in the someday kid", effort=kid)
+        assert f.next_action() is None
+    finally:
+        f.cleanup()
+
+
+def test_a_new_effort_is_born_active(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """You make one because you decided to; someday is a choice about it."""
+    f = _Fixture(client, auth_headers)
+    try:
+        assert f.child("fresh")["status"] == "active"
+    finally:
+        f.cleanup()

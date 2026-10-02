@@ -10,7 +10,7 @@ const CONFIG: ListConfig = {
 
 const ROWS = [
   { id: "1", name: "Live one", status: "active" },
-  { id: "2", name: "Live two", status: "proposed" },
+  { id: "2", name: "Live two", status: "monitoring" },
   { id: "3", name: "Done", status: "completed" },
   { id: "4", name: "Dropped", status: "cancelled" },
 ]

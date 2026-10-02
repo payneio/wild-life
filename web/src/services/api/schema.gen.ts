@@ -3228,10 +3228,10 @@ export interface components {
             start_date?: CalendarDay | null;
             /**
              * Status
-             * @default proposed
+             * @default active
              * @enum {string}
              */
-            status: "proposed" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
+            status: "someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
             /** Target Date */
             target_date?: CalendarDay | null;
         };
@@ -3288,7 +3288,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "proposed" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
+            status: "someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
             /** Target Date */
             target_date: CalendarDay | null;
             /**
@@ -3326,7 +3326,7 @@ export interface components {
             /** Start Date */
             start_date?: CalendarDay | null;
             /** Status */
-            status?: ("proposed" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled") | null;
+            status?: ("someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled") | null;
             /** Target Date */
             target_date?: CalendarDay | null;
         };

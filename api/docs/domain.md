@@ -57,11 +57,15 @@ it in view.
 **Whether an effort can finish is its status, not its kind.** `active` says
 work is expected, so an active effort with nothing available is *stalled*;
 `monitoring` says it is held without expecting work — a condition you carry, a
-relationship you keep — and is never stalled. Moving between the two is how one
-effort changes character and keeps one history: a lipids effort is monitored,
-then pushed on, then monitored again. (A dated push with its own acceptance
-criterion — a twelve-week intervention — is an effort *inside* it; the claim
-"lipids under control" is an outcome, homed wherever it is answered for.)
+relationship you keep — and is never stalled; `someday` is not committed to at
+all (GTD's Someday/Maybe), kept and reviewed but out of every reading of what you
+could do now. Moving between them is how one effort changes character and keeps
+one history: a lipids effort is monitored, then pushed on, then monitored again.
+The push itself — a statin trial, a twelve-week exercise block — is a protocol
+or a handful of tasks filed on the effort, not an effort of its own: an effort
+is a unit of attention, and splitting one concern into an effort per attempt
+makes the attention harder to hold, not easier. The claim "my lipid panel is in
+range" is an outcome, homed on the effort that answers for it.
 
 This replaces a Program/Project ladder, and the reason is worth keeping. Every
 difference between the two rungs turned out to be finishability, a facet one

@@ -108,13 +108,16 @@ projects stale, including four whose tasks had moved that morning.
 
 ## C · Commitment and planning
 
-**S9 · Deliberation becoming commitment.** Weeks of writing about being tired, no
-commitment. Then a decision: sort the gut problem. It becomes a program with
-measured objectives, a protocol, a project, tasks. At week six the doses stop; two
-weeks later you notice and restart.
-*Must work:* hold competing routes in prose without any of them becoming tasks,
-convert one when you decide, and have the week-six silence be *findable* — a lapse
-nobody declared is still a lapse.
+**S9 · Deliberation becoming commitment.** Months, phone and laptop, one sitting
+to convert. Weeks of writing about being tired, no commitment. Then a decision:
+sort the gut problem. It becomes an effort with a measured objective, a protocol
+and tasks. At week six the doses stop; two weeks later you notice and restart.
+*Must work:* hold competing routes in prose, from the phone, without any of them
+becoming tasks; convert one when you decide, in one sitting at the laptop, from
+the effort's own page; and have the week-six silence be *findable* — a lapse
+nobody declared is still a lapse. It reaches Today within a week without being
+looked for, and a year later it can still be told apart, from the effort, from a
+stop you declared.
 *Guards:* a model whose entry point is a form. The journal is architectural for
 this reason: it holds the part of thinking the model declines to hold.
 
@@ -160,11 +163,15 @@ contributing task must **not** satisfy the objective.
 *Guards:* contribution read as satisfaction; drafting and submitting do not
 publish the paper.
 
-**S16 · An objective changing altitude.** "Get lipids under control" starts as a
-standing concern under Health, becomes the claim of an effort with numeric
-targets, and one target later becomes the acceptance criterion of a twelve-week
-intervention.
-*Must work:* it remains the same objective throughout, with one history.
+**S16 · An objective changing altitude.** Laptop, at a review, one page per move.
+"My lipid panel is in range" starts as a standing claim under Health. Later it
+is the claim of a Lipids effort, with a number to reach; a twelve-week statin
+protocol is tried against it, then an exercise block.
+*Must work:* it remains the same objective throughout, with one history — its
+judgements and its readings, readable from the claim — and moving it between
+homes is done from the claim itself. What was tried against it is visible from
+it. The attempts are protocols and tasks on the effort, not efforts of their
+own: an effort is a unit of attention, not an attempt.
 *Guards:* re-creating it at each altitude, which loses the case most worth
 auditing.
 
@@ -212,11 +219,12 @@ projects stalled while 14 had no task at all — wrong in both directions, becau
 prose can assert an action that does not exist and its absence can deny one that
 does.
 
-**S51 · The concern with no finish line.** CSTF is something you keep doing —
-networking, fundraising — with tasks arriving now and then and no end in sight.
-*Must work:* add a task to the thing itself, from its own page, and see the work
-of everything beneath it there too, so working on CSTF is one page rather than
-three. Whether it can finish is something you can change later, not something
+**S51 · The concern with no finish line.** Mid-week, laptop, one page. CSTF is
+something you keep doing — networking, fundraising — with tasks arriving now and
+then and no end in sight.
+*Must work:* add a task to the thing itself, from its own page, in one gesture,
+and see the work of everything beneath it there too without navigating, so
+working on CSTF is one page rather than three. Whether it can finish is something you can change later, not something
 you had to decide when you made it.
 *Guards:* 2026-09-30 — CSTF Networking and CSTF Fundraising were created as
 projects for no reason but that a program page could not hold a task, so one
@@ -445,7 +453,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Delegations, requests, assignment | S21, S22, S46 |
 | People, Organizations | S23, S24, S25 |
 | Merge, Duplicates | S24 |
-| Medications, Protocols, Routines, doses | S26, S27, S29 |
+| Medications, Protocols, Routines, doses | S9, S16, S26, S27, S29 |
 | Allergies, Insurance | S29 |
 | Metrics, Metric groups | S15, S19, S28 |
 | Locations, Places, tracking ingest, candidates | S30, S31 |

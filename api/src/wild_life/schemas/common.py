@@ -11,15 +11,17 @@ from wild_life.phone import normalize_phone
 # --- shared enums -----------------------------------------------------------
 Priority = Literal["low", "medium", "high", "urgent"]
 AreaStatus = Literal["active", "inactive", "archived"]
-# Whether an effort can finish is its status, not its kind (domain.md → Effort).
-# `active` expects work, so an active effort with nothing available is stalled;
-# `monitoring` holds it without expecting any — a condition you carry, a
-# relationship you keep — and is never stalled. There is deliberately no
-# `chronic`: it conflated how long a thing lasts with what state it is in. Nor
-# `archived` or `resolved`: an ending records its cause, and those two named
-# none, so both became `completed` when the ladder merged.
+# What an effort expects of you now (domain.md → Effort). `active` expects work,
+# so an active effort with nothing available is stalled; `monitoring` holds it
+# without expecting any — a condition you carry, a relationship you keep — and
+# is never stalled; `someday` is not committed to at all (GTD's Someday/Maybe):
+# kept and reviewed, and out of every reading of what you could do now. There
+# is deliberately no `chronic`: it conflated how long a thing lasts with what
+# state it is in. Nor `archived` or `resolved`: an ending records its cause, and
+# those two named none. `proposed` was the default and meant both "not started"
+# and "not committed", which is how 15 efforts sat in it reported by nothing.
 EffortStatus = Literal[
-    "proposed",
+    "someday",
     "active",
     "monitoring",
     "waiting",

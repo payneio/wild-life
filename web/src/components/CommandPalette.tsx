@@ -54,11 +54,11 @@ const RECENT_LIMIT = 6
  */
 const SERVER_QUERY_MIN = 3
 
-/** The phases an effort could be picked up in. Waiting, paused and finished
- *  efforts are not — the same line the API draws when it prunes a parent's
- *  reading (`models.core` → `_NOT_LIVE`), so the two surfaces cannot disagree
- *  about what "somewhere you could pick work up" means. */
-const LIVE_PHASES = new Set(["backlog", "active"])
+/** The phase an effort can be picked up in. Someday, waiting, paused and
+ *  finished efforts are not — the same line the API draws when it prunes a
+ *  parent's reading (`models.core` → `_NOT_LIVE`), so the two surfaces cannot
+ *  disagree about what "somewhere you could pick work up" means. */
+const LIVE_PHASES = new Set(["active"])
 
 function useLiveWork(): { rows: Row[]; loading: boolean } {
   const { data, isLoading } = efforts.useList()

@@ -264,7 +264,7 @@ function ChildGroup({
   byScope: Map<string, Task[]>
   children: Map<string, Effort[]>
 }) {
-  const live = effort.status === "active" || effort.status === "proposed" || effort.status === "monitoring"
+  const live = effort.status === "active" || effort.status === "monitoring"
   const [open, setOpen] = useState(live)
   const update = efforts.useUpdate()
   const first = siblings[0]

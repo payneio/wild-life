@@ -58,11 +58,13 @@ export const AREA_STATUS = [
 ] as const satisfies readonly AreaStatus[]
 
 export const EFFORT_STATUS = [
-  "proposed",
   "active",
   // Held without expecting work — a condition you carry, a relationship you
   // keep. Still live, and never stalled for having nothing to do.
   "monitoring",
+  // Not committed to — GTD's Someday/Maybe. Reviewed, never stalled, and out of
+  // the launcher and every parent's next action.
+  "someday",
   "waiting",
   "paused",
   "completed",

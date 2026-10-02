@@ -57,7 +57,9 @@ class EffortCreate(BaseModel):
     parent_id: uuid.UUID | None = None
     # Ranked last among its siblings unless the caller places it.
     position: float | None = None
-    status: EffortStatus = "proposed"
+    # Born committed: you are making it because you decided to. Someday is a
+    # choice you make about it, not a state it starts in.
+    status: EffortStatus = "active"
     priority: Priority = "medium"
     start_date: date | None = None
     target_date: date | None = None
