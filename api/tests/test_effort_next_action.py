@@ -104,7 +104,8 @@ def test_the_next_action_is_the_first_task_by_rank(
     """S13: the order you dragged things into is the answer, not the order typed."""
     f = _Fixture(client, auth_headers)
     try:
-        a, b = f.task("A"), f.task("B")
+        # Captured B then A: a new task lands first, so A tops the list.
+        b, a = f.task("B"), f.task("A")
         assert a["position"] < b["position"]
         assert f.next_action() == "A"
 
@@ -126,7 +127,8 @@ def test_completing_the_next_action_advances_it(
     sixteen rows were 26 days stale and one read "(DONE)"."""
     f = _Fixture(client, auth_headers)
     try:
-        a, _ = f.task("A"), f.task("B")
+        # Captured B then A: a new task lands first, so A is next.
+        _, a = f.task("B"), f.task("A")
         assert f.next_action() == "A"
         r = client.patch(
             f"/tasks/{a['id']}", headers=auth_headers, json={"status": "completed"}

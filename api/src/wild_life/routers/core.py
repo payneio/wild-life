@@ -59,9 +59,10 @@ async def _file_effort(
             seen.add(cur)
             cur = await session.scalar(select(Effort.parent_id).where(Effort.id == cur))
 
-    # Last among its new siblings unless placed deliberately — the same rule a
-    # captured task follows, for the same reason: dropping it first would shove
-    # it through an order you had already arranged.
+    # Last among its new siblings unless placed deliberately: an effort's rank
+    # decides which child's work its parent offers next, and a new one dropped
+    # first would take that over before anything is in it. (Tasks differ: a new
+    # task lands first, because it is the one you want to see.)
     if effort.position is None or ("position" not in sent and _moved(sent)):
         siblings = (
             Effort.parent_id == effort.parent_id

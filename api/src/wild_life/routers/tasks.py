@@ -29,7 +29,7 @@ from wild_life.identity import Identity, current_identity
 from wild_life.lifecycle import closed_statuses
 from wild_life.models.tasks import Dependency, Task
 from wild_life.query import apply_query
-from wild_life.ranking import end_position, position_between
+from wild_life.ranking import position_between, start_position
 from wild_life.schemas.common import Priority, TaskStatus
 from sqlalchemy import delete as sa_delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -258,9 +258,10 @@ async def create_task(
     values = await scope_task_create(session, _file_under_one_parent(raw), identity)
     task = Task(**values)
     _sync_completion(task)
-    # Ranked last among its siblings unless the caller placed it deliberately.
+    # Ranked first among its siblings unless the caller placed it deliberately:
+    # a freshly captured task lands at the top of its list (Paul's preference).
     if values.get("position") is None:
-        task.position = await end_position(session, task)
+        task.position = await start_position(session, task)
     session.add(task)
     await session.flush()
     await session.refresh(task)

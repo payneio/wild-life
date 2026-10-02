@@ -33,7 +33,12 @@ def _titles(client: TestClient, headers: dict, effort_id: str) -> list[str]:
 
 
 class _Fixture:
-    """An effort, inside another, holding three ranked tasks, A/B/C."""
+    """An effort, inside another, holding three ranked tasks laid out A/B/C.
+
+    Capture now ranks a new task *first*, so to lay the list out top-to-bottom
+    as A, B, C the tasks are captured in reverse (C, then B, then A). The move
+    tests below are about moving, not capturing, and rely on this A/B/C layout.
+    """
 
     def __init__(self, client: TestClient, headers: dict) -> None:
         self.client, self.headers = client, headers
@@ -57,7 +62,7 @@ class _Fixture:
                 effort_id=self.effort["id"],
                 status="planned",
             )
-            for n in ("A", "B", "C")
+            for n in ("C", "B", "A")
         }
 
     def order(self) -> list[str]:
@@ -81,17 +86,43 @@ class _Fixture:
         self.client.delete(f"/areas/{self.area['id']}", headers=self.headers)
 
 
-def test_capture_ranks_last(
+def test_capture_ranks_first(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
-    """A burst of captures keeps its typed order and doesn't disturb the list."""
-    f = _Fixture(client, auth_headers)
+    """Each new capture lands at the top, so the newest sits above older peers.
+
+    Paul's preference: adding a task puts it at the top of the list, not the
+    bottom. Capturing one, two, three in that order leaves the list reading
+    three, two, one.
+    """
+    area = _post(client, auth_headers, "/areas", name=f"{MARK} cap area")
+    effort = _post(
+        client, auth_headers, "/efforts", name=f"{MARK} cap effort", area_id=area["id"]
+    )
     try:
-        assert f.order() == ["A", "B", "C"]
-        assert f.tasks["A"]["position"] < f.tasks["B"]["position"]
-        assert f.tasks["B"]["position"] < f.tasks["C"]["position"]
+        made = [
+            _post(
+                client,
+                auth_headers,
+                "/tasks",
+                title=f"{MARK} {n}",
+                effort_id=effort["id"],
+                status="planned",
+            )
+            for n in ("one", "two", "three")
+        ]
+        titles = _titles(client, auth_headers, effort["id"])
+        assert [t.removeprefix(f"{MARK} ") for t in titles] == ["three", "two", "one"]
+        # Newest holds the lowest position (the top of the list).
+        assert made[2]["position"] < made[1]["position"] < made[0]["position"]
     finally:
-        f.cleanup()
+        r = client.get(
+            f"/tasks?effort_id={effort['id']}&include_closed=true", headers=auth_headers
+        )
+        for t in r.json():
+            client.delete(f"/tasks/{t['id']}", headers=auth_headers)
+        client.delete(f"/efforts/{effort['id']}", headers=auth_headers)
+        client.delete(f"/areas/{area['id']}", headers=auth_headers)
 
 
 def test_move_between_two_siblings(
@@ -210,7 +241,8 @@ def test_rank_is_scoped_to_the_parent(
             effort_id=other["id"],
             status="planned",
         )
-        # Starts its own sequence rather than continuing the other effort's.
+        # Starts its own sequence rather than continuing the other effort's,
+        # and leaves this one's A/B/C layout untouched.
         assert first["position"] == GAP
         assert f.order() == ["A", "B", "C"]
     finally:

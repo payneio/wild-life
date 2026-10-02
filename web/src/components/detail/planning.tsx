@@ -233,7 +233,7 @@ function ScopeTasks({
         placeholder={`Add a task to ${label}…`}
         onCreate={(title) => {
           // Filed here and nowhere else; the area is a walk up the tree away.
-          // Rank is left off too — the API puts a new capture last.
+          // Rank is left off too — the API puts a new capture first.
           createTask.mutate({ title, ...scope, status: "planned" })
         }}
       />

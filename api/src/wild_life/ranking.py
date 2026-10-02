@@ -45,16 +45,28 @@ def siblings_of(task: Task) -> Any:
 
 
 async def end_position(session: AsyncSession, task: Task) -> float:
-    """A position past every sibling — where a newly captured task belongs.
-
-    Last, not first: capture runs in bursts, and dropping each new task at the
-    top would both reverse the burst and shove it through whatever you had
-    already arranged.
-    """
+    """A position past every sibling — the bottom of the list."""
     highest = await session.scalar(
         select(func.max(Task.position)).where(siblings_of(task))
     )
     return (highest or 0.0) + GAP
+
+
+async def start_position(session: AsyncSession, task: Task) -> float:
+    """A position ahead of every sibling — where a newly captured task belongs.
+
+    First, not last: a task you just added is the one you want to see, so it
+    lands at the top of its list rather than sinking below every older peer
+    (Paul's stated preference). The first task in an empty list opens the
+    sequence at `GAP`; each later capture sits one gap below the current top, so
+    nothing already arranged is disturbed — the new row is simply prepended.
+    """
+    lowest = await session.scalar(
+        select(func.min(Task.position)).where(siblings_of(task))
+    )
+    if lowest is None:
+        return GAP
+    return lowest - GAP
 
 
 async def rebalance(session: AsyncSession, task: Task) -> None:
