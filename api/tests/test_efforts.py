@@ -387,3 +387,38 @@ def test_writing_about_a_medication_the_effort_holds_is_activity_in_it(
             client.delete(f"/moments/{moment_id}", headers=auth_headers)
         client.delete(f"/medications/{med['id']}", headers=auth_headers)
         t.cleanup()
+
+
+def test_a_parent_and_its_area_read_what_was_written_on_a_child(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """Log entries of children show on their parents, up to the area — and only
+    when asked, since "moments involving X" elsewhere means X itself."""
+    t = _Tree(client, auth_headers)
+    m = _post(
+        client,
+        auth_headers,
+        "/moments",
+        kind="observation",
+        body=f"{MARK} written on the inner effort",
+        started_at=datetime.now(timezone.utc).isoformat(),
+        links=[
+            {"role": "subject", "entity_type": "effort", "entity_id": t.inner["id"]}
+        ],
+    )
+    try:
+
+        def ids(kind: str, id_: str, beneath: bool) -> set[str]:
+            params = {"linked_type": kind, "linked_id": id_, "role": "subject"}
+            if beneath:
+                params["beneath"] = "true"
+            r = client.get("/moments", headers=auth_headers, params=params)
+            assert r.status_code == 200, r.text
+            return {x["id"] for x in r.json()}
+
+        assert m["id"] in ids("effort", t.outer["id"], beneath=True)
+        assert m["id"] in ids("area", t.area["id"], beneath=True)
+        assert m["id"] not in ids("effort", t.outer["id"], beneath=False)
+    finally:
+        client.delete(f"/moments/{m['id']}", headers=auth_headers)
+        t.cleanup()

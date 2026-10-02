@@ -22,7 +22,8 @@ from fastapi import (
     status,
 )
 from fastapi.responses import Response
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, or_, select
+from wild_life.hierarchy import efforts_in_area, efforts_under
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.config import settings
@@ -71,12 +72,38 @@ _WHEN = Moment.started_at
 TIMELINE_ROLES: list[MomentRole] = ["subject", "participant", "place"]
 
 
-def _linked(linked_type: EntityType, linked_id: UUID, roles: list[str] | None):
-    """The subquery for "moments involving this thing", optionally by role."""
-    edge = select(MomentLink.moment_id).where(
-        MomentLink.entity_type == linked_type,
-        MomentLink.entity_id == linked_id,
+def _linked(
+    linked_type: EntityType,
+    linked_id: UUID,
+    roles: list[str] | None,
+    beneath: bool = False,
+):
+    """The subquery for "moments involving this thing", optionally by role.
+
+    ``beneath`` widens an area's or an effort's timeline to every effort under
+    it, so a parent's Log reads what was written on its children, up to the
+    area. Opt-in, because "moments involving X" elsewhere means X itself.
+    """
+    target = and_(
+        MomentLink.entity_type == linked_type, MomentLink.entity_id == linked_id
     )
+    if beneath and linked_type == "effort":
+        target = or_(
+            target,
+            and_(
+                MomentLink.entity_type == "effort",
+                MomentLink.entity_id.in_(efforts_under(linked_id)),
+            ),
+        )
+    elif beneath and linked_type == "area":
+        target = or_(
+            target,
+            and_(
+                MomentLink.entity_type == "effort",
+                MomentLink.entity_id.in_(efforts_in_area(linked_id)),
+            ),
+        )
+    edge = select(MomentLink.moment_id).where(target)
     if roles:
         edge = edge.where(MomentLink.role.in_(roles))
     return edge
@@ -248,6 +275,7 @@ async def list_moments(
     role: list[MomentRole] | None = Query(None),
     since: datetime | None = None,
     until: datetime | None = None,
+    beneath: bool = False,
 ) -> list[MomentRead]:
     """Moments, newest first.
 
@@ -264,7 +292,7 @@ async def list_moments(
     if kind is not None:
         stmt = stmt.where(Moment.kind == kind)
     if linked_type is not None and linked_id is not None:
-        stmt = stmt.where(Moment.id.in_(_linked(linked_type, linked_id, role)))
+        stmt = stmt.where(Moment.id.in_(_linked(linked_type, linked_id, role, beneath)))
     if since is not None:
         stmt = stmt.where(Moment.started_at >= since)
     if until is not None:
@@ -294,6 +322,7 @@ async def moments_calendar(
     linked_type: EntityType | None = None,
     linked_id: UUID | None = None,
     role: list[MomentRole] | None = Query(None),
+    beneath: bool = False,
 ) -> list[dict]:
     """Per-(year, month) counts for a stream's navigation rail.
 
@@ -310,7 +339,7 @@ async def moments_calendar(
     if kind is not None:
         stmt = stmt.where(Moment.kind == kind)
     if linked_type is not None and linked_id is not None:
-        stmt = stmt.where(Moment.id.in_(_linked(linked_type, linked_id, role)))
+        stmt = stmt.where(Moment.id.in_(_linked(linked_type, linked_id, role, beneath)))
     stmt = stmt.group_by(year, month).order_by(year.desc(), month.desc())
     rows = (await session.execute(stmt)).all()
     return [

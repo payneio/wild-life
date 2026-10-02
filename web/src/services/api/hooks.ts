@@ -339,6 +339,8 @@ export interface MomentScope {
   linked_id?: string
   /** Which involvements count. Repeatable server-side; see `TIMELINE_ROLES`. */
   role?: MomentRole[]
+  /** An area's or effort's timeline widened to every effort under it. */
+  beneath?: boolean
 }
 
 /**
@@ -357,12 +359,14 @@ const scopeParams = (s: MomentScope) => ({
   linked_type: s.linked_type,
   linked_id: s.linked_id,
   role: s.role,
+  beneath: s.beneath ? "true" : undefined,
 })
 const scopeKey = (s: MomentScope) => [
   s.kind ?? "",
   s.linked_type ?? "",
   s.linked_id ?? "",
   (s.role ?? []).join(","),
+  s.beneath ? "beneath" : "",
 ]
 
 export interface CalendarBucket {

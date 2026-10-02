@@ -336,6 +336,10 @@ export function Log({
       linked_type: subjectType,
       linked_id: subjectId,
       role: subjectType ? TIMELINE_ROLES : undefined,
+      // A parent reads what was written on everything under it, up to the
+      // area. Each such entry carries its own subject, which says where it was
+      // written — the rows subtract only this record's own link.
+      beneath: subjectType === "effort" || subjectType === "area" ? true : undefined,
     }),
     [kind, subjectType, subjectId],
   )
