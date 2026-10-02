@@ -338,7 +338,7 @@ class TestTheRulesThatWereWritten:
                                r.end_date, r.timing, r.expected_minutes, r.kind,
                                r.timezone, r.months, r.day_of_month,
                                r.week_of_month, c.recurrence,
-                               m.started_at AS start_at
+                               m.started_at AS start_at, m.all_day
                         FROM wild_life.routines r
                         -- A rule's source_ref is the occasion's with a rule
                         -- suffix, so the two still meet even though the table
@@ -382,14 +382,20 @@ class TestTheRulesThatWereWritten:
             )
 
     def test_every_one_is_an_occasion_carrying_a_local_time_of_day(self) -> None:
-        """The slot is a wall time in the series' own zone, not a UTC clock time.
+        """The slot is a wall time in the series' own zone, not a UTC clock time —
+        or no time at all, for a series that is on the day.
 
         `dtstart` here has already been converted, which is the point: a rule
-        saying "18:30" means half past six where the meeting happens.
+        saying "18:30" means half past six where the meeting happens. An all-day
+        source carries no time of day; giving it its stored instant's hour is
+        what made the imported birthdays 07:00 meetings (`0c616cdbadeb`).
         """
         for row, _, dtstart in self._pairs():
             assert row.kind == "occasion"
-            assert row.timing == [dtstart.strftime("%H:%M")]
+            if row.all_day:
+                assert row.timing == []
+            else:
+                assert row.timing == [dtstart.strftime("%H:%M")]
             assert row.start_date == dtstart.date()
 
     def test_nothing_untranslatable_was_written_as_a_rule(self) -> None:

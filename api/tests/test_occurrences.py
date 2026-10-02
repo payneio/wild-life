@@ -349,3 +349,46 @@ class TestScopedDeletion:
             headers=auth_headers,
         ).json()
         assert not [m for m in left if MARK in (m.get("title") or "")]
+
+
+class TestAllDaySeries:
+    """A series can be on the day rather than at an hour — a birthday. It could
+    not be: a rule with no time of day projected nothing, and the imported
+    birthdays were 07:00 meetings that no edit could make all-day (2026-10-02)."""
+
+    def test_a_rule_with_no_time_of_day_projects_all_day(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
+    ) -> None:
+        make_rule(
+            client,
+            auth_headers,
+            cleanup,
+            timing=[],
+            expected_minutes=None,
+            timezone="America/Los_Angeles",
+        )
+        found = occurrences(client, auth_headers)
+        assert len(found) == 4
+        assert all(o["all_day"] for o in found)
+        span = datetime.fromisoformat(found[0]["end_at"]) - datetime.fromisoformat(
+            found[0]["start_at"]
+        )
+        assert span == timedelta(days=1)
+
+    def test_a_timed_series_becomes_all_day_from_any_slot(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
+    ) -> None:
+        rule = make_rule(client, auth_headers, cleanup, timezone="America/Los_Angeles")
+        slot = occurrences(client, auth_headers)[0]["occurrence_at"]
+        r = client.patch(
+            "/occurrences",
+            json={
+                "scope": "all",
+                "rule_id": rule["id"],
+                "occurrence_at": slot,
+                "changes": {"all_day": True},
+            },
+            headers=auth_headers,
+        )
+        assert r.status_code == 200, r.text
+        assert all(o["all_day"] for o in occurrences(client, auth_headers))

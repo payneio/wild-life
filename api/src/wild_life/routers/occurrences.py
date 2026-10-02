@@ -251,6 +251,7 @@ async def collect(
                     occurrence_at=occ.start,
                     start_at=occ.start,
                     end_at=occ.end,
+                    all_day=occ.all_day,
                     title=rule.name,
                     kind=rule.kind,
                     links=rule_links[rule.id],
@@ -344,6 +345,8 @@ async def _materialise(
             if rule.expected_minutes
             else None
         ),
+        # A series with no time of day has all-day occurrences (`rules.project`).
+        all_day=not rule.timing,
         title=rule.name,
         body="",
         source="authored",
@@ -404,7 +407,11 @@ async def edit_occurrence(
         # of override rows, because there are none to walk.
         if changes.title is not None:
             rule.name = changes.title
-        if changes.start_at is not None:
+        if changes.all_day:
+            # All day is the absence of a time of day, not a 24-hour meeting.
+            rule.timing = []
+            rule.expected_minutes = None
+        elif changes.start_at is not None:
             rule.timing = [
                 changes.start_at.astimezone(_zone_of(rule)).strftime("%H:%M")
             ]
@@ -424,7 +431,9 @@ async def edit_occurrence(
         kind=rule.kind,
         name=changes.title if changes.title is not None else rule.name,
         timing=(
-            [changes.start_at.astimezone(_zone_of(rule)).strftime("%H:%M")]
+            []
+            if changes.all_day
+            else [changes.start_at.astimezone(_zone_of(rule)).strftime("%H:%M")]
             if changes.start_at is not None
             else list(rule.timing or [])
         ),
@@ -432,7 +441,9 @@ async def edit_occurrence(
         interval_days=rule.interval_days,
         timezone=rule.timezone,
         expected_minutes=(
-            int((changes.end_at - changes.start_at).total_seconds() // 60)
+            None
+            if changes.all_day
+            else int((changes.end_at - changes.start_at).total_seconds() // 60)
             if changes.start_at is not None and changes.end_at is not None
             else rule.expected_minutes
         ),
@@ -489,6 +500,7 @@ def _first_projection(
             occurrence_at=one.start,
             start_at=one.start,
             end_at=one.end,
+            all_day=one.all_day,
             title=rule.name,
             kind=rule.kind,
         )

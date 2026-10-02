@@ -1,7 +1,9 @@
+import { useState } from "react"
 import { useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { DetailDrawer } from "@/components/DetailDrawer"
 import { MomentComposer } from "@/components/MomentComposer"
+import { RecurrenceScopeDialog } from "@/components/RecurrenceScopeDialog"
 import { Series } from "@/components/calendar/Series"
 import { EmptyState, Modal } from "@/components/ui/primitives"
 import {
@@ -10,6 +12,7 @@ import {
   useOccurrences,
 } from "@/services/api/hooks"
 import type { Body } from "@/services/api/crud"
+import type { RecurrenceScope } from "@/services/api/types"
 import { asInstant, compareInstants, dayOf, endOfDay, startOfDay } from "@/lib/date"
 import type { PendingImage } from "@/services/api/momentImages"
 import { useIsDesktop } from "@/lib/viewport"
@@ -43,7 +46,10 @@ export function CalendarSlotRoute() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const materialise = useEditOccurrence()
+  const edit = useEditOccurrence()
   const write = useCreateMomentWithImages()
+  // The all-day switch asks which occurrences it means before it changes any.
+  const [allDayTo, setAllDayTo] = useState<boolean | null>(null)
 
   const close = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
@@ -97,6 +103,33 @@ export function CalendarSlotRoute() {
     navigate(`/calendar/${momentId}?occ=${encodeURIComponent(occ)}`, { replace: true })
   }
 
+  // All day is the one property of a slot worth changing from here: whether it
+  // is on the day or at an hour. Everything else about a series is edited on
+  // the grid, where the drag already says when. Turning all-day off needs an
+  // hour, so it starts at 9:00 for an hour on that day, to be dragged after.
+  const setAllDay = async (scope: RecurrenceScope) => {
+    if (!ruleId || !occ || allDayTo === null) return
+    const day0 = new Date(dayOf(occ) + "T09:00:00")
+    const changes = allDayTo
+      ? { all_day: true }
+      : {
+          all_day: false,
+          start_at: asInstant(day0.toISOString()) ?? undefined,
+          end_at: asInstant(new Date(day0.getTime() + 3600_000).toISOString()) ?? undefined,
+        }
+    setAllDayTo(null)
+    const result = await edit.mutateAsync({ scope, rule_id: ruleId, occurrence_at: occ, changes })
+    void qc.invalidateQueries()
+    // Its slot has moved (an all-day occurrence starts at midnight), so follow
+    // it: to the row if this one became one, else to the slot as it now is.
+    if (result.moment_id) navigate(`/calendar/${result.moment_id}`, { replace: true })
+    else
+      navigate(
+        `/calendar/slot/${result.rule_id ?? ruleId}?occ=${encodeURIComponent(result.occurrence_at)}`,
+        { replace: true },
+      )
+  }
+
   const content =
     isLoading && !slot ? (
       <EmptyState>Loading…</EmptyState>
@@ -111,6 +144,14 @@ export function CalendarSlotRoute() {
           <p className="mt-0.5 text-sm text-slate-600">
             {when(slot.start_at, slot.end_at ?? null, slot.all_day)}
           </p>
+          <label className="mt-2 inline-flex items-center gap-2 text-sm text-slate-600">
+            <input
+              type="checkbox"
+              checked={slot.all_day}
+              onChange={(e) => setAllDayTo(e.target.checked)}
+            />
+            All day
+          </label>
         </div>
         {/* Say what generates this, and go there. A slot exists *only* because a
             rule says so, so of every surface in the app this is the one that
@@ -138,9 +179,19 @@ export function CalendarSlotRoute() {
   const title = "Occasion"
   const Frame = useIsDesktop() ? Modal : DetailDrawer
   return (
-    <Frame title={title} onClose={close}>
-      {content}
-    </Frame>
+    <>
+      <Frame title={title} onClose={close}>
+        {content}
+      </Frame>
+      {allDayTo !== null && (
+        <RecurrenceScopeDialog
+          title={allDayTo ? "Make all day" : "Give it a time"}
+          confirmLabel="Change"
+          onChoose={setAllDay}
+          onCancel={() => setAllDayTo(null)}
+        />
+      )}
+    </>
   )
 }
 

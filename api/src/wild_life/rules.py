@@ -161,6 +161,9 @@ class Occurrence:
     start: datetime
     end: datetime | None
     slot: str
+    # A rule with no time of day expects its occurrence on the day, not at an
+    # hour: a birthday, an anniversary. Midnight in the rule's zone to the next.
+    all_day: bool = False
 
 
 def _zone(rule: Routine) -> tzinfo:
@@ -205,6 +208,17 @@ def project(
     day = start
     while day <= end:
         for slot in expected_on(rule, protocol, day):
+            if slot == "":
+                begins = datetime.combine(day, time(0, 0), tzinfo=zone)
+                out.append(
+                    Occurrence(
+                        start=begins,
+                        end=begins + timedelta(days=1),
+                        slot=slot,
+                        all_day=True,
+                    )
+                )
+                continue
             at = _slot_time(slot)
             if at is None:
                 continue

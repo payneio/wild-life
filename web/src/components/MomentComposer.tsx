@@ -287,7 +287,7 @@ export function MomentComposer({
       <input
         value={title}
         onChange={(e) => setTitle(e.target.value)}
-        placeholder="Title (optional)"
+        placeholder="Note title (optional)"
         aria-label="Title"
         className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 hover:border-slate-200 focus:border-slate-300"
       />
