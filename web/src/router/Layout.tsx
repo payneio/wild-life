@@ -23,7 +23,6 @@ import {
   Moon,
   NotebookPen,
   Pill,
-  Rocket,
   Scale,
   Search as SearchIcon,
   ShieldPlus,
@@ -60,14 +59,13 @@ const DAILY: Item[] = [
   { to: "/whiteboard", label: "Whiteboard", icon: StickyNote },
 ]
 
-/** The work hierarchy, in containment order, then the recurring mode of work. A program's
- *  effort is either finite (projects → tasks) or repeating (protocols →
- *  routines); protocols sit after the chain rather than beside projects because
- *  Area → Program → Project → Task is the sequence you already think in. */
+/** The work hierarchy, in containment order, then the recurring mode of work. An
+ *  effort's work is either finite (tasks) or repeating (protocols → routines);
+ *  protocols sit after the chain because Area → Effort → Task is the sequence
+ *  you already think in. */
 const WORK: Item[] = [
   { to: "/areas", label: "Areas", icon: Layers },
-  { to: "/programs", label: "Programs", icon: Rocket },
-  { to: "/projects", label: "Projects", icon: FolderKanban },
+  { to: "/efforts", label: "Efforts", icon: FolderKanban },
   { to: "/tasks", label: "Tasks", icon: ListChecks },
   { to: "/protocols", label: "Protocols", icon: Repeat },
 ]
@@ -85,7 +83,7 @@ const OTHERS: Item[] = [
   { to: "/agents", label: "Agents", icon: Bot },
 ]
 
-/** What's left once conditions became programs and protocols became generic:
+/** What's left once conditions became efforts and protocols became generic:
  *  the genuinely clinical records. */
 const HEALTH: Item[] = [
   { to: "/medications", label: "Medications", icon: Pill },

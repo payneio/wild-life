@@ -64,10 +64,13 @@ class ReviewDashboard(BaseModel):
     due_today: list[DashRow]
     # S17's third case: open, and nothing has happened to it since capture.
     untouched_tasks: list[DashRow]
-    stale_projects: list[DashRow]
-    projects_missing_next_action: list[DashRow]
+    # Active efforts nothing has happened in, at or beneath them, for a fortnight.
+    stale_efforts: list[DashRow]
+    # Active efforts with nothing available at or beneath them (S45). One check
+    # at every depth: what `inactive_programs` reported for a program with no
+    # active project is the same finding one level up.
+    stalled_efforts: list[DashRow]
     unclear_ownership: list[DashRow]
-    inactive_programs: list[DashRow]
     # Attention failure, at every altitude. Not "areas with no work in them" —
     # that was inactivity, and it could not see the case that matters: a scope
     # busy with work nobody has looked at. `days_overdue` is against the

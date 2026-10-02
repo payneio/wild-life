@@ -16,9 +16,12 @@ import type { EntityType } from "@/services/api/types"
 // as a label, not as a link into a 404.
 const TABLE_TO_TYPE: Record<string, EntityType> = {
   tasks: "task",
-  projects: "project",
   areas: "area",
-  programs: "program",
+  efforts: "effort",
+  // Rows of the two tables efforts replaced. Their ids were kept, so the
+  // history of a program or a project opens the effort it became.
+  programs: "effort",
+  projects: "effort",
   outcomes: "outcome",
   metrics: "metric",
   routines: "routine",

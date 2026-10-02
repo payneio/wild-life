@@ -5,8 +5,8 @@ import { RecordPage } from "@/components/RecordPage"
 import { TodayPage } from "@/pages/TodayPage"
 import { CalendarPage } from "@/pages/CalendarPage"
 import { AreasPage } from "@/pages/AreasPage"
-import { ProgramsPage } from "@/pages/ProgramsPage"
-import { ProjectsPage } from "@/pages/ProjectsPage"
+import { EffortsPage } from "@/pages/EffortsPage"
+import { ToEffort } from "@/router/ToEffort"
 import { TasksPage } from "@/pages/TasksPage"
 import { OutcomesPage } from "@/pages/OutcomesPage"
 import { ReviewsPage } from "@/pages/ReviewsPage"
@@ -44,16 +44,19 @@ export const router = createBrowserRouter([
       // and now that each carries a Log, a side pane is too narrow to write in.
       { index: true, element: <Navigate to="/today" replace /> },
       { path: "today", element: <TodayPage /> },
-      // Areas & Programs are containers you operate → full-page workspaces,
-      // like Projects/Tasks below (Workbench, not a cramped pane).
+      // Areas and Efforts are containers you operate → full-page workspaces,
+      // like Tasks below (Workbench, not a cramped pane).
       { path: "areas", element: <AreasPage /> },
       { path: "areas/:id", element: <RecordPage entityKey="area" backTo="/areas" backLabel="Areas" /> },
-      { path: "programs", element: <ProgramsPage /> },
-      { path: "programs/:id", element: <RecordPage entityKey="program" backTo="/programs" backLabel="Programs" /> },
-      // Projects, Outcomes, Tasks are Workbenches: a full-width launcher list whose
-      // rows open a full-page editable record, not a cramped side pane.
-      { path: "projects", element: <ProjectsPage /> },
-      { path: "projects/:id", element: <RecordPage entityKey="project" backTo="/projects" backLabel="Projects" /> },
+      { path: "efforts", element: <EffortsPage /> },
+      { path: "efforts/:id", element: <RecordPage entityKey="effort" backTo="/efforts" backLabel="Efforts" /> },
+      // The two kinds efforts replaced. Their ids were kept, so a link written
+      // before the merge — in prose, a notification, a bookmark — still lands on
+      // the effort it became rather than on a 404.
+      { path: "programs", element: <Navigate to="/efforts" replace /> },
+      { path: "programs/:id", element: <ToEffort /> },
+      { path: "projects", element: <Navigate to="/efforts" replace /> },
+      { path: "projects/:id", element: <ToEffort /> },
       { path: "tasks", element: <TasksPage /> },
       { path: "tasks/:id", element: <RecordPage entityKey="task" backTo="/tasks" backLabel="Tasks" /> },
       { path: "agents", element: <AgentsPage /> },

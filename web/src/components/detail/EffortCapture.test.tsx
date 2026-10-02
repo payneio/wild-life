@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 
 /**
- * A task can be added to a project from a phone.
+ * A task can be added to an effort from a phone.
  *
  * The board used to carry a bare `<Input>` whose commit hung off
  * `e.key === "Enter"`, with no form and no button. Phone keyboards with
@@ -32,9 +32,17 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
     useUpdate: () => ({ mutate: vi.fn() }),
     useRemove: () => ({ mutate: vi.fn() }),
   },
+  efforts: {
+    resource: "efforts",
+    useList: () => ({ data: [] }),
+    useGet: () => ({ data: undefined }),
+    useCreate: () => ({ mutate: vi.fn(), mutateAsync: vi.fn() }),
+    useUpdate: () => ({ mutate: vi.fn() }),
+    useRemove: () => ({ mutate: vi.fn() }),
+  },
 }))
 
-const { ProjectDetail } = await import("@/components/detail/planning")
+const { EffortBoard } = await import("@/components/detail/planning")
 
 function mount(ui: React.ReactNode) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -45,13 +53,13 @@ function mount(ui: React.ReactNode) {
   )
 }
 
-const project = { id: "p1", name: "Deck", status: "active" } as never
+const effort = { id: "p1", name: "Deck", status: "active", next_action: null, target_date: null } as never
 
-describe("adding a task to a project", () => {
+describe("adding a task to an effort", () => {
   it("commits when the keyboard submits instead of sending Enter", async () => {
     const user = userEvent.setup()
     createTask.mockClear()
-    mount(<ProjectDetail entity={project} />)
+    mount(<EffortBoard entity={effort} />)
 
     const input = screen.getByPlaceholderText("Add a task…")
     await user.type(input, "Order the boards")
@@ -63,14 +71,14 @@ describe("adding a task to a project", () => {
     form?.requestSubmit()
 
     expect(createTask).toHaveBeenCalledWith(
-      expect.objectContaining({ title: "Order the boards", project_id: "p1" }),
+      expect.objectContaining({ title: "Order the boards", effort_id: "p1" }),
     )
   })
 
   it("keeps the field focused so the next task can be typed straight away", async () => {
     const user = userEvent.setup()
     createTask.mockClear()
-    mount(<ProjectDetail entity={project} />)
+    mount(<EffortBoard entity={effort} />)
 
     const input = screen.getByPlaceholderText("Add a task…")
     await user.type(input, "Order the boards{Enter}")

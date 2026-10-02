@@ -9,9 +9,9 @@ from pydantic import BaseModel
 
 from wild_life.schemas.common import (
     EndingCause,
-    EntityType,
     Entity,
     Priority,
+    ScopeType,
     TaskStatus,
 )
 
@@ -26,12 +26,11 @@ class TaskCreate(BaseModel):
     description: str | None = None
     status: TaskStatus = "inbox"
     # Stored as one scope reference; accepted either way. A client saying
-    # `project_id` is saying the natural thing, and `_file_under_one_parent`
+    # `effort_id` is saying the natural thing, and `_file_under_one_parent`
     # folds it into the pair below.
     area_id: uuid.UUID | None = None
-    program_id: uuid.UUID | None = None
-    project_id: uuid.UUID | None = None
-    scope_type: EntityType | None = None
+    effort_id: uuid.UUID | None = None
+    scope_type: ScopeType | None = None
     scope_id: uuid.UUID | None = None
     priority: Priority = "medium"
     accountable_owner_id: uuid.UUID | None = None
@@ -77,12 +76,11 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     status: TaskStatus | None = None
     # Stored as one scope reference; accepted either way. A client saying
-    # `project_id` is saying the natural thing, and `_file_under_one_parent`
+    # `effort_id` is saying the natural thing, and `_file_under_one_parent`
     # folds it into the pair below.
     area_id: uuid.UUID | None = None
-    program_id: uuid.UUID | None = None
-    project_id: uuid.UUID | None = None
-    scope_type: EntityType | None = None
+    effort_id: uuid.UUID | None = None
+    scope_type: ScopeType | None = None
     scope_id: uuid.UUID | None = None
     priority: Priority | None = None
     accountable_owner_id: uuid.UUID | None = None
@@ -105,7 +103,7 @@ class TaskRead(Entity):
     title: str
     description: str | None
     status: TaskStatus
-    scope_type: EntityType | None
+    scope_type: ScopeType | None
     scope_id: uuid.UUID | None
     priority: Priority
     accountable_owner_id: uuid.UUID | None

@@ -37,7 +37,7 @@ export function MedicationsPage() {
       ),
     },
     { key: "med_type", label: "Type", render: (r) => <Badge>{humanize(r.med_type)}</Badge> },
-    { key: "program_id", label: "Treats", render: (r) => <RefName kind="program" id={r.program_id} /> },
+    { key: "effort_id", label: "Treats", render: (r) => <RefName kind="effort" id={r.effort_id} /> },
   ]
   return (
     <SimpleEntityPage
@@ -57,8 +57,8 @@ export function ProtocolsPage() {
   const columns: Column<Protocol>[] = [
     { key: "name", label: "Protocol", render: (r) => <span className="font-medium">{r.name}</span> },
     { key: "state", label: "State", render: (r) => <StatusBadge status={protocolState(r)} /> },
-    { key: "program_id", label: "Program", render: (r) => <RefName kind="program" id={r.program_id} /> },
-    { key: "program_id", label: "Treats", render: (r) => <RefName kind="program" id={r.program_id} /> },
+    { key: "effort_id", label: "Effort", render: (r) => <RefName kind="effort" id={r.effort_id} /> },
+    { key: "effort_id", label: "Treats", render: (r) => <RefName kind="effort" id={r.effort_id} /> },
   ]
   return (
     <SimpleEntityPage

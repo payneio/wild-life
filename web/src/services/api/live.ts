@@ -41,11 +41,11 @@ export const DERIVED_FROM: Record<string, readonly string[]> = {
   // hidden for a minute.
   routines: ["regimen"],
   protocols: ["regimen"],
-  // A project's `next_action` is the first available task in it, computed per
-  // read. Completing, ranking or deferring a task changes it without touching
-  // the `projects` row, so S45's "no available action" would keep reporting a
-  // project you just unstalled.
-  tasks: ["projects"],
+  // An effort's `next_action` is the first available task in it or beneath it,
+  // computed per read. Completing, ranking or deferring a task changes it
+  // without touching the `efforts` row, so S45's "no available action" would
+  // keep reporting an effort you just unstalled.
+  tasks: ["efforts"],
 }
 
 /**

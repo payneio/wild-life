@@ -3,10 +3,10 @@
 Providers are ordinary ``Person`` records (with a ``specialty``) linked to their
 clinic via ``Affiliation``; clinics/pharmacies/insurers are ``Organization``s;
 numeric labs/vitals ride the existing ``Metric``/``MetricEntry``. A *condition* is
-not a table here — it is a ``Program`` in the Health area, because a condition and
-a program are the same thing: something you have decided to pay attention to.
-So what a medication treats is the program it belongs to. Nor is a *protocol*: it
-is grouped routines aimed at an outcome, which any program can have.
+not a table here — it is an ``Effort`` in the Health area, because a condition and
+an effort are the same thing: something you have decided to pay attention to.
+So what a medication treats is the effort it belongs to. Nor is a *protocol*: it
+is grouped routines aimed at an outcome, which any effort can have.
 """
 
 import uuid
@@ -40,9 +40,9 @@ def _area_fk() -> Mapped[uuid.UUID | None]:
     )
 
 
-def _program_fk() -> Mapped[uuid.UUID | None]:
+def _effort_fk() -> Mapped[uuid.UUID | None]:
     return mapped_column(
-        UUID(as_uuid=True), ForeignKey("programs.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True), ForeignKey("efforts.id", ondelete="SET NULL"), index=True
     )
 
 
@@ -61,7 +61,7 @@ class Medication(UUIDPrimaryKey, TimestampMixin, Base):
     # whether you're "on" it, and since/until when, derive from its protocol steps
     # (see regimen.py).
     reason: Mapped[str | None] = mapped_column(Text)
-    program_id: Mapped[uuid.UUID | None] = _program_fk()  # what it treats
+    effort_id: Mapped[uuid.UUID | None] = _effort_fk()  # what it treats
     prescriber_id: Mapped[uuid.UUID | None] = _people_fk()
     pharmacy_id: Mapped[uuid.UUID | None] = _org_fk()
     instructions: Mapped[str | None] = mapped_column(Text)

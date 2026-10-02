@@ -19,14 +19,14 @@ import type { EntityType } from "@/services/api/types"
  * thing that exists to catch neglect.
  *
  * Explicit, and deliberately not derived. A cadence declared at a scope applies
- * downward, but **examination does not inherit**: reviewing a program covers its
- * projects only if you say it did. Deriving it from the hierarchy would let one
- * glance at an area discharge the obligation to look at nine projects.
+ * downward, but **examination does not inherit**: reviewing an effort covers the
+ * ones beneath it only if you say it did. Deriving it from the hierarchy would
+ * let one glance at an area discharge the obligation to look at nine efforts.
  *
  * Only a *completed* review examines anything, so adding a scope here is a claim
  * about what you looked at, not a promise to look.
  */
-const SCOPES = ["area", "program", "project"] as const
+const SCOPES = ["area", "effort"] as const
 
 export function ScopesExamined() {
   const { row, save } = useFields(["entities_reviewed"])
@@ -78,7 +78,7 @@ export function ScopesExamined() {
       {picking ? (
         <EntityCombobox
           intent="reference"
-          placeholder="Which area, program or project?"
+          placeholder="Which area or effort?"
           onSelect={add}
           onClose={() => setPicking(false)}
         />

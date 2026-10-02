@@ -67,7 +67,10 @@ describe("inline capture is only offered when it can succeed", () => {
     expect(def, "expected at least one type with createRequires").toBeTruthy()
     if (!def) return
     const defaults = Object.fromEntries(
-      (def.createRequires ?? []).map((f) => [f, f.endsWith("_id") ? crypto.randomUUID() : "area"]),
+      // For an any-of requirement, supplying its first field is enough.
+      (def.createRequires ?? [])
+        .map((r) => (typeof r === "string" ? r : r[0]))
+        .map((f) => [f, f.endsWith("_id") ? crypto.randomUUID() : "area"]),
     )
     mount(
       <SimpleEntityPage
@@ -132,7 +135,9 @@ describe("every type that cannot be captured from its list has a door", () => {
         .map((r) => ({ host: host.key, has: supplied(r) })),
     )
     const usable = doors.filter((d) =>
-      (def.createRequires ?? []).every((f) => d.has.has(f)),
+      (def.createRequires ?? []).every((r) =>
+        typeof r === "string" ? d.has.has(r) : r.some((f) => d.has.has(f)),
+      ),
     )
     expect(
       usable.map((d) => d.host),

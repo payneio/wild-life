@@ -39,12 +39,14 @@ describe("lifecycle coverage", () => {
 
 describe("isTerminal", () => {
   it("reads the generated table", () => {
-    expect(isTerminal("project", "completed")).toBe(true)
-    expect(isTerminal("project", "archived")).toBe(true)
-    expect(isTerminal("project", "active")).toBe(false)
-    expect(isTerminal("project", "proposed")).toBe(false)
+    expect(isTerminal("effort", "completed")).toBe(true)
+    expect(isTerminal("effort", "cancelled")).toBe(true)
+    expect(isTerminal("effort", "active")).toBe(false)
+    expect(isTerminal("effort", "proposed")).toBe(false)
+    // Held without expecting work is still live.
+    expect(isTerminal("effort", "monitoring")).toBe(false)
     // Paused/waiting are blocked, not finished — still assignable.
-    expect(isTerminal("project", "paused")).toBe(false)
+    expect(isTerminal("effort", "paused")).toBe(false)
     expect(isTerminal("task", "completed")).toBe(true)
     expect(isTerminal("outcome", "dropped")).toBe(true)
   })
@@ -64,14 +66,14 @@ describe("isTerminal", () => {
     // nameable, which is why removing them from the union broke this line.
     expect(isTerminal("moment", undefined)).toBe(false)
     expect(isTerminal("location", "cancelled")).toBe(false)
-    expect(isTerminal("project", "bogus")).toBe(false)
-    expect(isTerminal("project", null)).toBe(false)
+    expect(isTerminal("effort", "bogus")).toBe(false)
+    expect(isTerminal("effort", null)).toBe(false)
   })
 
   it("reads a whole row", () => {
-    expect(rowIsTerminal("project", { status: "completed" })).toBe(true)
-    expect(rowIsTerminal("project", { status: "active" })).toBe(false)
-    expect(rowIsTerminal("project", null)).toBe(false)
+    expect(rowIsTerminal("effort", { status: "completed" })).toBe(true)
+    expect(rowIsTerminal("effort", { status: "active" })).toBe(false)
+    expect(rowIsTerminal("effort", null)).toBe(false)
   })
 })
 
@@ -83,21 +85,21 @@ describe("byLifecycle", () => {
     ).map((r) => r.status)
 
   it("puts live work first and finished work last", () => {
-    expect(order("project", ["archived", "proposed", "active"])).toEqual([
+    expect(order("effort", ["completed", "proposed", "active"])).toEqual([
       "active",
       "proposed",
-      "archived",
+      "completed",
     ])
-    expect(order("program", ["cancelled", "resolved", "proposed", "monitoring"])).toEqual([
+    expect(order("effort", ["cancelled", "completed", "proposed", "monitoring"])).toEqual([
       "monitoring",
       "proposed",
-      "resolved",
+      "completed",
       "cancelled",
     ])
   })
 
   it("keeps stalled work with the living, ahead of what hasn't started", () => {
-    expect(order("project", ["proposed", "paused", "waiting"])).toEqual([
+    expect(order("effort", ["proposed", "paused", "waiting"])).toEqual([
       "paused",
       "waiting",
       "proposed",
@@ -110,7 +112,7 @@ describe("byLifecycle", () => {
       { status: "completed", i: 1 },
       { status: "active", i: 2 },
     ]
-    expect(byLifecycle("project", rows).map((r) => r.i)).toEqual([0, 2, 1])
+    expect(byLifecycle("effort", rows).map((r) => r.i)).toEqual([0, 2, 1])
     expect(rows.map((r) => r.i)).toEqual([0, 1, 2]) // copies rather than sorting in place
   })
 

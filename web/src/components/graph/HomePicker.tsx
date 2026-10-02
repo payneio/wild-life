@@ -11,7 +11,7 @@ import type { EntityType } from "@/services/api/types"
  */
 export function HomePicker({
   label = "Set home…",
-  placeholder = "File in… (search any area, project, person…)",
+  placeholder = "File in… (search any area, effort, person…)",
   onPick,
 }: {
   label?: string

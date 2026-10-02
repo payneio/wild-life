@@ -5,9 +5,10 @@ import { FIXTURES } from "@/test/fixtures"
 
 const ROWS: Record<string, Record<string, unknown>> = {
   "area:a1": { id: "a1", name: "Health" },
-  "program:g1": { id: "g1", name: "Sleep", area_id: "a1" },
-  "project:p1": { id: "p1", name: "Sleep study", program_id: "g1" },
-  "task:t1": { id: "t1", title: "Book the clinic", scope_type: "project", scope_id: "p1" },
+  "effort:g1": { id: "g1", name: "Sleep", area_id: "a1", parent_id: null },
+  "effort:p1": { id: "p1", name: "Sleep study", area_id: null, parent_id: "g1" },
+  "effort:d1": { id: "d1", name: "Night two", area_id: null, parent_id: "p1" },
+  "task:t1": { id: "t1", title: "Book the clinic", scope_type: "effort", scope_id: "p1" },
   // A task filed straight at an area, which the model still allows.
   "task:t2": { id: "t2", title: "Clean the flat", scope_type: "area", scope_id: "a1" },
   // Prose nobody has said what it concerns: no parent at all.
@@ -26,17 +27,25 @@ const trail = (type: string, id: string) =>
     .result.current.map((c) => `${c.type}:${c.label}`)
 
 describe("useAncestry", () => {
-  it("reaches the area a project never stored", () => {
-    // The whole point: `projects` has no area_id column. The area is two links
-    // away and arrives by asking the program, so it cannot be stale.
-    expect(trail("project", "p1")).toEqual(["area:Health", "program:Sleep"])
+  it("reaches the area a nested effort never stored", () => {
+    // The whole point: a child effort has no area of its own. The area is two
+    // links away and arrives by asking the parent, so it cannot be stale.
+    expect(trail("effort", "p1")).toEqual(["area:Health", "effort:Sleep"])
   })
 
   it("walks every rung from the bottom", () => {
     expect(trail("task", "t1")).toEqual([
       "area:Health",
-      "program:Sleep",
-      "project:Sleep study",
+      "effort:Sleep",
+      "effort:Sleep study",
+    ])
+  })
+
+  it("walks as deep as the efforts nest", () => {
+    expect(trail("effort", "d1")).toEqual([
+      "area:Health",
+      "effort:Sleep",
+      "effort:Sleep study",
     ])
   })
 
@@ -51,10 +60,10 @@ describe("useAncestry", () => {
 
   it("keeps a rung whose row hasn't loaded, unlabelled", () => {
     // Truncating instead would make the trail change shape as lists resolve.
-    ROWS["project:p9"] = { id: "p9", name: "Orphan", program_id: "not-loaded" }
-    const crumbs = renderHook(() => useAncestry("project", "p9")).result.current
-    expect(crumbs).toEqual([{ type: "program", id: "not-loaded", label: undefined }])
-    delete ROWS["project:p9"]
+    ROWS["effort:p9"] = { id: "p9", name: "Orphan", parent_id: "not-loaded" }
+    const crumbs = renderHook(() => useAncestry("effort", "p9")).result.current
+    expect(crumbs).toEqual([{ type: "effort", id: "not-loaded", label: undefined }])
+    delete ROWS["effort:p9"]
   })
 
   it("stops on a cycle rather than hanging", () => {

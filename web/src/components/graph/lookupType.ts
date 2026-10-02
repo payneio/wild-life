@@ -6,8 +6,7 @@ import type { EntityType } from "@/services/api/types"
  *  Only `people` diverges (→ `person`); the rest are identity. */
 export const LOOKUP_TO_TYPE: Record<LookupKey, EntityType> = {
   area: "area",
-  program: "program",
-  project: "project",
+  effort: "effort",
   task: "task",
   people: "person",
   outcome: "outcome",

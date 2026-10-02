@@ -3,35 +3,36 @@ import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
-import { PROJECT } from "@/test/fixtures"
+import { EFFORT } from "@/test/fixtures"
 
 /**
- * Projects the picker searches over: 8 live, 5 finished, and one archived
+ * Efforts the picker searches over: 8 live, 5 finished, and one cancelled
  * "Atlas" — the duplicate-create trap.
  */
 const live = ["Aurora", "Bedrock", "Cascade", "Delta", "Everest", "Foxglove", "Granite", "Harbor"]
 const finished = ["Old Migration", "Legacy Port", "Retired Site", "Sunset Plan"]
-const PROJECTS = [
-  ...live.map((name, i) => ({ ...PROJECT, id: `live-${i}`, name, status: "active", program_id: "program-1" })),
-  ...finished.map((name, i) => ({ ...PROJECT, id: `done-${i}`, name, status: "completed" })),
-  { ...PROJECT, id: "atlas", name: "Atlas", status: "archived" },
+const EFFORTS = [
+  ...live.map((name, i) => ({ ...EFFORT, id: `live-${i}`, name, status: "active", parent_id: null, area_id: "area-1" })),
+  ...finished.map((name, i) => ({ ...EFFORT, id: `done-${i}`, name, status: "completed" })),
+  { ...EFFORT, id: "atlas", name: "Atlas", status: "cancelled" },
 ]
 
-const PROGRAMS = [{ ...PROJECT, id: "program-1", name: "Sleep" }]
+const AREAS = [{ ...EFFORT, id: "area-1", name: "Sleep" }]
 const SELF = "person-me"
 const PEOPLE = [
-  { ...PROJECT, id: "person-a", name: "Aaron Diaz" },
-  { ...PROJECT, id: SELF, name: "Zoe Vance" },
-  { ...PROJECT, id: "person-b", name: "Bea Cross" },
+  { ...EFFORT, id: "person-a", name: "Aaron Diaz" },
+  { ...EFFORT, id: SELF, name: "Zoe Vance" },
+  { ...EFFORT, id: "person-b", name: "Bea Cross" },
 ]
 
-const createProject = vi.fn(async () => ({ ...PROJECT, id: "new", name: "Atlas" }))
+const createEffort = vi.fn(async () => ({ ...EFFORT, id: "new", name: "Atlas" }))
 
-/** What a surface with context hands the picker — a project is born under a
- *  program, so a picker with no program to name can't offer to create one. */
-const INHERITED = { program_id: "program-1" }
+/** What a surface with context hands the picker — an effort is born under an
+ *  area or another effort, so a picker with neither to name can't offer to
+ *  create one. */
+const INHERITED = { area_id: "area-1" }
 
-// Override only the projects crud; every other source stays real (and returns
+// Override only the efforts crud; every other source stays real (and returns
 // nothing in test), so this can't drift from the hooks the picker actually uses.
 vi.mock("@/services/api/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/api/hooks")>()),
@@ -43,19 +44,19 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
     useUpdate: () => ({ mutate: vi.fn() }),
     useRemove: () => ({ mutate: vi.fn() }),
   },
-  programs: {
-    resource: "programs",
-    useList: () => ({ data: PROGRAMS }),
+  areas: {
+    resource: "areas",
+    useList: () => ({ data: AREAS }),
     useGet: () => ({ data: undefined }),
     useCreate: () => ({ mutateAsync: vi.fn() }),
     useUpdate: () => ({ mutate: vi.fn() }),
     useRemove: () => ({ mutate: vi.fn() }),
   },
-  projects: {
-    resource: "projects",
-    useList: () => ({ data: PROJECTS }),
+  efforts: {
+    resource: "efforts",
+    useList: () => ({ data: EFFORTS }),
     useGet: () => ({ data: undefined }),
-    useCreate: () => ({ mutateAsync: createProject }),
+    useCreate: () => ({ mutateAsync: createEffort }),
     useUpdate: () => ({ mutate: vi.fn() }),
     useRemove: () => ({ mutate: vi.fn() }),
   },
@@ -79,30 +80,30 @@ const rowNamed = (name: string) => rows().filter((t) => t.includes(name))
 describe("PickerBody", () => {
   it("shows every match in a type-scoped picker, not six", () => {
     // The reported bug: `limitPerType = 6` capped every FK picker in the app.
-    mount(<PickerBody type="project" intent="assign" onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="assign" onSelect={vi.fn()} />)
     for (const name of live) expect(rowNamed(name)).toHaveLength(1)
   })
 
   it("withholds finished rows when assigning", () => {
-    mount(<PickerBody type="project" intent="assign" onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="assign" onSelect={vi.fn()} />)
     expect(rowNamed("Aurora")).toHaveLength(1)
     expect(rowNamed("Old Migration")).toHaveLength(0)
     expect(rowNamed("Sunset Plan")).toHaveLength(0)
   })
 
   it("shows finished rows when referencing", () => {
-    // A note about a completed project is the normal case.
-    mount(<PickerBody type="project" intent="reference" onSelect={vi.fn()} />)
+    // A note about a completed effort is the normal case.
+    mount(<PickerBody type="effort" intent="reference" onSelect={vi.fn()} />)
     expect(rowNamed("Old Migration")).toHaveLength(1)
     expect(rowNamed("Atlas")).toHaveLength(1)
   })
 
   it("accounts for what it withheld instead of pretending it doesn't exist", async () => {
-    mount(<PickerBody type="project" intent="assign" onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="assign" onSelect={vi.fn()} />)
     const reveal = screen.getByRole("button", { name: /hidden/i })
     // Names the reason and the count, not just "some rows".
     expect(reveal.textContent).toMatch(/5/)
-    expect(reveal.textContent?.toLowerCase()).toMatch(/completed|archived/)
+    expect(reveal.textContent?.toLowerCase()).toMatch(/completed|cancelled/)
 
     await userEvent.click(reveal)
     expect(rowNamed("Old Migration")).toHaveLength(1)
@@ -110,7 +111,7 @@ describe("PickerBody", () => {
   })
 
   it("never says 'No matches' for something that exists but was withheld", async () => {
-    mount(<PickerBody type="project" intent="assign" onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="assign" onSelect={vi.fn()} />)
     await userEvent.type(screen.getByRole("textbox"), "Sunset")
     expect(screen.queryByText("No matches.")).toBeNull()
     expect(screen.getByRole("button", { name: /hidden/i })).toBeTruthy()
@@ -118,8 +119,8 @@ describe("PickerBody", () => {
 
   it("does not offer to create a name that exists but is hidden", async () => {
     // The defect the filter would otherwise introduce: `exact` computed over the
-    // filtered rows would miss archived "Atlas" and offer to create a duplicate.
-    mount(<PickerBody type="project" intent="assign" allowCreate createDefaults={INHERITED} onSelect={vi.fn()} />)
+    // filtered rows would miss cancelled "Atlas" and offer to create a duplicate.
+    mount(<PickerBody type="effort" intent="assign" allowCreate createDefaults={INHERITED} onSelect={vi.fn()} />)
     await userEvent.type(screen.getByRole("textbox"), "Atlas")
 
     expect(screen.queryByText(/Create/)).toBeNull()
@@ -128,16 +129,17 @@ describe("PickerBody", () => {
   })
 
   it("still offers to create a genuinely new name", async () => {
-    mount(<PickerBody type="project" intent="assign" allowCreate createDefaults={INHERITED} onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="assign" allowCreate createDefaults={INHERITED} onSelect={vi.fn()} />)
     await userEvent.type(screen.getByRole("textbox"), "Brand New Thing")
     expect(screen.getByText(/Create/)).toBeTruthy()
   })
 
   it("withholds create when the type needs context the caller hasn't got", async () => {
-    // A project is born under a program, a metric under whatever it measures.
+    // An effort is born under an area or an effort, a metric under whatever it
+    // measures.
     // Offering "Create" with nothing to file it under posted a bare title and
     // got a 422 back — the picker advertised a gesture the API always refused.
-    mount(<PickerBody type="project" intent="assign" allowCreate onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="assign" allowCreate onSelect={vi.fn()} />)
     await userEvent.type(screen.getByRole("textbox"), "Brand New Thing")
     expect(screen.queryByText(/Create/)).toBeNull()
   })
@@ -145,21 +147,21 @@ describe("PickerBody", () => {
   it("keeps one source from crowding out the others when untyped", () => {
     // Cross-type search still rations per type; only the scoped case is unlimited.
     mount(<PickerBody intent="reference" onSelect={vi.fn()} />)
-    const projectRows = [...live, ...finished, "Atlas"].filter((n) => rowNamed(n).length > 0)
-    expect(projectRows).toHaveLength(6)
+    const effortRows = [...live, ...finished, "Atlas"].filter((n) => rowNamed(n).length > 0)
+    expect(effortRows).toHaveLength(6)
   })
 
   it("says how many matches it could not show", () => {
-    mount(<PickerBody type="project" intent="reference" limit={3} onSelect={vi.fn()} />)
+    mount(<PickerBody type="effort" intent="reference" limit={3} onSelect={vi.fn()} />)
     expect(screen.getByText(/10 more — keep typing/)).toBeTruthy()
   })
 
   it("spends the row's right-hand slot on what tells rows apart", () => {
-    // Scoped to one type, printing "Project" on all 13 rows says nothing; the
-    // parent does. Requires the resolver, since a row carries program_id.
-    mount(<PickerBody type="project" intent="assign" onSelect={vi.fn()} />)
+    // Scoped to one type, printing "Effort" on all 13 rows says nothing; the
+    // parent does. Requires the resolver, since a row carries area_id.
+    mount(<PickerBody type="effort" intent="assign" onSelect={vi.fn()} />)
     expect(rowNamed("Aurora")[0]).toContain("Sleep")
-    expect(rowNamed("Aurora")[0]).not.toContain("Project")
+    expect(rowNamed("Aurora")[0]).not.toContain("Effort")
   })
 
   it("puts you first in a people picker, whatever your name sorts as", () => {
@@ -176,14 +178,14 @@ describe("PickerBody", () => {
   })
 
   it("does not hoist you above other types in a cross-type picker", () => {
-    // There, one person outranking every project and note is noise.
+    // There, one person outranking every effort and note is noise.
     mount(<PickerBody intent="reference" onSelect={vi.fn()} />, SELF)
     expect(rows()[0]).not.toContain("Zoe Vance")
   })
 
   it("keeps keyboard selection aligned after revealing hidden rows", async () => {
     const onSelect = vi.fn()
-    mount(<PickerBody type="project" intent="assign" onSelect={onSelect} />)
+    mount(<PickerBody type="effort" intent="assign" onSelect={onSelect} />)
     await userEvent.type(screen.getByRole("textbox"), "Sunset")
     await userEvent.click(screen.getByRole("button", { name: /hidden/i }))
 

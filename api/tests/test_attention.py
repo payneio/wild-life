@@ -23,54 +23,62 @@ def _scope(**kw):  # noqa: ANN003, ANN202
 
 
 def _hierarchy(
-    area_cadence=None, program_cadence=None, project_cadence=None, examined=None
+    area_cadence=None, outer_cadence=None, inner_cadence=None, examined=None
 ):  # noqa: ANN001, ANN202
+    """An area, an effort in it, and an effort inside that one."""
     area = _scope()
     area.review_frequency = area_cadence
-    program = _scope(area_id=area.id)
-    program.review_frequency = program_cadence
-    project = _scope(program_id=program.id)
-    project.review_frequency = project_cadence
+    outer = _scope(area_id=area.id, parent_id=None)
+    outer.review_frequency = outer_cadence
+    inner = _scope(area_id=None, parent_id=outer.id)
+    inner.review_frequency = inner_cadence
     return (
-        Attention([area], [program], [project], examined or {}),
+        Attention([area], [outer, inner], examined or {}),
         area,
-        program,
-        project,
+        outer,
+        inner,
     )
 
 
 class TestCadenceInherits:
     def test_a_scope_with_none_takes_its_parents(self) -> None:
-        """A10. 21 of 24 programs declare no cadence; requiring one per node
+        """A10. 21 of 24 programs declared no cadence; requiring one per node
         would mean declaring it dozens of times to say the same thing."""
-        att, area, program, project = _hierarchy(area_cadence="monthly")
-        assert att.cadence(scope_ref("program", program.id)) == "monthly"
-        assert att.cadence(scope_ref("project", project.id)) == "monthly"
+        att, area, outer, inner = _hierarchy(area_cadence="monthly")
+        assert att.cadence(scope_ref("effort", outer.id)) == "monthly"
+        assert att.cadence(scope_ref("effort", inner.id)) == "monthly"
 
     def test_declaring_one_stops_the_inheritance(self) -> None:
-        att, area, program, project = _hierarchy(
-            area_cadence="monthly", program_cadence="weekly"
+        att, area, outer, inner = _hierarchy(
+            area_cadence="monthly", outer_cadence="weekly"
         )
-        assert att.cadence(scope_ref("program", program.id)) == "weekly"
-        assert att.cadence(scope_ref("project", project.id)) == "weekly"
+        assert att.cadence(scope_ref("effort", outer.id)) == "weekly"
+        assert att.cadence(scope_ref("effort", inner.id)) == "weekly"
+
+    def test_inheritance_reaches_any_depth(self) -> None:
+        """Efforts nest without limit, so the walk cannot stop at two hops."""
+        att, area, outer, inner = _hierarchy(area_cadence="quarterly")
+        deepest = _scope(area_id=None, parent_id=inner.id)
+        att = Attention([area], [outer, inner, deepest], {})
+        assert att.cadence(scope_ref("effort", deepest.id)) == "quarterly"
 
     def test_no_cadence_anywhere_means_no_expectation(self) -> None:
         """Absent is not the same as long: nothing can be overdue against an
         expectation nobody set."""
-        att, _, _, project = _hierarchy()
-        assert att.cadence(scope_ref("project", project.id)) is None
-        assert att.overdue_by(scope_ref("project", project.id), TODAY) is None
+        att, _, _, inner = _hierarchy()
+        assert att.cadence(scope_ref("effort", inner.id)) is None
+        assert att.overdue_by(scope_ref("effort", inner.id), TODAY) is None
 
 
 class TestExaminationDoesNotInherit:
-    def test_reviewing_a_program_does_not_examine_its_projects(self) -> None:
-        """A10's second half. Looking at a program is not looking at each of its
-        projects — that is what having altitudes is for. A review may cover both,
-        but only by naming both."""
-        att, area, program, project = _hierarchy(area_cadence="weekly")
-        att._examined[scope_ref("program", program.id)] = date(2026, 7, 31)
-        assert att.overdue_by(scope_ref("program", program.id), TODAY) is None
-        assert att.overdue_by(scope_ref("project", project.id), TODAY) is not None
+    def test_reviewing_an_effort_does_not_examine_the_ones_beneath_it(self) -> None:
+        """A10's second half. Looking at an effort is not looking at each effort
+        beneath it — that is what having altitudes is for. A review may cover
+        both, but only by naming both."""
+        att, area, outer, inner = _hierarchy(area_cadence="weekly")
+        att._examined[scope_ref("effort", outer.id)] = date(2026, 7, 31)
+        assert att.overdue_by(scope_ref("effort", outer.id), TODAY) is None
+        assert att.overdue_by(scope_ref("effort", inner.id), TODAY) is not None
 
 
 class TestNeglectIsNonExamination:

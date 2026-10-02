@@ -11,14 +11,23 @@ from wild_life.phone import normalize_phone
 # --- shared enums -----------------------------------------------------------
 Priority = Literal["low", "medium", "high", "urgent"]
 AreaStatus = Literal["active", "inactive", "archived"]
-# A program is anything you have decided to pay attention to — an effort you are
-# mounting or a condition you are carrying. `monitoring` is what keeps the second
-# kind from reading as a neglected program. There is deliberately no `chronic`:
-# it conflated how long a thing lasts with what state it is in.
-ProgramStatus = Literal[
-    "proposed", "active", "monitoring", "paused", "resolved", "cancelled"
+# Whether an effort can finish is its status, not its kind (domain.md → Effort).
+# `active` expects work, so an active effort with nothing available is stalled;
+# `monitoring` holds it without expecting any — a condition you carry, a
+# relationship you keep — and is never stalled. There is deliberately no
+# `chronic`: it conflated how long a thing lasts with what state it is in. Nor
+# `archived` or `resolved`: an ending records its cause, and those two named
+# none, so both became `completed` when the ladder merged.
+EffortStatus = Literal[
+    "proposed",
+    "active",
+    "monitoring",
+    "waiting",
+    "paused",
+    "completed",
+    "cancelled",
 ]
-# Health facet of a program, carried by the former conditions.
+# Health facet of an effort, carried by the former conditions.
 HealthCategory = Literal[
     "gastrointestinal",
     "cardiovascular",
@@ -28,9 +37,6 @@ HealthCategory = Literal[
     "auditory",
     "mental_health",
     "other",
-]
-ProjectStatus = Literal[
-    "proposed", "active", "waiting", "paused", "completed", "cancelled", "archived"
 ]
 TaskStatus = Literal[
     "inbox",
@@ -129,9 +135,15 @@ ReviewType = Literal[
     "monthly",
     "quarterly",
     "area",
-    "program",
-    "project",
+    "effort",
 ]
+
+# What a task can be filed under. Narrower than `EntityType` on purpose, and
+# named so the generated client carries it: the web registry's test binds every
+# member to a detail page that renders a task board, because the one time a
+# scope could hold tasks and its page could not, the work went into stand-in
+# projects (S51).
+ScopeType = Literal["area", "effort"]
 
 # Soft polymorphic-link target types.
 #
@@ -147,8 +159,7 @@ ReviewType = Literal[
 # why it was invisible.
 EntityType = Literal[
     "area",
-    "program",
-    "project",
+    "effort",
     "task",
     "routine",
     "outcome",

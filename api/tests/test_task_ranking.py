@@ -23,9 +23,9 @@ def _move(client: TestClient, headers: dict, task_id: str, **body: object) -> di
     return r.json()
 
 
-def _titles(client: TestClient, headers: dict, project_id: str) -> list[str]:
+def _titles(client: TestClient, headers: dict, effort_id: str) -> list[str]:
     r = client.get(
-        f"/tasks?project_id={project_id}&sort=position&include_closed=true",
+        f"/tasks?effort_id={effort_id}&sort=position&include_closed=true",
         headers=headers,
     )
     assert r.status_code == 200, r.text
@@ -33,17 +33,20 @@ def _titles(client: TestClient, headers: dict, project_id: str) -> list[str]:
 
 
 class _Fixture:
-    """A project holding three ranked tasks, A/B/C."""
+    """An effort, inside another, holding three ranked tasks, A/B/C."""
 
     def __init__(self, client: TestClient, headers: dict) -> None:
         self.client, self.headers = client, headers
-        self.program = _post(client, headers, "/programs", name=f"{MARK} program")
-        self.project = _post(
+        self.area = _post(client, headers, "/areas", name=f"{MARK} area")
+        self.outer = _post(
+            client, headers, "/efforts", name=f"{MARK} outer", area_id=self.area["id"]
+        )
+        self.effort = _post(
             client,
             headers,
-            "/projects",
-            name=f"{MARK} project",
-            program_id=self.program["id"],
+            "/efforts",
+            name=f"{MARK} effort",
+            parent_id=self.outer["id"],
         )
         self.tasks = {
             n: _post(
@@ -51,7 +54,7 @@ class _Fixture:
                 headers,
                 "/tasks",
                 title=f"{MARK} {n}",
-                project_id=self.project["id"],
+                effort_id=self.effort["id"],
                 status="planned",
             )
             for n in ("A", "B", "C")
@@ -60,21 +63,22 @@ class _Fixture:
     def order(self) -> list[str]:
         return [
             t.removeprefix(f"{MARK} ")
-            for t in _titles(self.client, self.headers, self.project["id"])
+            for t in _titles(self.client, self.headers, self.effort["id"])
         ]
 
     def cleanup(self) -> None:
         for t in self.tasks.values():
             self.client.delete(f"/tasks/{t['id']}", headers=self.headers)
-        # Whatever else the test made under this project.
+        # Whatever else the test made beneath the outer effort.
         r = self.client.get(
-            f"/tasks?project_id={self.project['id']}&include_closed=true",
+            f"/tasks?effort_id={self.outer['id']}&include_closed=true",
             headers=self.headers,
         )
         for t in r.json():
             self.client.delete(f"/tasks/{t['id']}", headers=self.headers)
-        self.client.delete(f"/projects/{self.project['id']}", headers=self.headers)
-        self.client.delete(f"/programs/{self.program['id']}", headers=self.headers)
+        self.client.delete(f"/efforts/{self.effort['id']}", headers=self.headers)
+        self.client.delete(f"/efforts/{self.outer['id']}", headers=self.headers)
+        self.client.delete(f"/areas/{self.area['id']}", headers=self.headers)
 
 
 def test_capture_ranks_last(
@@ -155,7 +159,7 @@ def test_repeated_midpoints_respace_rather_than_collide(
 
     def rows() -> list[dict]:
         r = client.get(
-            f"/tasks?project_id={f.project['id']}&sort=position&include_closed=true",
+            f"/tasks?effort_id={f.effort['id']}&sort=position&include_closed=true",
             headers=auth_headers,
         )
         assert r.status_code == 200, r.text
@@ -188,14 +192,14 @@ def test_repeated_midpoints_respace_rather_than_collide(
 def test_rank_is_scoped_to_the_parent(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
-    """Two projects rank independently — positions only mean anything inside one."""
+    """Two efforts rank independently — positions only mean anything inside one."""
     f = _Fixture(client, auth_headers)
     other = _post(
         client,
         auth_headers,
-        "/projects",
-        name=f"{MARK} other project",
-        program_id=f.program["id"],
+        "/efforts",
+        name=f"{MARK} other effort",
+        parent_id=f.outer["id"],
     )
     try:
         first = _post(
@@ -203,17 +207,17 @@ def test_rank_is_scoped_to_the_parent(
             auth_headers,
             "/tasks",
             title=f"{MARK} elsewhere",
-            project_id=other["id"],
+            effort_id=other["id"],
             status="planned",
         )
-        # Starts its own sequence rather than continuing the other project's.
+        # Starts its own sequence rather than continuing the other effort's.
         assert first["position"] == GAP
         assert f.order() == ["A", "B", "C"]
     finally:
         r = client.get(
-            f"/tasks?project_id={other['id']}&include_closed=true", headers=auth_headers
+            f"/tasks?effort_id={other['id']}&include_closed=true", headers=auth_headers
         )
         for t in r.json():
             client.delete(f"/tasks/{t['id']}", headers=auth_headers)
-        client.delete(f"/projects/{other['id']}", headers=auth_headers)
+        client.delete(f"/efforts/{other['id']}", headers=auth_headers)
         f.cleanup()

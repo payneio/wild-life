@@ -1,7 +1,7 @@
 """Routes for reviews + the review dashboard (neglect/drift detection)."""
 
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends
@@ -13,7 +13,7 @@ from wild_life.attention import CADENCE_DAYS, Attention, scope_ref
 from wild_life import docket
 from wild_life.db.session import get_session
 from wild_life.identity import Identity, current_identity
-from wild_life.models.core import Program, Project
+from wild_life.models.core import Effort
 from wild_life.models.outcomes import Outcome, OutcomeEvaluation
 from wild_life.models.health import Medication
 from wild_life.models.protocols import Protocol
@@ -109,7 +109,7 @@ async def review_dashboard(
             "scope_id": str(t.scope_id) if t.scope_id else None,
         }
 
-    def project_row(p: Project) -> dict:
+    def effort_row(p: Effort) -> dict:
         return {
             "id": str(p.id),
             "name": p.name,
@@ -152,60 +152,52 @@ async def review_dashboard(
         .order_by(Task.created_at),
     )
 
-    # Stale / blocked-looking projects.
-    stale_projects = await _rows(
+    # Stale efforts: expected to be worked, and nothing has happened in them or
+    # beneath them for a fortnight. `monitoring` is excluded by the status test —
+    # an effort you hold without expecting work is not stale for being quiet.
+    # Compared as an instant, at the start of the local day: the date is taken in
+    # this process's zone (`models.core`), and the database's is UTC.
+    stale_from = datetime.combine(stale_before, time.min).astimezone()
+    stale_efforts = await _rows(
         session,
-        select(Project).where(
-            Project.status == "active",
-            (Project.last_activity_date.is_(None))
-            | (Project.last_activity_date < stale_before),
+        select(Effort).where(
+            Effort.status == "active",
+            (Effort.last_activity_at.is_(None))
+            | (Effort.last_activity_at < stale_from),
         ),
     )
-    # GTD's Weekly Review check: an active project with no next action is
-    # stalled. `Project.next_action` is derived (see `models.core`), so null here
-    # means the project genuinely has no *available* task — not that a text field
-    # was left blank. Under the column this reported 12 of 25 open projects while
-    # 14 had no task at all: it caught the wrong ones in both directions, because
-    # prose could assert an action that did not exist and its absence could deny
-    # one that did.
-    missing_next_action = await _rows(
+    # GTD's Weekly Review check: an active effort with no next action is
+    # stalled. `Effort.next_action` is derived over the subtree (see
+    # `models.core`), so null here means nothing at or beneath it is *available*
+    # — not that a text field was left blank. Under the column this reported 12
+    # of 25 open projects while 14 had no task at all: it caught the wrong ones
+    # in both directions, because prose could assert an action that did not
+    # exist and its absence could deny one that did.
+    #
+    # This also absorbs what `inactive_programs` reported — an active program
+    # with no active project — because the two were one finding at two depths:
+    # nothing you could pick up. Reading the subtree asks it once.
+    stalled_efforts = await _rows(
         session,
-        select(Project).where(
-            Project.status == "active",
-            Project.next_action.is_(None),
+        select(Effort).where(
+            Effort.status == "active",
+            Effort.next_action.is_(None),
         ),
     )
     unclear_ownership = await _rows(
         session,
-        select(Project).where(
-            Project.status.in_(("active", "waiting")),
-            Project.accountable_owner_id.is_(None),
+        select(Effort).where(
+            Effort.status.in_(("active", "waiting")),
+            Effort.accountable_owner_id.is_(None),
         ),
     )
-
-    # Programs active but with no active projects.
-    active_project_program_ids = {
-        pid
-        for (pid,) in (
-            await session.execute(
-                select(Project.program_id).where(
-                    Project.status == "active", Project.program_id.isnot(None)
-                )
-            )
-        ).all()
-    }
-    inactive_programs = [
-        {"id": str(p.id), "name": p.name, "status": p.status}
-        for p in await _rows(session, select(Program).where(Program.status == "active"))
-        if p.id not in active_project_program_ids
-    ]
 
     # Attention failure, not inactivity. This block used to list areas with no
     # open projects or tasks — which is a report about *work*, and the case it
     # could never surface is the one that matters: an area busy with work you
     # have not looked at in three months. A1 says a scope unexamined past its
-    # cadence has failed, at every altitude, so all three rungs are asked the
-    # same question and the answer says how many days late.
+    # cadence has failed, at every altitude, so every scope is asked the same
+    # question and the answer says how many days late.
     att = await Attention.load(session)
     unexamined_scopes = [
         {
@@ -217,8 +209,7 @@ async def review_dashboard(
         }
         for kind, rows in (
             ("area", att.areas),
-            ("program", att.programs),
-            ("project", att.projects),
+            ("effort", att.efforts),
         )
         for obj in rows
         if (late := att.overdue_by(scope_ref(kind, obj.id), today)) is not None
@@ -354,13 +345,15 @@ async def review_dashboard(
         if held_task_ids
         else []
     )
-    # Completed projects that still have open tasks under them.
-    open_task_project_ids = {
-        pid
-        for (pid,) in (
+    # Finished efforts that still have open tasks directly in them. Directly,
+    # not beneath: a completed parent may hold a child that is rightly still
+    # going, and that child answers for its own tasks.
+    open_task_effort_ids = {
+        eid
+        for (eid,) in (
             await session.execute(
                 select(Task.scope_id).where(
-                    Task.status.notin_(_TASK_OPEN), Task.scope_type == "project"
+                    Task.status.notin_(_TASK_OPEN), Task.scope_type == "effort"
                 )
             )
         ).all()
@@ -368,22 +361,22 @@ async def review_dashboard(
     completed_with_open_tasks = [
         p
         for p in await _rows(
-            session, select(Project).where(Project.status == "completed")
+            session, select(Effort).where(Effort.status == "completed")
         )
-        if p.id in open_task_project_ids
+        if p.id in open_task_effort_ids
     ]
 
     # --- health / outcomes / metrics neglect + drift ------------------------
-    # A live health program with nothing running for it. Conditions are programs
+    # A live clinical effort with nothing running for it. Conditions are efforts
     # now, so this reads "a diagnosis you are carrying with no protocol in flight" —
-    # the same signal, expressed against the merged object.
-    active_protocol_program_ids = {
+    # the same signal, expressed against the merged object, at any depth.
+    active_protocol_effort_ids = {
         pid
         for (pid,) in (
             await session.execute(
-                select(Protocol.program_id).where(
+                select(Protocol.effort_id).where(
                     Protocol.paused.is_(False),
-                    Protocol.program_id.isnot(None),
+                    Protocol.effort_id.isnot(None),
                     or_(Protocol.start_date.is_(None), Protocol.start_date <= today),
                     or_(Protocol.end_date.is_(None), Protocol.end_date >= today),
                 )
@@ -394,12 +387,12 @@ async def review_dashboard(
         {"id": str(p.id), "name": p.name, "status": p.status}
         for p in await _rows(
             session,
-            select(Program).where(
-                Program.category.isnot(None),
-                Program.status.in_(("active", "monitoring")),
+            select(Effort).where(
+                Effort.category.isnot(None),
+                Effort.status.in_(("active", "monitoring")),
             ),
         )
-        if p.id not in active_protocol_program_ids
+        if p.id not in active_protocol_effort_ids
     ]
 
     # Metrics overdue for a reading (measurement_frequency vs latest entry).
@@ -523,10 +516,9 @@ async def review_dashboard(
         "overdue_tasks": [task_row(t) for t in overdue_tasks],
         "due_today": [task_row(t) for t in due_today],
         "untouched_tasks": [task_row(t) for t in untouched_tasks],
-        "stale_projects": [project_row(p) for p in stale_projects],
-        "projects_missing_next_action": [project_row(p) for p in missing_next_action],
-        "unclear_ownership": [project_row(p) for p in unclear_ownership],
-        "inactive_programs": inactive_programs,
+        "stale_efforts": [effort_row(p) for p in stale_efforts],
+        "stalled_efforts": [effort_row(p) for p in stalled_efforts],
+        "unclear_ownership": [effort_row(p) for p in unclear_ownership],
         "unexamined_scopes": unexamined_scopes,
         "inert_objectives": inert_objectives,
         "claims_awaiting_evaluation": claims_awaiting_evaluation,
@@ -537,9 +529,7 @@ async def review_dashboard(
         "quiet_entries": quiet_entries,
         "waiting_without_blocker": [task_row(t) for t in waiting_no_blocker],
         "delegated_without_owner": [task_row(t) for t in delegated_no_owner],
-        "completed_with_open_tasks": [
-            project_row(p) for p in completed_with_open_tasks
-        ],
+        "completed_with_open_tasks": [effort_row(p) for p in completed_with_open_tasks],
     }
 
 

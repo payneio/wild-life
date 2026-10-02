@@ -211,6 +211,17 @@ projects stalled while 14 had no task at all — wrong in both directions, becau
 prose can assert an action that does not exist and its absence can deny one that
 does.
 
+**S51 · The concern with no finish line.** CSTF is something you keep doing —
+networking, fundraising — with tasks arriving now and then and no end in sight.
+*Must work:* add a task to the thing itself, from its own page, and see the work
+of everything beneath it there too, so working on CSTF is one page rather than
+three. Whether it can finish is something you can change later, not something
+you had to decide when you made it.
+*Guards:* 2026-09-30 — CSTF Networking and CSTF Fundraising were created as
+projects for no reason but that a program page could not hold a task, so one
+concern was spread over three pages and the bouncing between them read as a
+need for tabs.
+
 ---
 
 ## E · Other people
@@ -427,7 +438,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Today | S6 |
 | Timeline, moments, backlinks | S7, S8, S25 |
 | Tasks: create, schedule, bound, rank, block | S10–S14 |
-| Areas, Programs, Projects | S16, S20, S45, S49 |
+| Areas, Efforts | S9, S16, S20, S45, S49, S51 |
 | Outcomes, evaluations, means-end | S15, S16, S18, S19 |
 | Reviews, review dashboard | S17, S18, S20, S45 |
 | Delegations, requests, assignment | S21, S22, S46 |

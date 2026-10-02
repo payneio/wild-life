@@ -17,24 +17,34 @@ import {
   OUTCOME_KIND,
   PLAN_TYPE,
   PRIORITIES,
-  PROGRAM_STATUS,
+  EFFORT_STATUS,
   REVIEW_TYPE,
   TASK_STATUS,
 } from "@/services/api/enums"
 
 // --- field specs (shared by list edit-form + detail view) -------------------
-export const PROGRAM_FIELDS: FieldSpec[] = [
-  { name: "name", label: "Name" },
-  { name: "description", label: "Description", type: "textarea", full: true },
+// List configuration only (`ui-architecture.md`): searchable columns and filter
+// dropdowns. Every name here is a field the API actually returns — the two
+// lists this replaced named `description`, `intended_outcome`,
+// `success_criteria` and `completion_criteria`, none of which existed.
+export const EFFORT_FIELDS: FieldSpec[] = [
+  { name: "name", label: "Name", full: true },
+  { name: "purpose", label: "Purpose", type: "textarea", full: true },
+  { name: "status", label: "Status", type: "select", options: EFFORT_STATUS },
+  { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
   { name: "area_id", label: "Area", type: "entity", lookup: "area" },
-  { name: "status", label: "Status", type: "select", options: PROGRAM_STATUS },
-  { name: "intended_outcome", label: "Intended outcome", type: "textarea" },
-  { name: "success_criteria", label: "Success criteria", type: "textarea" },
+  { name: "parent_id", label: "Within", type: "entity", lookup: "effort" },
+  // No `next_action`: it is derived from the task list, so searching an effort
+  // by it finds text the task itself already answers with.
   { name: "start_date", label: "Start", type: "date" },
+  { name: "target_date", label: "Target", type: "date" },
   { name: "ended_date", label: "Ended", type: "date" },
+  // No `last_activity_date` either: it is folded from this effort's moments and
+  // tasks per read, so an edit field would offer to type over a fact.
   { name: "category", label: "Health category", type: "select", options: HEALTH_CATEGORY },
-  { name: "review_frequency", label: "Review frequency" },
-  { name: "reporting_cadence", label: "Reporting cadence" },
+  { name: "review_frequency", label: "Review frequency", placeholder: "inherits" },
+  { name: "accountable_owner_id", label: "Accountable", type: "entity", lookup: "people" },
+  { name: "responsible_lead_id", label: "Lead", type: "entity", lookup: "people" },
 ]
 
 export const MOMENT_FIELDS: FieldSpec[] = [
@@ -73,8 +83,7 @@ export const TASK_FIELDS: FieldSpec[] = [
   { name: "status", label: "Status", type: "select", options: TASK_STATUS },
   { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
   { name: "area_id", label: "Area", type: "entity", lookup: "area" },
-  { name: "program_id", label: "Program", type: "entity", lookup: "program" },
-  { name: "project_id", label: "Project", type: "entity", lookup: "project" },
+  { name: "effort_id", label: "Effort", type: "entity", lookup: "effort" },
   { name: "assignee_id", label: "Assignee", type: "entity", lookup: "people" },
   { name: "responsible_id", label: "Responsible", type: "entity", lookup: "people" },
   { name: "scheduled_date", label: "Scheduled", type: "date" },
@@ -133,7 +142,7 @@ export const PROTOCOL_FIELDS: FieldSpec[] = [
   { name: "category", label: "Category" },
   { name: "paused", label: "Paused", type: "checkbox" },
   { name: "area_id", label: "Area", type: "entity", lookup: "area" },
-  { name: "program_id", label: "Program", type: "entity", lookup: "program" },
+  { name: "effort_id", label: "Effort", type: "entity", lookup: "effort" },
   { name: "duration", label: "Duration", placeholder: "4-6 wk" },
   { name: "start_date", label: "Start", type: "date" },
   { name: "end_date", label: "End", type: "date" },
@@ -170,25 +179,6 @@ export const AREA_FIELDS: FieldSpec[] = [
   { name: "review_frequency", label: "Review frequency", placeholder: "weekly / monthly" },
   { name: "accountable_owner_id", label: "Accountable owner", type: "entity", lookup: "people" },
   { name: "description", label: "Description", type: "textarea", full: true },
-]
-
-export const PROJECT_FIELDS: FieldSpec[] = [
-  { name: "name", label: "Name", full: true },
-  { name: "description", label: "Description", type: "textarea", full: true },
-  { name: "status", label: "Status", type: "select", options: ["proposed", "active", "waiting", "paused", "completed", "cancelled", "archived"] },
-  { name: "priority", label: "Priority", type: "select", options: PRIORITIES },
-  { name: "program_id", label: "Program", type: "entity", lookup: "program" },
-  { name: "intended_outcome", label: "Intended outcome", type: "textarea", full: true },
-  { name: "completion_criteria", label: "Completion criteria", type: "textarea", full: true },
-  // No `next_action`: it is derived from the task list, so searching a project
-  // by it finds text the task itself already answers with.
-  { name: "start_date", label: "Start", type: "date" },
-  { name: "target_date", label: "Target", type: "date" },
-  // No `last_activity_date` either: it is folded from this project's moments and
-  // tasks per read, so an edit field would offer to type over a fact.
-  { name: "review_frequency", label: "Review frequency", placeholder: "inherits" },
-  { name: "accountable_owner_id", label: "Accountable", type: "entity", lookup: "people" },
-  { name: "responsible_lead_id", label: "Lead", type: "entity", lookup: "people" },
 ]
 
 export const OUTCOME_FIELDS: FieldSpec[] = [

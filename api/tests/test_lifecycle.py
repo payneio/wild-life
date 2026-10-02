@@ -14,9 +14,8 @@ from wild_life.lifecycle import (
 )
 from wild_life.schemas.common import (
     AreaStatus,
+    EffortStatus,
     OutcomeStatus,
-    ProgramStatus,
-    ProjectStatus,
     RoutineStatus,
     TaskStatus,
 )
@@ -28,8 +27,7 @@ from wild_life.schemas.organizations import OrgStatus
 # leaving it unclassified impossible.
 STATUS_UNIONS: dict[str, Any] = {
     "task": TaskStatus,
-    "project": ProjectStatus,
-    "program": ProgramStatus,
+    "effort": EffortStatus,
     "outcome": OutcomeStatus,
     "area": AreaStatus,
     "routine": RoutineStatus,
@@ -43,7 +41,9 @@ def test_phase_mapping() -> None:
     assert phase_of("task", "waiting") == "blocked"
     assert phase_of("task", "completed") == "done"
     assert phase_of("task", "in_progress") == "active"
-    assert phase_of("project", "paused") == "blocked"
+    assert phase_of("effort", "paused") == "blocked"
+    # Held without expecting work is still live — never stalled, never over.
+    assert phase_of("effort", "monitoring") == "active"
     assert phase_of("task", "bogus") is None
     assert phase_of("unknown_entity", "x") is None
     assert phase_of("task", None) is None
@@ -76,8 +76,7 @@ def test_no_unclassified_entities_in_table() -> None:
 
 def test_closed_statuses() -> None:
     assert closed_statuses("task") == {"completed", "cancelled"}
-    # `archived` is closed for a project but only `done`-by-phase, not cancelled.
-    assert closed_statuses("project") == {"completed", "cancelled", "archived"}
+    assert closed_statuses("effort") == {"completed", "cancelled"}
     # Dormant is not closed — you still file work under an inactive area/org.
     assert closed_statuses("area") == {"archived"}
     assert closed_statuses("organization") == {"archived"}

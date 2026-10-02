@@ -28,22 +28,16 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
         "completed": "done",
         "cancelled": "cancelled",
     },
-    "project": {
+    "effort": {
         "proposed": "backlog",
         "active": "active",
+        # Held without expecting work — a condition you carry, a relationship you
+        # keep. Live, and the one live status that is never *stalled*: nothing
+        # available is the expected state, not a failure.
+        "monitoring": "active",
         "waiting": "blocked",
         "paused": "blocked",
         "completed": "done",
-        "cancelled": "cancelled",
-        "archived": "done",
-    },
-    "program": {
-        "proposed": "backlog",
-        "active": "active",
-        # Watched rather than pushed on — a condition you carry is still live.
-        "monitoring": "active",
-        "paused": "blocked",
-        "resolved": "done",
         "cancelled": "cancelled",
     },
     "outcome": {
@@ -115,7 +109,7 @@ def statuses_in(entity_type: str, *phases: LifecyclePhase) -> set[str]:
     """The statuses of ``entity_type`` sitting in any of ``phases``.
 
     The general form of ``closed_statuses``, for callers whose question is not
-    "is it over". ``Project.next_action`` asks a wider one — a task that is
+    "is it over". ``Effort.next_action`` asks a wider one — a task that is
     blocked is not *available*, which is the same distinction GTD draws by
     keeping "waiting for" off the next-action lists.
     """

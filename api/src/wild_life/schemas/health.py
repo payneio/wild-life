@@ -24,7 +24,7 @@ class MedicationCreate(BaseModel):
     brand: str | None = None
     med_type: MedType = "supplement"
     reason: str | None = None
-    program_id: uuid.UUID | None = None
+    effort_id: uuid.UUID | None = None
     prescriber_id: uuid.UUID | None = None
     pharmacy_id: uuid.UUID | None = None
     instructions: str | None = None
@@ -36,7 +36,7 @@ class MedicationUpdate(BaseModel):
     brand: str | None = None
     med_type: MedType | None = None
     reason: str | None = None
-    program_id: uuid.UUID | None = None
+    effort_id: uuid.UUID | None = None
     prescriber_id: uuid.UUID | None = None
     pharmacy_id: uuid.UUID | None = None
     instructions: str | None = None
@@ -48,7 +48,7 @@ class MedicationRead(Entity):
     brand: str | None
     med_type: MedType
     reason: str | None
-    program_id: uuid.UUID | None
+    effort_id: uuid.UUID | None
     prescriber_id: uuid.UUID | None
     pharmacy_id: uuid.UUID | None
     instructions: str | None

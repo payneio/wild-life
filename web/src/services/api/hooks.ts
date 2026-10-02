@@ -37,8 +37,7 @@ import type {
   RecurrenceScope,
   Organization,
   Person,
-  Program,
-  Project,
+  Effort,
   Protocol,
   RegimenEntry,
   Resource,
@@ -54,8 +53,7 @@ import type {
 
 // --- CRUD resources ---
 export const areas = createCrud<Area>("areas")
-export const programs = createCrud<Program>("programs")
-export const projects = createCrud<Project>("projects")
+export const efforts = createCrud<Effort>("efforts")
 export const tasks = createCrud<Task>("tasks")
 export const people = createCrud<Person>("people")
 export const organizations = createCrud<Organization>("organizations")

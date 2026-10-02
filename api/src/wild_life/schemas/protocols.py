@@ -13,7 +13,7 @@ class ProtocolCreate(BaseModel):
     category: str | None = None
     purpose: str | None = None
     paused: bool = False
-    program_id: uuid.UUID | None = None
+    effort_id: uuid.UUID | None = None
     start_date: date | None = None
     end_date: date | None = None
     duration: str | None = None
@@ -26,7 +26,7 @@ class ProtocolUpdate(BaseModel):
     category: str | None = None
     purpose: str | None = None
     paused: bool | None = None
-    program_id: uuid.UUID | None = None
+    effort_id: uuid.UUID | None = None
     start_date: date | None = None
     end_date: date | None = None
     duration: str | None = None
@@ -39,7 +39,7 @@ class ProtocolRead(Entity):
     category: str | None
     purpose: str | None
     paused: bool
-    program_id: uuid.UUID | None
+    effort_id: uuid.UUID | None
     start_date: date | None
     end_date: date | None
     duration: str | None

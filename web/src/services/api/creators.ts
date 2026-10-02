@@ -1,5 +1,5 @@
 import { people } from "@/services/api/hooks"
-import { REGISTRY } from "@/services/api/registry"
+import { REGISTRY, type CreateRequirement } from "@/services/api/registry"
 import type { Body } from "@/services/api/crud"
 import type { MentionResult } from "@/services/api/mentions"
 import type { EntityType } from "@/services/api/types"
@@ -12,7 +12,7 @@ import type { EntityType } from "@/services/api/types"
  */
 export interface Creator {
   create: (name: string, defaults?: Body) => Promise<MentionResult>
-  requires: readonly string[]
+  requires: readonly CreateRequirement[]
 }
 
 /**

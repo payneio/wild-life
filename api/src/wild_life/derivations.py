@@ -8,8 +8,8 @@ showed before this existed, with every metric and every goal in Health.
 
 So a metric can name a *derivation* instead: a computation over rows already
 here, evaluated on read, with no entry UI and nothing to remember. The metric's
-root says what to compute over — throughput for a program means that program's
-completed tasks.
+root says what to compute over — throughput for an effort means the tasks
+completed in it and beneath it.
 
 Only computations with data behind them today are registered. `project_cycle_time`
 is absent on purpose: of 36 projects only 2 have ever completed, so it would draw a
@@ -27,7 +27,7 @@ from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import regimen
-from wild_life.hierarchy import tasks_rooted_at
+from wild_life.hierarchy import efforts_in_area, efforts_under, tasks_rooted_at
 from wild_life.models.metrics import Metric, MetricEntry
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
@@ -123,16 +123,24 @@ async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Poin
     low-adherence check runs on — surfaced as a series rather than recomputed, so
     the two can't drift into disagreeing about what adherence means.
     """
+    # Rooted like throughput: an effort's adherence is every protocol at or
+    # beneath it, so a parent sees its children's regimens rather than only the
+    # ones filed on itself.
+    if metric.entity_type == "effort":
+        scope = Protocol.effort_id.in_(efforts_under(metric.entity_id))
+    elif metric.entity_type == "area":
+        scope = or_(
+            Routine.area_id == metric.entity_id,
+            Protocol.effort_id.in_(efforts_in_area(metric.entity_id)),
+        )
+    else:
+        return []
     routines = list(
         (
             await session.execute(
                 select(Routine)
                 .join(Protocol, Protocol.id == Routine.protocol_id)
-                .where(
-                    Protocol.program_id == metric.entity_id
-                    if metric.entity_type == "program"
-                    else Routine.area_id == metric.entity_id
-                )
+                .where(scope)
             )
         )
         .scalars()

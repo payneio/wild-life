@@ -9,10 +9,10 @@ Two axioms live here.
 
 **A10 — cadence inherits, examination does not.** A cadence declared anywhere
 applies to everything beneath it unless overridden, so a hierarchy does not need
-a declaration per node: 21 of 24 programs declare none and inherit their area's.
-Examination stays explicit and names the scopes it covered, because looking at a
-program is not automatically looking at each of its projects — that is the whole
-point of having altitudes.
+a declaration per node: 21 of 24 programs declared none and inherited their
+area's. Examination stays explicit and names the scopes it covered, because
+looking at an effort is not automatically looking at each effort beneath it —
+that is the whole point of having altitudes.
 
 **A1 — a scope unexamined past its cadence is a failure of attention**, at every
 altitude. This replaced a predicate that measured something else entirely: the
@@ -29,7 +29,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life.models.core import Area, Program, Project
+from wild_life.models.core import Area, Effort
 from wild_life.models.reviews import Review
 
 #: How long a cadence allows between examinations. Absent from this map means
@@ -65,13 +65,11 @@ class Attention:
     def __init__(
         self,
         areas: list[Area],
-        programs: list[Program],
-        projects: list[Project],
+        efforts: list[Effort],
         examined: dict[str, date],
     ) -> None:
         self.areas = areas
-        self.programs = programs
-        self.projects = projects
+        self.efforts = efforts
         self._examined = examined
         self._parent: dict[str, str | None] = {}
         self._own: dict[str, str | None] = {}
@@ -81,29 +79,23 @@ class Attention:
         # a failure nobody could have avoided.
         self._born: dict[str, date] = {}
         for a in areas:
-            self._parent[scope_ref("area", a.id)] = None
-            born = getattr(a, "created_at", None)
-            if born is not None:
-                self._born[scope_ref("area", a.id)] = born.date()
-            self._own[scope_ref("area", a.id)] = a.review_frequency
-        for p in programs:
-            self._parent[scope_ref("program", p.id)] = (
-                scope_ref("area", p.area_id) if p.area_id else None
+            self._note(scope_ref("area", a.id), None, a)
+        for e in efforts:
+            parent = (
+                scope_ref("effort", e.parent_id)
+                if e.parent_id
+                else scope_ref("area", e.area_id)
+                if e.area_id
+                else None
             )
-            born = getattr(p, "created_at", None)
-            if born is not None:
-                self._born[scope_ref("program", p.id)] = born.date()
-            self._own[scope_ref("program", p.id)] = p.review_frequency
-        for pr in projects:
-            self._parent[scope_ref("project", pr.id)] = (
-                scope_ref("program", pr.program_id) if pr.program_id else None
-            )
-            born = getattr(pr, "created_at", None)
-            if born is not None:
-                self._born[scope_ref("project", pr.id)] = born.date()
-            self._own[scope_ref("project", pr.id)] = getattr(
-                pr, "review_frequency", None
-            )
+            self._note(scope_ref("effort", e.id), parent, e)
+
+    def _note(self, ref: str, parent: str | None, obj: object) -> None:
+        self._parent[ref] = parent
+        born = getattr(obj, "created_at", None)
+        if born is not None:
+            self._born[ref] = born.date()
+        self._own[ref] = getattr(obj, "review_frequency", None)
 
     @staticmethod
     def examined_from(reviews: list) -> dict[str, date]:  # noqa: ANN001
@@ -126,11 +118,10 @@ class Attention:
     @classmethod
     async def load(cls, session: AsyncSession) -> Attention:
         areas = list((await session.execute(select(Area))).scalars().all())
-        programs = list((await session.execute(select(Program))).scalars().all())
-        projects = list((await session.execute(select(Project))).scalars().all())
+        efforts = list((await session.execute(select(Effort))).scalars().all())
 
         rows = list((await session.execute(select(Review))).scalars().all())
-        return cls(areas, programs, projects, cls.examined_from(rows))
+        return cls(areas, efforts, cls.examined_from(rows))
 
     def cadence(self, ref: str) -> str | None:
         """The effective cadence: this scope's, or the nearest ancestor's.

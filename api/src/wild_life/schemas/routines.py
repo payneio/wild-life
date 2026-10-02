@@ -42,7 +42,7 @@ class RoutineCreate(BaseModel):
     expected_minutes: int | None = None
     sort_order: int = 0
     area_id: uuid.UUID | None = None
-    program_id: uuid.UUID | None = None
+    effort_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
     status: RoutineStatus = "active"
     start_date: date | None = None
@@ -84,7 +84,7 @@ class RoutineUpdate(BaseModel):
     expected_minutes: int | None = None
     sort_order: int | None = None
     area_id: uuid.UUID | None = None
-    program_id: uuid.UUID | None = None
+    effort_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
     status: RoutineStatus | None = None
     start_date: date | None = None
@@ -113,7 +113,7 @@ class RoutineRead(Entity):
     expected_minutes: int | None
     sort_order: int
     area_id: uuid.UUID | None
-    program_id: uuid.UUID | None
+    effort_id: uuid.UUID | None
     responsible_id: uuid.UUID | None
     status: RoutineStatus
     start_date: date | None

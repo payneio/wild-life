@@ -441,7 +441,7 @@ async def edit_occurrence(
         status=rule.status,
         protocol_id=rule.protocol_id,
         area_id=rule.area_id,
-        program_id=rule.program_id,
+        effort_id=rule.effort_id,
     )
     session.add(tail)
     await session.flush()

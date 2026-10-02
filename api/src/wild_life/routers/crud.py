@@ -29,6 +29,8 @@ def crud_router(
     order_by: Any | None = None,
     list_filter: Callable[[Any, Mapping[str, str]], Any] | None = None,
     on_write: Callable[[AsyncSession, Any], Awaitable[None]] | None = None,
+    before_write: Callable[[AsyncSession, Any, dict[str, Any]], Awaitable[None]]
+    | None = None,
     on_delete: Callable[[AsyncSession, UUID], Awaitable[None]] | None = None,
     source_type: str | None = None,
 ) -> APIRouter:
@@ -47,7 +49,14 @@ def crud_router(
     their Log is missing something. ``source_type`` names the type for the
     delete path, so removing a row takes its moments with it — a timeline that
     keeps asserting a finish you undid is worse than one that lags. ``on_delete``
-    is for rows whose children carry moments and vanish by cascade.
+    is for rows whose children carry moments and vanish by cascade, and for
+    refusing a delete the database cannot see the reason for.
+
+    ``before_write`` runs on create and update after the payload is applied and
+    before the flush, with the fields the caller actually sent. It is where a
+    row whose shape the constraints cannot fully state — a tree that must not
+    become a cycle — gets checked and finished, so the check cannot be skipped
+    by the one writer that forgot to call it.
     """
     router = APIRouter(prefix=prefix, tags=[tag])
 
@@ -66,7 +75,10 @@ def crud_router(
         payload: create_schema,  # type: ignore[valid-type]
         session: AsyncSession = Depends(get_session),
     ) -> Any:
-        obj = model(**payload.model_dump())
+        values = payload.model_dump()
+        obj = model(**values)
+        if before_write is not None:
+            await before_write(session, obj, values)
         session.add(obj)
         await session.flush()
         await session.refresh(obj)
@@ -118,8 +130,11 @@ def crud_router(
         obj = await session.get(model, item_id)
         if obj is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-        for field, value in payload.model_dump(exclude_unset=True).items():
+        values = payload.model_dump(exclude_unset=True)
+        for field, value in values.items():
             setattr(obj, field, value)
+        if before_write is not None:
+            await before_write(session, obj, values)
         await session.flush()
         await session.refresh(obj)
         if on_write is not None:
@@ -147,7 +162,7 @@ def crud_router(
             await on_delete(session, item_id)
         await session.delete(obj)
         # Flushed here, not left to the session's commit-on-success. A delete a
-        # foreign key refuses — a program still holding projects — otherwise
+        # foreign key refuses — an effort still holding efforts — otherwise
         # fails *after* the route has returned, and the caller is told 204 for a
         # row that is still there. Inside the route it reaches the handler and
         # comes back a 409.

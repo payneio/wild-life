@@ -32,7 +32,7 @@ export function ProtocolDetail({ entity, onClose }: { entity: Entity; onClose: (
 
       <RecordSection title="Context">
         <F.Ref field="provider_id" label="Provider" lookup="people" />
-        <F.Ref field="program_id" label="Program" lookup="program" />
+        <F.Ref field="effort_id" label="Effort" lookup="effort" />
         <F.Textarea field="adjustments" label="Adjustments" />
       </RecordSection>
     </Record>

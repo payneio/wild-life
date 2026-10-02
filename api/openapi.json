@@ -1406,8 +1406,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -1548,8 +1547,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -1707,8 +1705,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -1920,6 +1917,687 @@
           }
         },
         "title": "DoseLogCreate",
+        "type": "object"
+      },
+      "EffortCreate": {
+        "properties": {
+          "accountable_owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accountable Owner Id"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gastrointestinal",
+                  "cardiovascular",
+                  "dermatologic",
+                  "musculoskeletal",
+                  "urologic",
+                  "auditory",
+                  "mental_health",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "ended_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended Date"
+          },
+          "involves": {
+            "default": [],
+            "items": {
+              "enum": [
+                "area",
+                "effort",
+                "task",
+                "routine",
+                "outcome",
+                "metric",
+                "metric_group",
+                "person",
+                "organization",
+                "location",
+                "review",
+                "resource",
+                "decision",
+                "medication",
+                "protocol",
+                "insurance_plan",
+                "allergy",
+                "moment"
+              ],
+              "type": "string"
+            },
+            "title": "Involves",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "priority": {
+            "default": "medium",
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "responsible_lead_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Lead Id"
+          },
+          "review_frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Frequency"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "status": {
+            "default": "proposed",
+            "enum": [
+              "proposed",
+              "active",
+              "monitoring",
+              "waiting",
+              "paused",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "EffortCreate",
+        "type": "object"
+      },
+      "EffortRead": {
+        "properties": {
+          "accountable_owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accountable Owner Id"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gastrointestinal",
+                  "cardiovascular",
+                  "dermatologic",
+                  "musculoskeletal",
+                  "urologic",
+                  "auditory",
+                  "mental_health",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "ended_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "involves": {
+            "items": {
+              "enum": [
+                "area",
+                "effort",
+                "task",
+                "routine",
+                "outcome",
+                "metric",
+                "metric_group",
+                "person",
+                "organization",
+                "location",
+                "review",
+                "resource",
+                "decision",
+                "medication",
+                "protocol",
+                "insurance_plan",
+                "allergy",
+                "moment"
+              ],
+              "type": "string"
+            },
+            "title": "Involves",
+            "type": "array"
+          },
+          "last_activity_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Activity Date"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Action"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "position": {
+            "title": "Position",
+            "type": "number"
+          },
+          "priority": {
+            "enum": [
+              "low",
+              "medium",
+              "high",
+              "urgent"
+            ],
+            "title": "Priority",
+            "type": "string"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "responsible_lead_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Lead Id"
+          },
+          "review_frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Frequency"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "active",
+              "monitoring",
+              "waiting",
+              "paused",
+              "completed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "updated_at",
+          "name",
+          "purpose",
+          "area_id",
+          "parent_id",
+          "position",
+          "status",
+          "priority",
+          "start_date",
+          "target_date",
+          "ended_date",
+          "accountable_owner_id",
+          "responsible_lead_id",
+          "review_frequency",
+          "category",
+          "involves",
+          "next_action",
+          "last_activity_date"
+        ],
+        "title": "EffortRead",
+        "type": "object"
+      },
+      "EffortUpdate": {
+        "properties": {
+          "accountable_owner_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accountable Owner Id"
+          },
+          "area_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Id"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gastrointestinal",
+                  "cardiovascular",
+                  "dermatologic",
+                  "musculoskeletal",
+                  "urologic",
+                  "auditory",
+                  "mental_health",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "ended_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended Date"
+          },
+          "involves": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "area",
+                    "effort",
+                    "task",
+                    "routine",
+                    "outcome",
+                    "metric",
+                    "metric_group",
+                    "person",
+                    "organization",
+                    "location",
+                    "review",
+                    "resource",
+                    "decision",
+                    "medication",
+                    "protocol",
+                    "insurance_plan",
+                    "allergy",
+                    "moment"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Involves"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "urgent"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "responsible_lead_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsible Lead Id"
+          },
+          "review_frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Frequency"
+          },
+          "start_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Date"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "proposed",
+                  "active",
+                  "monitoring",
+                  "waiting",
+                  "paused",
+                  "completed",
+                  "cancelled"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "target_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Date"
+          }
+        },
+        "title": "EffortUpdate",
         "type": "object"
       },
       "Evaluation": {
@@ -3778,6 +4456,18 @@
             ],
             "title": "Brand"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "instructions": {
             "anyOf": [
               {
@@ -3827,18 +4517,6 @@
             ],
             "title": "Prescriber Id"
           },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
-          },
           "reason": {
             "anyOf": [
               {
@@ -3885,6 +4563,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
           },
           "id": {
             "format": "uuid",
@@ -3939,18 +4629,6 @@
             ],
             "title": "Prescriber Id"
           },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
-          },
           "reason": {
             "anyOf": [
               {
@@ -3976,7 +4654,7 @@
           "brand",
           "med_type",
           "reason",
-          "program_id",
+          "effort_id",
           "prescriber_id",
           "pharmacy_id",
           "instructions",
@@ -4008,6 +4686,18 @@
               }
             ],
             "title": "Brand"
+          },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
           },
           "instructions": {
             "anyOf": [
@@ -4071,18 +4761,6 @@
             ],
             "title": "Prescriber Id"
           },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
-          },
           "reason": {
             "anyOf": [
               {
@@ -4139,8 +4817,7 @@
               "organization",
               "location",
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -4215,8 +4892,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -4485,8 +5161,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -4546,8 +5221,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -4625,8 +5299,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -4722,8 +5395,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -4921,8 +5593,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -5259,8 +5930,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -5333,8 +6003,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -6710,8 +7379,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -7002,8 +7670,7 @@
           "entity_type": {
             "enum": [
               "area",
-              "program",
-              "project",
+              "effort",
               "task",
               "routine",
               "outcome",
@@ -7073,6 +7740,13 @@
             ],
             "title": "Satisfied At"
           },
+          "served_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Served By",
+            "type": "array"
+          },
           "statement": {
             "title": "Statement",
             "type": "string"
@@ -7133,7 +7807,8 @@
           "by_when",
           "satisfied_at",
           "ending_cause",
-          "ending_note"
+          "ending_note",
+          "served_by"
         ],
         "title": "OutcomeRead",
         "type": "object"
@@ -7218,8 +7893,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -8047,969 +8721,6 @@
         "title": "Presence",
         "type": "object"
       },
-      "ProgramCreate": {
-        "properties": {
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "area_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Area Id"
-          },
-          "category": {
-            "anyOf": [
-              {
-                "enum": [
-                  "gastrointestinal",
-                  "cardiovascular",
-                  "dermatologic",
-                  "musculoskeletal",
-                  "urologic",
-                  "auditory",
-                  "mental_health",
-                  "other"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category"
-          },
-          "ended_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ended Date"
-          },
-          "involves": {
-            "default": [],
-            "items": {
-              "enum": [
-                "area",
-                "program",
-                "project",
-                "task",
-                "routine",
-                "outcome",
-                "metric",
-                "metric_group",
-                "person",
-                "organization",
-                "location",
-                "review",
-                "resource",
-                "decision",
-                "medication",
-                "protocol",
-                "insurance_plan",
-                "allergy",
-                "moment"
-              ],
-              "type": "string"
-            },
-            "title": "Involves",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose"
-          },
-          "reporting_cadence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reporting Cadence"
-          },
-          "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
-          },
-          "review_frequency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Frequency"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          },
-          "status": {
-            "default": "proposed",
-            "enum": [
-              "proposed",
-              "active",
-              "monitoring",
-              "paused",
-              "resolved",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "ProgramCreate",
-        "type": "object"
-      },
-      "ProgramRead": {
-        "properties": {
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "area_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Area Id"
-          },
-          "category": {
-            "anyOf": [
-              {
-                "enum": [
-                  "gastrointestinal",
-                  "cardiovascular",
-                  "dermatologic",
-                  "musculoskeletal",
-                  "urologic",
-                  "auditory",
-                  "mental_health",
-                  "other"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "ended_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ended Date"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "involves": {
-            "items": {
-              "enum": [
-                "area",
-                "program",
-                "project",
-                "task",
-                "routine",
-                "outcome",
-                "metric",
-                "metric_group",
-                "person",
-                "organization",
-                "location",
-                "review",
-                "resource",
-                "decision",
-                "medication",
-                "protocol",
-                "insurance_plan",
-                "allergy",
-                "moment"
-              ],
-              "type": "string"
-            },
-            "title": "Involves",
-            "type": "array"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose"
-          },
-          "reporting_cadence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reporting Cadence"
-          },
-          "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
-          },
-          "review_frequency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Frequency"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          },
-          "status": {
-            "enum": [
-              "proposed",
-              "active",
-              "monitoring",
-              "paused",
-              "resolved",
-              "cancelled"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "name",
-          "purpose",
-          "area_id",
-          "status",
-          "start_date",
-          "ended_date",
-          "accountable_owner_id",
-          "responsible_lead_id",
-          "review_frequency",
-          "reporting_cadence",
-          "category",
-          "involves"
-        ],
-        "title": "ProgramRead",
-        "type": "object"
-      },
-      "ProgramUpdate": {
-        "properties": {
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "area_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Area Id"
-          },
-          "category": {
-            "anyOf": [
-              {
-                "enum": [
-                  "gastrointestinal",
-                  "cardiovascular",
-                  "dermatologic",
-                  "musculoskeletal",
-                  "urologic",
-                  "auditory",
-                  "mental_health",
-                  "other"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Category"
-          },
-          "ended_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ended Date"
-          },
-          "involves": {
-            "anyOf": [
-              {
-                "items": {
-                  "enum": [
-                    "area",
-                    "program",
-                    "project",
-                    "task",
-                    "routine",
-                    "outcome",
-                    "metric",
-                    "metric_group",
-                    "person",
-                    "organization",
-                    "location",
-                    "review",
-                    "resource",
-                    "decision",
-                    "medication",
-                    "protocol",
-                    "insurance_plan",
-                    "allergy",
-                    "moment"
-                  ],
-                  "type": "string"
-                },
-                "type": "array"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Involves"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose"
-          },
-          "reporting_cadence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reporting Cadence"
-          },
-          "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
-          },
-          "review_frequency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Frequency"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "proposed",
-                  "active",
-                  "monitoring",
-                  "paused",
-                  "resolved",
-                  "cancelled"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          }
-        },
-        "title": "ProgramUpdate",
-        "type": "object"
-      },
-      "ProjectCreate": {
-        "properties": {
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "priority": {
-            "default": "medium",
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "urgent"
-            ],
-            "title": "Priority",
-            "type": "string"
-          },
-          "program_id": {
-            "format": "uuid",
-            "title": "Program Id",
-            "type": "string"
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose"
-          },
-          "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
-          },
-          "review_frequency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Frequency"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          },
-          "status": {
-            "default": "proposed",
-            "enum": [
-              "proposed",
-              "active",
-              "waiting",
-              "paused",
-              "completed",
-              "cancelled",
-              "archived"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "target_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Date"
-          }
-        },
-        "required": [
-          "name",
-          "program_id"
-        ],
-        "title": "ProjectCreate",
-        "type": "object"
-      },
-      "ProjectRead": {
-        "properties": {
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "last_activity_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Activity Date"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "next_action": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Action"
-          },
-          "priority": {
-            "enum": [
-              "low",
-              "medium",
-              "high",
-              "urgent"
-            ],
-            "title": "Priority",
-            "type": "string"
-          },
-          "program_id": {
-            "format": "uuid",
-            "title": "Program Id",
-            "type": "string"
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose"
-          },
-          "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
-          },
-          "review_frequency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Frequency"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          },
-          "status": {
-            "enum": [
-              "proposed",
-              "active",
-              "waiting",
-              "paused",
-              "completed",
-              "cancelled",
-              "archived"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "target_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Date"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "name",
-          "purpose",
-          "program_id",
-          "status",
-          "priority",
-          "start_date",
-          "target_date",
-          "accountable_owner_id",
-          "responsible_lead_id",
-          "next_action",
-          "last_activity_date",
-          "review_frequency"
-        ],
-        "title": "ProjectRead",
-        "type": "object"
-      },
-      "ProjectUpdate": {
-        "properties": {
-          "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
-          },
-          "name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Name"
-          },
-          "priority": {
-            "anyOf": [
-              {
-                "enum": [
-                  "low",
-                  "medium",
-                  "high",
-                  "urgent"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Priority"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
-          },
-          "purpose": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Purpose"
-          },
-          "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
-          },
-          "review_frequency": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Frequency"
-          },
-          "start_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Start Date"
-          },
-          "status": {
-            "anyOf": [
-              {
-                "enum": [
-                  "proposed",
-                  "active",
-                  "waiting",
-                  "paused",
-                  "completed",
-                  "cancelled",
-                  "archived"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status"
-          },
-          "target_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Date"
-          }
-        },
-        "title": "ProjectUpdate",
-        "type": "object"
-      },
       "PromoteRequest": {
         "description": "Overrides for the promoted Location. Everything is optional \u2014 the point is\nthat the reverse-geocode fills these in and you correct what it got wrong.",
         "properties": {
@@ -9116,6 +8827,18 @@
             ],
             "title": "Duration"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "end_date": {
             "anyOf": [
               {
@@ -9136,18 +8859,6 @@
             "default": false,
             "title": "Paused",
             "type": "boolean"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
           },
           "provider_id": {
             "anyOf": [
@@ -9231,6 +8942,18 @@
             ],
             "title": "Duration"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "end_date": {
             "anyOf": [
               {
@@ -9255,18 +8978,6 @@
           "paused": {
             "title": "Paused",
             "type": "boolean"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
           },
           "provider_id": {
             "anyOf": [
@@ -9317,7 +9028,7 @@
           "category",
           "purpose",
           "paused",
-          "program_id",
+          "effort_id",
           "start_date",
           "end_date",
           "duration",
@@ -9362,6 +9073,18 @@
             ],
             "title": "Duration"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "end_date": {
             "anyOf": [
               {
@@ -9395,18 +9118,6 @@
               }
             ],
             "title": "Paused"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
           },
           "provider_id": {
             "anyOf": [
@@ -9746,8 +9457,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -9841,8 +9551,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -9949,8 +9658,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
+                  "effort",
                   "task",
                   "routine",
                   "outcome",
@@ -10099,8 +9807,7 @@
               "monthly",
               "quarterly",
               "area",
-              "program",
-              "project"
+              "effort"
             ],
             "title": "Review Type",
             "type": "string"
@@ -10184,13 +9891,6 @@
             "title": "Generated For",
             "type": "string"
           },
-          "inactive_programs": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Inactive Programs",
-            "type": "array"
-          },
           "inert_objectives": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -10233,13 +9933,6 @@
             "title": "Overdue Tasks",
             "type": "array"
           },
-          "projects_missing_next_action": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Projects Missing Next Action",
-            "type": "array"
-          },
           "quiet_entries": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -10247,11 +9940,18 @@
             "title": "Quiet Entries",
             "type": "array"
           },
-          "stale_projects": {
+          "stale_efforts": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
             },
-            "title": "Stale Projects",
+            "title": "Stale Efforts",
+            "type": "array"
+          },
+          "stalled_efforts": {
+            "items": {
+              "$ref": "#/components/schemas/DashRow"
+            },
+            "title": "Stalled Efforts",
             "type": "array"
           },
           "unclear_ownership": {
@@ -10288,10 +9988,9 @@
           "overdue_tasks",
           "due_today",
           "untouched_tasks",
-          "stale_projects",
-          "projects_missing_next_action",
+          "stale_efforts",
+          "stalled_efforts",
           "unclear_ownership",
-          "inactive_programs",
           "unexamined_scopes",
           "inert_objectives",
           "claims_awaiting_evaluation",
@@ -10406,8 +10105,7 @@
               "monthly",
               "quarterly",
               "area",
-              "program",
-              "project"
+              "effort"
             ],
             "title": "Review Type",
             "type": "string"
@@ -10540,8 +10238,7 @@
                   "monthly",
                   "quarterly",
                   "area",
-                  "program",
-                  "project"
+                  "effort"
                 ],
                 "type": "string"
               },
@@ -10618,6 +10315,18 @@
             },
             "title": "Days Of Week",
             "type": "array"
+          },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
           },
           "end_date": {
             "anyOf": [
@@ -10731,18 +10440,6 @@
               }
             ],
             "title": "Preferred Time"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
           },
           "protocol_id": {
             "anyOf": [
@@ -11265,6 +10962,18 @@
             "title": "Days Of Week",
             "type": "array"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "end_date": {
             "anyOf": [
               {
@@ -11372,18 +11081,6 @@
               }
             ],
             "title": "Preferred Time"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
           },
           "protocol_id": {
             "anyOf": [
@@ -11522,7 +11219,7 @@
           "expected_minutes",
           "sort_order",
           "area_id",
-          "program_id",
+          "effort_id",
           "responsible_id",
           "status",
           "start_date",
@@ -11594,6 +11291,18 @@
               }
             ],
             "title": "Days Of Week"
+          },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
           },
           "end_date": {
             "anyOf": [
@@ -11725,18 +11434,6 @@
               }
             ],
             "title": "Preferred Time"
-          },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
           },
           "protocol_id": {
             "anyOf": [
@@ -12008,6 +11705,18 @@
             ],
             "title": "Due Date"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "ending_cause": {
             "anyOf": [
               {
@@ -12092,30 +11801,6 @@
             "title": "Priority",
             "type": "string"
           },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
-          },
-          "project_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
           "recurrence": {
             "anyOf": [
               {
@@ -12180,24 +11865,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
+                  "effort"
                 ],
                 "type": "string"
               },
@@ -12495,24 +12163,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
+                  "effort"
                 ],
                 "type": "string"
               },
@@ -12656,6 +12307,18 @@
             ],
             "title": "Due Date"
           },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
           "ending_cause": {
             "anyOf": [
               {
@@ -12734,30 +12397,6 @@
             ],
             "title": "Priority"
           },
-          "program_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Program Id"
-          },
-          "project_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Project Id"
-          },
           "recurrence": {
             "anyOf": [
               {
@@ -12822,24 +12461,7 @@
               {
                 "enum": [
                   "area",
-                  "program",
-                  "project",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
+                  "effort"
                 ],
                 "type": "string"
               },
@@ -14240,6 +13862,198 @@
         "summary": "Outbox",
         "tags": [
           "docket"
+        ]
+      }
+    },
+    "/efforts": {
+      "get": {
+        "operationId": "efforts_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EffortRead"
+                  },
+                  "title": "Response Efforts List",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List All",
+        "tags": [
+          "efforts"
+        ]
+      },
+      "post": {
+        "operationId": "efforts_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EffortCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffortRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "efforts"
+        ]
+      }
+    },
+    "/efforts/{item_id}": {
+      "delete": {
+        "operationId": "efforts_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete",
+        "tags": [
+          "efforts"
+        ]
+      },
+      "get": {
+        "operationId": "efforts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffortRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get One",
+        "tags": [
+          "efforts"
+        ]
+      },
+      "patch": {
+        "operationId": "efforts_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EffortUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EffortRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "efforts"
         ]
       }
     },
@@ -15678,8 +15492,7 @@
                 {
                   "enum": [
                     "area",
-                    "program",
-                    "project",
+                    "effort",
                     "task",
                     "routine",
                     "outcome",
@@ -16731,8 +16544,7 @@
                 {
                   "enum": [
                     "area",
-                    "program",
-                    "project",
+                    "effort",
                     "task",
                     "routine",
                     "outcome",
@@ -16950,8 +16762,7 @@
                 {
                   "enum": [
                     "area",
-                    "program",
-                    "project",
+                    "effort",
                     "task",
                     "routine",
                     "outcome",
@@ -17142,8 +16953,7 @@
                 {
                   "enum": [
                     "area",
-                    "program",
-                    "project",
+                    "effort",
                     "task",
                     "routine",
                     "outcome",
@@ -19589,390 +19399,6 @@
         ]
       }
     },
-    "/programs": {
-      "get": {
-        "operationId": "programs_list",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProgramRead"
-                  },
-                  "title": "Response Programs List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List All",
-        "tags": [
-          "programs"
-        ]
-      },
-      "post": {
-        "operationId": "programs_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProgramCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProgramRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create",
-        "tags": [
-          "programs"
-        ]
-      }
-    },
-    "/programs/{item_id}": {
-      "delete": {
-        "operationId": "programs_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete",
-        "tags": [
-          "programs"
-        ]
-      },
-      "get": {
-        "operationId": "programs_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProgramRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get One",
-        "tags": [
-          "programs"
-        ]
-      },
-      "patch": {
-        "operationId": "programs_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProgramUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProgramRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update",
-        "tags": [
-          "programs"
-        ]
-      }
-    },
-    "/projects": {
-      "get": {
-        "operationId": "projects_list",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProjectRead"
-                  },
-                  "title": "Response Projects List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List All",
-        "tags": [
-          "projects"
-        ]
-      },
-      "post": {
-        "operationId": "projects_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProjectCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create",
-        "tags": [
-          "projects"
-        ]
-      }
-    },
-    "/projects/{item_id}": {
-      "delete": {
-        "operationId": "projects_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete",
-        "tags": [
-          "projects"
-        ]
-      },
-      "get": {
-        "operationId": "projects_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get One",
-        "tags": [
-          "projects"
-        ]
-      },
-      "patch": {
-        "operationId": "projects_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProjectUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update",
-        "tags": [
-          "projects"
-        ]
-      }
-    },
     "/protocols": {
       "get": {
         "operationId": "protocols_list",
@@ -21646,7 +21072,7 @@
           },
           {
             "in": "query",
-            "name": "program_id",
+            "name": "effort_id",
             "required": false,
             "schema": {
               "anyOf": [
@@ -21658,24 +21084,7 @@
                   "type": "null"
                 }
               ],
-              "title": "Program Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "project_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "uuid",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Project Id"
+              "title": "Effort Id"
             }
           },
           {

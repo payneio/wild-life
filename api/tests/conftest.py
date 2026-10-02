@@ -110,9 +110,10 @@ _MARKED = (
     # which one it had been at.
     ("locations", "name"),
     ("tasks", "title"),
-    ("projects", "name"),
     ("protocols", "name"),
-    ("programs", "name"),
+    # One statement takes a whole test subtree: the parent key is NO ACTION, so
+    # it is checked once the children are gone too.
+    ("efforts", "name"),
     ("areas", "name"),
 )
 

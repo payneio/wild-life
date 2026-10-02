@@ -117,13 +117,13 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     # meeting does, and "9am" without "for an hour" cannot be drawn.
     expected_minutes: Mapped[int | None] = mapped_column(Integer)
 
-    # Context (standalone routines file under an area/program; med/protocol routines
+    # Context (standalone routines file under an area/effort; med/protocol routines
     # derive liveness from their parent instead).
     area_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("areas.id", ondelete="SET NULL"), index=True
     )
-    program_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("programs.id", ondelete="SET NULL"), index=True
+    effort_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("efforts.id", ondelete="SET NULL"), index=True
     )
     responsible_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL")
@@ -221,7 +221,7 @@ class RuleLink(UUIDPrimaryKey, Base):
 
     Typed FKs could not carry this. An occasion rule concerns whatever the meeting
     is about (`subject`), everyone expected at it (`participant`, plural) and where
-    it happens (`place`) — and ``medication_id``/``area_id``/``program_id`` can
+    it happens (`place`) — and ``medication_id``/``area_id``/``effort_id`` can
     express none of those. The existing FKs stay for now because the regimen reads
     them; they are the rule's *filing*, while this is its *subject matter*.
     """

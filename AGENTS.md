@@ -3,7 +3,7 @@
 ## Overview
 
 A single-user life-management app — CRM / Calendar / Journal / Planner. One
-person's system for areas, programs, projects, tasks, people, routines, goals,
+person's system for areas, efforts, tasks, people, routines, goals,
 metrics, notes, health, and reviews. This is a monorepo: a FastAPI backend
 (`api/`) and a React SPA (`web/`), deployed together by [Wild PC](https://git.civilsociety.dev/wild-cloud/wild-pc).
 
@@ -37,7 +37,7 @@ preserved here under `web/` and `api/`.
   `tasks`, `requests`, `commitments` or `delegations` — it is what the migration
   will cite, and `/data/repos/docket/docs/plan.md` is the order of work.
 - **`api/`** — the authoritative model and REST surface. Read **@api/CLAUDE.md**
-  before non-trivial backend work: it documents the Area→Program→Project→Task
+  before non-trivial backend work: it documents the Area→Effort→…→Task
   hierarchy, every entity/router, the pure-ASGI bearer auth, the isolated
   `wild_life` Postgres schema, and Alembic migrations.
 - **`web/`** — talks to the API over HTTP + one SSE stream. Base URL from

@@ -15,10 +15,11 @@ import { recordVisit } from "@/lib/recentRecords"
  * bands: what is offered, in what order, and what is deliberately not.
  */
 
-const PROJECTS = [
+const EFFORTS = [
   {
     id: "p-stale",
     name: "Wild Directory",
+    parent_id: null,
     status: "active",
     next_action: "Draft the schema",
     last_activity_date: "2026-07-17",
@@ -26,6 +27,7 @@ const PROJECTS = [
   {
     id: "p-fresh",
     name: "Wild PC",
+    parent_id: null,
     status: "active",
     next_action: "Write up the Castle post",
     last_activity_date: "2026-08-24",
@@ -33,6 +35,7 @@ const PROJECTS = [
   {
     id: "p-stalled",
     name: "Condo",
+    parent_id: null,
     status: "active",
     next_action: null,
     last_activity_date: "2026-08-25",
@@ -40,9 +43,27 @@ const PROJECTS = [
   {
     id: "p-done",
     name: "Old thing",
-    status: "archived",
+    parent_id: null,
+    status: "completed",
     next_action: "Should never show",
     last_activity_date: "2026-08-25",
+  },
+  // A parent whose next action is its child's task, read up the tree.
+  {
+    id: "p-cstf",
+    name: "CSTF",
+    parent_id: null,
+    status: "active",
+    next_action: "Submit the concept note",
+    last_activity_date: "2026-07-01",
+  },
+  {
+    id: "p-fund",
+    name: "CSTF: Fundraising",
+    parent_id: "p-cstf",
+    status: "active",
+    next_action: "Submit the concept note",
+    last_activity_date: "2026-07-01",
   },
 ]
 
@@ -50,7 +71,7 @@ vi.mock("@/services/api/hooks", async () => {
   const actual = await vi.importActual<Record<string, unknown>>("@/services/api/hooks")
   return {
     ...actual,
-    projects: { useList: () => ({ data: PROJECTS }) },
+    efforts: { useList: () => ({ data: EFFORTS }) },
     useSearch: () => ({ data: [], isFetching: false }),
   }
 })
@@ -77,7 +98,7 @@ function bandRows(title: string): string[] {
 describe("the ⌘K launcher, before anything is typed", () => {
   beforeEach(() => localStorage.clear())
 
-  it("offers live projects newest-worked first", () => {
+  it("offers live efforts newest-worked first", () => {
     mount()
     const rows = bandRows("live work")
     expect(rows[0]).toContain("Wild PC")
@@ -89,14 +110,23 @@ describe("the ⌘K launcher, before anything is typed", () => {
     expect(screen.getByText(/Write up the Castle post/)).toBeInTheDocument()
   })
 
-  it("withholds a project with no available action", () => {
+  it("withholds an effort with no available action", () => {
     // Stalled is a real finding and this is not where it is reported: the band
     // answers "what could I start", and the answer for Condo is nothing.
     mount()
     expect(bandRows("live work").join(" ")).not.toContain("Condo")
   })
 
-  it("withholds a finished project however recently it moved", () => {
+  it("offers one action once, from the effort it lives in", () => {
+    // CSTF's next action is Fundraising's task. Listing both is one choice
+    // shown as two; the child is where the work is, so the child is offered.
+    mount()
+    const rows = bandRows("live work").join(" | ")
+    expect(rows).toContain("CSTF: Fundraising")
+    expect(rows.match(/Submit the concept note/g)).toHaveLength(1)
+  })
+
+  it("withholds a finished effort however recently it moved", () => {
     mount()
     expect(screen.queryByText("Old thing")).not.toBeInTheDocument()
   })
@@ -111,8 +141,8 @@ describe("the ⌘K launcher, before anything is typed", () => {
   })
 
   it("does not offer the record you are already looking at", () => {
-    recordVisit("project", "p-fresh", "Wild PC")
-    mount("/projects/p-fresh")
+    recordVisit("effort", "p-fresh", "Wild PC")
+    mount("/efforts/p-fresh")
     expect(screen.queryByText("recent")).not.toBeInTheDocument()
   })
 })

@@ -13,12 +13,27 @@ acceptance criteria without three sets of nullable FKs.
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, Float, ForeignKey, Index, Text
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Text,
+    cast,
+    distinct,
+    func,
+    literal_column,
+    select,
+)
+from sqlalchemy.dialects.postgresql import ARRAY, UUID
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from wild_life.db.base import Base
+from wild_life.models.intentions import TaskObjective
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+from wild_life.models.tasks import Task
 
 
 class Outcome(UUIDPrimaryKey, TimestampMixin, Base):
@@ -108,3 +123,31 @@ class OutcomeEvaluation(UUIDPrimaryKey, TimestampMixin, Base):
     #: which is a different answer from "no" and worth keeping apart from it.
     holds: Mapped[bool | None] = mapped_column(Boolean)
     note: Mapped[str | None] = mapped_column(Text)
+
+
+# `Outcome.served_by` — read-only, computed, never stored.
+#
+# domain.md → *An outcome has one home and many contributors*. The home is
+# `entity_type`/`entity_id`: the scope that holds the claim to account. Which
+# scopes *serve* it is read off the tasks that contribute (`task_objectives`),
+# as `type:id` refs — the convention `reviews.entities_reviewed` already uses.
+# A link table beside it would be a second writer of the same fact, and the
+# first time someone filed a contributing task elsewhere and forgot the link,
+# the two would disagree about what the work was for.
+Outcome.served_by = column_property(
+    func.coalesce(
+        select(
+            func.array_agg(
+                distinct(
+                    Task.scope_type + literal_column("':'") + cast(Task.scope_id, Text)
+                )
+            )
+        )
+        .select_from(TaskObjective)
+        .join(Task, Task.id == TaskObjective.task_id)
+        .where(TaskObjective.outcome_id == Outcome.id, Task.scope_id.isnot(None))
+        .scalar_subquery(),
+        literal_column("'{}'::text[]"),
+        type_=ARRAY(Text),
+    )
+)

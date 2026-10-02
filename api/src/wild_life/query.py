@@ -45,8 +45,7 @@ from wild_life.models import (
     Organization,
     Outcome,
     Person,
-    Program,
-    Project,
+    Effort,
     Protocol,
     Resource,
     Review,
@@ -60,8 +59,7 @@ TYPE_TO_MODEL: dict[str, type[Any]] = {
     "organization": Organization,
     "location": Location,
     "area": Area,
-    "program": Program,
-    "project": Project,
+    "effort": Effort,
     "task": Task,
     "routine": Routine,
     "outcome": Outcome,
@@ -101,11 +99,10 @@ SEARCH_FIELDS: dict[str, tuple[str, list[str]]] = {
         ],
     ),
     "area": ("name", ["name", "purpose"]),
-    "program": ("name", ["name", "purpose"]),
-    # No `next_action`: it is the title of a task this project already holds, so
-    # searching it would return the project as a second hit for text the task
+    # No `next_action`: it is the title of a task this effort already holds, so
+    # searching it would return the effort as a second hit for text the task
     # itself answers with.
-    "project": ("name", ["name", "purpose"]),
+    "effort": ("name", ["name", "purpose"]),
     "task": ("title", ["title", "description"]),
     "routine": ("name", ["name", "frequency", "tracking_method", "rationale"]),
     "outcome": ("statement", ["statement", "description"]),
@@ -229,7 +226,7 @@ def apply_query(
 
     ``handled`` names params the caller has already turned into a clause of its
     own. Without it a route that widens a filter — ``?area_id=`` on tasks, which
-    reaches through the area's programs and projects — would have its clause
+    reaches through every effort in the area — would have its clause
     ANDed with the plain column match this applies, and the two together answer
     with only the rows filed at that exact level.
     """

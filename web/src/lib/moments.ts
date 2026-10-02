@@ -239,21 +239,25 @@ export function groupMomentsByDay(
 }
 
 /**
- * The standing thing a moment belongs to — its program, or failing that its area.
+ * The standing thing a moment belongs to — the outermost effort it sits in, or
+ * failing that its area.
  *
- * Almost nothing says so directly: of 1,554 subject links, 61 point at a program
- * and 88 at an area, while **1,211 point at a task**. So a theme is *derived*
- * the way a breadcrumb is, by walking the subject's ancestry — task → project →
- * program → area — using the `parent` each object already declares. That is not
- * inventing a claim: it is what the hierarchy means, and `refOf` has always
+ * Almost nothing says so directly: of 1,554 subject links, 61 pointed at a
+ * program and 88 at an area, while **1,211 pointed at a task**. So a theme is
+ * *derived* the way a breadcrumb is, by walking the subject's ancestry — task →
+ * effort → … → area — using the `parent` each object already declares. That is
+ * not inventing a claim: it is what the hierarchy means, and `refOf` has always
  * resolved a display parent this way rather than storing a second copy.
+ *
+ * Outermost, not nearest: a thread is a standing concern, and the effort
+ * directly under an area is the one that names it. Stopping at the nearest
+ * would split one concern into a thread per sub-effort — the granularity the
+ * program rung gave themes before efforts nested.
  *
  * A moment can therefore show a thread it never named, which is the point: the
  * threads running through a life are mostly implicit, and drawing them is the
  * difference between a list of events and a shape.
  */
-export const THEME_TYPES: readonly EntityType[] = ["program", "area"]
-
 export interface Theme {
   type: EntityType
   id: string

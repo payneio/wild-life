@@ -22,8 +22,8 @@ from wild_life.db.base import Base
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 
 
-# A task hangs off exactly one rung of Area → Program → Project, or off none at
-# all while it is still in the inbox. Not "exactly one": capture takes a title
+# A task hangs off exactly one scope — an area or an effort at any depth — or off
+# none at all while it is still in the inbox. Not "exactly one": capture takes a title
 # and nothing else, so unfiled is a designed state, not a defect.
 class Task(UUIDPrimaryKey, TimestampMixin, Base):
     __tablename__ = "tasks"
@@ -33,8 +33,8 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     status: Mapped[str] = mapped_column(
         Text, server_default="inbox", nullable=False
     )  # inbox/planned/in_progress/waiting/delegated/delivered/completed/cancelled
-    # The one scope this task sits in, at whatever altitude — `area`, `program`
-    # or `project`. One reference, not three nullable ones: with three, a task
+    # The one scope this task sits in, at whatever altitude — `area` or
+    # `effort`. One reference, not a nullable one per rung: with three, a task
     # carrying a project *and* a cached area let the copies rot (17 disagreed
     # with their project's area, 14 with its program, always after a re-file),
     # which needed a CHECK constraint to forbid what the representation should
@@ -43,8 +43,8 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     #
     # Soft, like `outcomes.entity_type`/`entity_id`, because the altitude varies
     # and a foreign key cannot. The three it replaces were `SET NULL`, which
-    # silently orphaned a task when its project was deleted; the router refuses
-    # the delete instead.
+    # silently orphaned a task when its project was deleted; the efforts router
+    # refuses the delete instead (`routers/core._refuse_if_holding`).
     scope_type: Mapped[str | None] = mapped_column(Text)
     scope_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     priority: Mapped[str] = mapped_column(
@@ -52,7 +52,7 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     )  # low/medium/high/urgent
     # Where this sits among its siblings — the tasks under the same parent.
     #
-    # An ordinal judgment, and the only one the app asks for. Inside a project
+    # An ordinal judgment, and the only one the app asks for. Inside an effort
     # nothing is urgent (urgency arrives from outside, as a due date), so the
     # order you drag things into *is* your importance ranking, expressed without
     # having to name an axis or keep two attributes current.

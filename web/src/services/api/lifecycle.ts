@@ -10,8 +10,7 @@ import type {
   OutcomeStatus,
   OrgStatus,
   PlanStatus,
-  ProgramStatus,
-  ProjectStatus,
+  EffortStatus,
   RoutineStatus,
   TaskStatus,
 } from "@/services/api/types"
@@ -32,8 +31,7 @@ import type {
  */
 const _total: {
   task: Record<TaskStatus, LifecyclePhase>
-  project: Record<ProjectStatus, LifecyclePhase>
-  program: Record<ProgramStatus, LifecyclePhase>
+  effort: Record<EffortStatus, LifecyclePhase>
   outcome: Record<OutcomeStatus, LifecyclePhase>
   area: Record<AreaStatus, LifecyclePhase>
   routine: Record<RoutineStatus, LifecyclePhase>
@@ -75,7 +73,7 @@ export function rowIsTerminal(type: EntityType, row: unknown): boolean {
  * what hasn't started, then what's over.
  *
  * Statuses are per-type and their enum order is definition order, not
- * importance — `proposed` comes before `active` in `PROJECT_STATUS`. The phase is
+ * importance — `proposed` comes before `active` in `EFFORT_STATUS`. The phase is
  * the shared axis, so one rank orders every status-bearing type the same way.
  */
 const PHASE_ORDER: readonly LifecyclePhase[] = ["active", "blocked", "backlog", "done", "cancelled"]

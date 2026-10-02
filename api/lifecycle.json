@@ -9,6 +9,15 @@
     "archived": "done",
     "inactive": "blocked"
   },
+  "effort": {
+    "active": "active",
+    "cancelled": "cancelled",
+    "completed": "done",
+    "monitoring": "active",
+    "paused": "blocked",
+    "proposed": "backlog",
+    "waiting": "blocked"
+  },
   "insurance_plan": {
     "active": "active",
     "inactive": "done"
@@ -23,23 +32,6 @@
     "active": "active",
     "dropped": "cancelled",
     "paused": "blocked"
-  },
-  "program": {
-    "active": "active",
-    "cancelled": "cancelled",
-    "monitoring": "active",
-    "paused": "blocked",
-    "proposed": "backlog",
-    "resolved": "done"
-  },
-  "project": {
-    "active": "active",
-    "archived": "done",
-    "cancelled": "cancelled",
-    "completed": "done",
-    "paused": "blocked",
-    "proposed": "backlog",
-    "waiting": "blocked"
   },
   "routine": {
     "active": "active",

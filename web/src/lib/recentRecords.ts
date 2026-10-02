@@ -30,9 +30,15 @@ export function readRecents(): RecentRecord[] {
     if (!raw) return []
     const parsed: unknown = JSON.parse(raw)
     if (!Array.isArray(parsed)) return []
-    return (parsed as RecentRecord[]).filter(
-      (r) => r && typeof r.id === "string" && typeof r.label === "string",
-    )
+    return (parsed as RecentRecord[])
+      .filter((r) => r && typeof r.id === "string" && typeof r.label === "string")
+      // Visits stored before efforts replaced programs and projects. The ids
+      // were kept, so the place is still there under its new type.
+      .map((r) =>
+        (r.type as string) === "program" || (r.type as string) === "project"
+          ? { ...r, type: "effort" as EntityType }
+          : r,
+      )
   } catch {
     // ignore — private mode / disabled storage / bad JSON
     return []

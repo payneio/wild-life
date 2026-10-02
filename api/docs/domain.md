@@ -48,15 +48,38 @@ of these.
 end, which is why they attract claims that are never done rather than objectives
 that get satisfied.
 
-**Program** — a sustained effort inside an area, with a beginning and an
-expected end. Where an area is a standard, a program is a campaign to move one.
+**Effort** — a body of work you have decided to give attention to, inside an
+area or inside another effort. Where an area is a standard, an effort is
+something you are doing about one. It nests to any depth, holds tasks and
+routines at any depth, and is worked from its own page with everything beneath
+it in view.
 
-**Project** — a bounded piece of work inside a program, finishable, with a next
-action. The rung where most tasks hang.
+**Whether an effort can finish is its status, not its kind.** `active` says
+work is expected, so an active effort with nothing available is *stalled*;
+`monitoring` says it is held without expecting work — a condition you carry, a
+relationship you keep — and is never stalled. Moving between the two is how one
+effort changes character and keeps one history: "get lipids under control" is
+monitored, then pushed on as a twelve-week intervention, then monitored again.
+
+This replaces a Program/Project ladder, and the reason is worth keeping. Every
+difference between the two rungs turned out to be finishability, a facet one
+side happened to carry, or an asymmetry nobody chose — and the ladder made you
+decide finishability at the moment of filing, when it is least known. Two
+efforts made as *projects* only so that a program could hold their tasks were
+the evidence. [OmniFocus](https://www.omnigroup.com/omnifocus) reaches the same
+answer from the other side: an ongoing bucket is a project of type *single
+actions*, not a second kind of container. [Things](https://culturedcode.com/things/)
+declines nesting outright, on the grounds that depth is structure you maintain
+instead of doing the work; the answer here is that the page reads the whole
+subtree, so depth costs nothing to read.
+
+**Health is a facet, not a rung.** Any effort may involve medications,
+protocols and routines — a dated intervention runs a protocol as surely as a
+chronic condition does.
 
 Scopes **nest, one parent each**. Each carries a review cadence. **A cadence
 declared at a scope is meant to apply to its descendants**; examination is not
-inherited — reviewing a program covers its projects only if it says so. A scope
+inherited — reviewing an effort covers the efforts beneath it only if it says so. A scope
 unexamined past its cadence is a failure of attention, at every altitude, and
 that is a different failure from anything being overdue.
 
@@ -96,11 +119,19 @@ reported as inert rather than carried silently among claims that mean something.
 and optional; not everything you do serves a declared end. Drafting, editing and
 submitting do not publish the paper.
 
+**An outcome has one home and many contributors.** Its home is the scope that
+holds it to account — where it is shown, reviewed and owned. Which efforts
+*serve* it is not a second link: it is read off the tasks that contribute, so an
+objective that cuts across two efforts is served by both without either owning
+it, and without a link that could disagree with the work.
+
 **A next action is a reading of a scope's intentions, never a fact about the
 scope.** It is the first *available* one — available meaning you could begin it
 now: not ended, not blocked, and past its `not_before`. First means first by
-rank, since rank is the only ordering the scope carries that you authored. A
-scope with no available intention is *stalled*, and that is a third failure
+rank, since rank is the only ordering the scope carries that you authored — a
+scope's own intentions first, then each child scope's reading in the order you
+ranked the children. A scope that expects work and has no available intention
+anywhere beneath it is *stalled*, and that is a third failure
 beside overdue and unexamined: nothing is late and nothing is neglected, there is
 simply nothing you could pick up.
 

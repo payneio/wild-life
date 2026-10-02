@@ -12,8 +12,7 @@ import type {
   MetricGroup,
   Moment,
   Organization,
-  Program,
-  Project,
+  Effort,
   Protocol,
   Resource,
   Review,
@@ -58,7 +57,7 @@ export const TASK: Task = {
   completed_at: null,
   ending_cause: null,
   ending_note: null,
-  scope_type: "project" as const,
+  scope_type: "effort" as const,
   scope_id: "33333333-3333-3333-3333-333333333333",
 }
 
@@ -115,22 +114,6 @@ export const AREA: Area = {
   archived_at: null,
 }
 
-export const PROGRAM: Program = {
-  ...BASE,
-  name: "Home admin",
-  purpose: "Recurring household paperwork",
-  area_id: null,
-  status: "active",
-  start_date: "2026-01-01" as CalendarDay,
-  ended_date: null,
-  category: null,
-  involves: [],
-  accountable_owner_id: null,
-  responsible_lead_id: null,
-  review_frequency: "monthly",
-  reporting_cadence: null,
-}
-
 export const REVIEW: Review = {
   ...BASE,
   review_type: "weekly",
@@ -167,7 +150,7 @@ export const MEDICATION: Medication = {
   name: "Ibuprofen",
   brand: "Advil",
   med_type: "otc",
-  program_id: null,
+  effort_id: null,
   prescriber_id: null,
   pharmacy_id: null,
   reason: "Inflammation",
@@ -206,7 +189,7 @@ export const PROTOCOL: Protocol = {
   category: "physio",
   purpose: "Pain-free walking",
   paused: false,
-  program_id: null,
+  effort_id: null,
   start_date: "2026-06-01" as CalendarDay,
   end_date: null,
   duration: "8 weeks",
@@ -234,26 +217,31 @@ export const METRIC: Metric = {
 export const METRIC_GROUP: MetricGroup = {
   ...BASE,
   name: "Lipid panel",
-  entity_type: "program",
+  entity_type: "effort",
   entity_id: "00000000-0000-0000-0000-0000000000aa",
   description: "Cholesterol and triglycerides, drawn together.",
 }
 
-export const PROJECT: Project = {
+export const EFFORT: Effort = {
   ...BASE,
   name: "Kitchen remodel",
   purpose: "Cabinets, counters, lighting",
-  // Non-null in the schema — a project without a program cannot exist.
-  program_id: "22222222-2222-2222-2222-222222222222",
+  // One home: this one sits inside another effort, so its area is a walk up.
+  area_id: null,
+  parent_id: "22222222-2222-2222-2222-222222222222",
+  position: 1024,
   status: "active",
   priority: "high",
   start_date: "2026-06-01" as CalendarDay,
   target_date: "2026-10-01" as CalendarDay,
+  ended_date: null,
+  category: null,
+  involves: [],
   accountable_owner_id: null,
   responsible_lead_id: null,
+  review_frequency: null,
   next_action: "Confirm the cabinet order",
   last_activity_date: "2026-07-20" as CalendarDay,
-  review_frequency: null,
 }
 
 export const OUTCOME: Outcome = {
@@ -273,6 +261,7 @@ export const OUTCOME: Outcome = {
   satisfied_at: null,
   ending_cause: null,
   ending_note: null,
+  served_by: ["effort:22222222-2222-2222-2222-222222222222"],
 }
 
 export const ROUTINE: Routine = {
@@ -280,7 +269,7 @@ export const ROUTINE: Routine = {
   name: "Heel stretches",
   status: "active",
   area_id: null,
-  program_id: null,
+  effort_id: null,
   // Follows what the rule is *of*: no medication, so it generates activities.
   kind: "activity",
   // Null: this rule has no clock slot, so no zone to hold it in. Only a rule
@@ -384,15 +373,15 @@ export const VARIANTS: Record<string, Entity[]> = {
       denominator_metric_id: "00000000-0000-0000-0000-0000000000b2",
     } satisfies Metric,
   ],
-  // A condition is a program, so a program has a clinical shape too — the
-  // Clinical section only renders once the program says it is one.
-  program: [
-    PROGRAM,
+  // A condition is an effort, so an effort has a clinical shape too — the
+  // Clinical section only renders once the effort says it is one.
+  effort: [
+    EFFORT,
     {
-      ...PROGRAM,
+      ...EFFORT,
       category: "gastrointestinal",
       involves: ["medication", "protocol"],
-    } satisfies Program,
+    } satisfies Effort,
   ],
   outcome: ([
     OUTCOME,
@@ -413,7 +402,7 @@ export const VARIANTS: Record<string, Entity[]> = {
 
 /** Keyed by `EntityDef.key`. Every def carrying a `detail` needs an entry. */
 export const FIXTURES: Record<string, Entity> = {
-  project: PROJECT,
+  effort: EFFORT,
   outcome: OUTCOME,
   routine: ROUTINE,
   moment: MOMENT,
@@ -428,7 +417,6 @@ export const FIXTURES: Record<string, Entity> = {
   location: LOCATION,
   decision: DECISION,
   area: AREA,
-  program: PROGRAM,
   review: REVIEW,
   organization: ORGANIZATION,
 }

@@ -25,8 +25,7 @@ export interface Entity {
 
 // --- entities ---------------------------------------------------------------
 export type Area = S["AreaRead"]
-export type Program = S["ProgramRead"]
-export type Project = S["ProjectRead"]
+export type Effort = S["EffortRead"]
 export type Task = S["TaskRead"]
 export type Person = S["PersonRead"]
 export type Organization = S["OrganizationRead"]
@@ -86,9 +85,8 @@ export type NotificationList = S["NotificationList"]
 // --- enums (derived from the entity that carries them) ----------------------
 export type Priority = Task["priority"]
 export type AreaStatus = Area["status"]
-export type ProgramStatus = Program["status"]
-export type HealthCategory = NonNullable<Program["category"]>
-export type ProjectStatus = Project["status"]
+export type EffortStatus = Effort["status"]
+export type HealthCategory = NonNullable<Effort["category"]>
 export type TaskStatus = Task["status"]
 export type RoutineStatus = Routine["status"]
 export type MeasurementFrequency = NonNullable<Metric["measurement_frequency"]>

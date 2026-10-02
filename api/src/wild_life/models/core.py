@@ -1,36 +1,55 @@
 """Attention — the scopes you allocate finite regard to.
 
-Area -> Program -> Project, nesting one parent each. See `docs/domain.md`; the
-definitions that decide which rung a thing belongs on are:
+Area -> Effort -> Effort -> ..., nesting one parent each. See `docs/domain.md`;
+the definitions that decide where a thing belongs are:
 
 - **Area** — *a standard you maintain indefinitely, not a goal you complete*
   (GTD's Areas of Focus & Responsibility). If it can be finished it is not an
   area. Areas never end, which is why they attract standing claims rather than
   objectives that get satisfied.
-- **Program** — a sustained effort inside an area, with a start and an expected
-  end. Where an area is a standard, a program is a campaign to move one.
-- **Project** — a bounded, finishable piece of work inside a program.
+- **Effort** — a body of work you have decided to give attention to, inside an
+  area or inside another effort, to any depth. Whether it can finish is its
+  *status*, not its kind: `active` expects work, `monitoring` holds it without
+  expecting any.
 
-Every rung carries `review_frequency`, because the failure this cluster exists to
-make visible is *a scope unexamined past its cadence* — which is a different
+Effort replaced a Program/Project ladder on 2026-10-01. Every difference between
+the two rungs was finishability, a facet one side happened to carry (health), an
+asymmetry nobody chose (only programs had outcomes, only projects had tasks on
+the page), or the fixed depth itself — and the ladder made you decide
+finishability at the moment of filing. CSTF Networking and Fundraising were made
+as projects only because a program's page could not hold a task.
+
+Every scope carries `review_frequency`, because the failure this cluster exists
+to make visible is *a scope unexamined past its cadence* — which is a different
 failure from anything being overdue, and is why attention is modelled separately
 from intention at all.
 
 `accountable_owner_id` and `responsible_lead_id` are RACI's A and R. Delegation
 moves Responsible; Accountable does not move.
 
-`Project.last_activity_date` records **activity, not examination**: a project can
-look alive because something touched it and still be unexamined.
-
-`Project.next_action` and `Project.last_activity_date` are both **derived, not
-stored**. They are defined below the class rather than in it, because they are
-queries.
+`Effort.next_action` and `Effort.last_activity_date` are both **derived, not
+stored**, and both read the whole subtree. They are defined below the class
+rather than in it, because they are queries — over `wild_life.effort_subtree`,
+the one place the tree is walked (migration `effort_replaces_program_project`).
 """
 
 import uuid
 from datetime import date, datetime
 
-from sqlalchemy import Date, DateTime, ForeignKey, Text, cast, exists, func, or_, select
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Text,
+    cast,
+    exists,
+    func,
+    literal,
+    or_,
+    select,
+)
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
@@ -61,79 +80,89 @@ class Area(UUIDPrimaryKey, TimestampMixin, Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-class Program(UUIDPrimaryKey, TimestampMixin, Base):
-    """A long-running effort to improve or transform an area."""
+class Effort(UUIDPrimaryKey, TimestampMixin, Base):
+    """A body of work you give attention to, nested under an area or an effort."""
 
-    __tablename__ = "programs"
+    __tablename__ = "efforts"
+    __table_args__ = (
+        # One parent, never two and never none. Two real foreign keys rather than
+        # one soft pair, because both ends are known tables and the refusal is
+        # worth having: a scope holding work should refuse to vanish rather than
+        # strand it. NO ACTION rather than RESTRICT, so the check runs at the end
+        # of the statement and a whole subtree can go in one delete. The CHECK
+        # is what keeps the pair from meaning two homes — the arrangement that
+        # let tasks carry a project *and* a stale area.
+        CheckConstraint(
+            "(area_id IS NULL) <> (parent_id IS NULL)", name="ck_efforts_one_parent"
+        ),
+    )
 
     name: Mapped[str] = mapped_column(Text, nullable=False)
     purpose: Mapped[str | None] = mapped_column(Text)
+    # A root effort names its area; a child names its parent and reaches its area
+    # by asking upward. Never both — a copy of the area on a child is the copy
+    # that drifted on every re-file the last time it existed.
     area_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("areas.id", ondelete="SET NULL"), index=True
+        UUID(as_uuid=True),
+        ForeignKey("areas.id"),
+        index=True,
+    )
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("efforts.id"),
+        index=True,
+    )
+    # Where this sits among its siblings, exactly as `Task.position` does: once
+    # efforts nest, a parent's next action reads its children in the order you
+    # ranked them (domain.md → *A next action is a reading*), and rank is the
+    # only ordering you author.
+    position: Mapped[float] = mapped_column(
+        Float, server_default="0", nullable=False, index=True
     )
     status: Mapped[str] = mapped_column(
         Text, server_default="proposed", nullable=False
-    )  # ProgramStatus
+    )  # EffortStatus
+    priority: Mapped[str] = mapped_column(
+        Text, server_default="medium", nullable=False
+    )  # low/medium/high/urgent
     start_date: Mapped[date | None] = mapped_column(Date)
-    # When it stopped being a thing. Replaces `target_date`, which no program ever
-    # carried — a program is something you pay attention to, not a dated effort.
+    # The window's far bound, for an effort that has one. Absent is not "late":
+    # an effort you hold without expecting it to end has nothing to be past.
+    target_date: Mapped[date | None] = mapped_column(Date)
+    # When it stopped being a thing — for a condition, when it resolved.
     ended_date: Mapped[date | None] = mapped_column(Date)
     accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()
     responsible_lead_id: Mapped[uuid.UUID | None] = _person_fk()
+    # How often this expects to be *examined*. Usually null: cadence inherits
+    # from the nearest ancestor that declares one (A10).
     review_frequency: Mapped[str | None] = mapped_column(Text)
-    reporting_cadence: Mapped[str | None] = mapped_column(Text)
-    # Health facet — null for programs that aren't conditions.
+    # The health facet, at any depth: a twelve-week intervention runs a protocol
+    # as surely as a chronic condition does. Null for efforts that aren't
+    # clinical.
     category: Mapped[str | None] = mapped_column(Text)  # HealthCategory
-    # What kinds of thing this program concerns itself with. A fact about the
-    # program ("IMO involves medications"), which the detail reads to decide
+    # What kinds of thing this effort concerns itself with. A fact about the
+    # effort ("IMO involves medications"), which the detail reads to decide
     # whether to offer an *empty* panel. A panel with rows always shows.
     involves: Mapped[list[str]] = mapped_column(
         ARRAY(Text), server_default="{}", nullable=False
     )
 
 
-class Project(UUIDPrimaryKey, TimestampMixin, Base):
-    """A finite, multi-step effort with a defined outcome."""
+def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201
+    """`wild_life.effort_subtree(root, prune)` as a FROM-able table: `id`, `path`.
 
-    __tablename__ = "projects"
-
-    name: Mapped[str] = mapped_column(Text, nullable=False)
-    purpose: Mapped[str | None] = mapped_column(Text)
-    # The program it serves — the project's one and only parent, the way a
-    # protocol's is. There is no `area_id` beside it: every project that had a
-    # program agreed with that program's area in all 25 rows, and the 11 that
-    # had none were one area's pre-reorg residue (ten of them archived). So the
-    # column only ever restated what the program already says, from a copy taken
-    # at creation that nothing refreshed — the same arrangement one level down,
-    # on Task, had already drifted.
-    #
-    # RESTRICT, not SET NULL: with the column non-null there is nothing to set
-    # it to, and a program holding projects should refuse to vanish rather than
-    # take them with it. `main.py` turns the violation into a 409.
-    program_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("programs.id", ondelete="RESTRICT"),
-        index=True,
-        nullable=False,
-    )
-    status: Mapped[str] = mapped_column(
-        Text, server_default="proposed", nullable=False
-    )  # proposed/active/waiting/paused/completed/cancelled
-    priority: Mapped[str] = mapped_column(
-        Text, server_default="medium", nullable=False
-    )  # low/medium/high/urgent
-    start_date: Mapped[date | None] = mapped_column(Date)
-    target_date: Mapped[date | None] = mapped_column(Date)
-    accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()
-    responsible_lead_id: Mapped[uuid.UUID | None] = _person_fk()
-    # How often this project expects to be *examined*. Distinct from
-    # `last_activity_date`, which says whether work happened inside it — a
-    # project can be busy and unattended, and that is the neglect worth
-    # reporting. Usually null: cadence inherits from the program above (A10).
-    review_frequency: Mapped[str | None] = mapped_column(Text)
+    `path` is the positions of the efforts between the root and the row, so
+    ordering by it reads the tree depth-first in the order you ranked it — the
+    root first (`{}`), then each child and everything beneath it before the
+    next. `prune` names statuses whose subtrees are not descended into; the root
+    itself is always included.
+    """
+    return func.wild_life.effort_subtree(
+        root, cast(literal(sorted(prune)), ARRAY(Text))
+    ).table_valued("id", "path")
 
 
-# `Project.next_action` — read-only, computed, never stored.
+# `Effort.next_action` — read-only, computed, never stored.
 #
 # GTD's Weekly Review turns on one question: does every project have a next
 # action? That question is real; a column holding the answer is not. It was one
@@ -150,23 +179,33 @@ class Project(UUIDPrimaryKey, TimestampMixin, Base):
 # deferred and sequence-blocked items. Things 3 and Kanban both read it off list
 # order. So does this, and every input already existed:
 #
-#   available = in the project, phase neither blocked nor terminal, `not_before`
-#               arrived (S12), no unfinished blocker
-#   next      = the first of those by `position` (S13's drag rank)
+#   available = in the effort or beneath it, phase neither blocked nor
+#               terminal, `not_before` arrived (S12), no unfinished blocker
+#   next      = the first of those by rank: the effort's own tasks by
+#               `position` (S13's drag rank), then each child's reading in the
+#               order the children are ranked — depth-first, which is what
+#               ordering by the subtree's `path` gives
+#
+# A child that is waiting, paused or over is not somewhere you could pick work
+# up, so its subtree is pruned from its parent's reading. The effort being read
+# is always included: its own next action is a fact whatever its status.
 #
 # `blocked` is excluded and `delegated` is not, which is the same line GTD draws:
 # "waiting for" is off the next-action lists because you cannot act on it, while
-# work someone else is holding still means the project is not stalled.
+# work someone else is holding still means the effort is not stalled.
 #
 # `func.current_date()` rather than `date.today()`: the latter would be evaluated
 # once, at import, and the API process runs for weeks.
 _UNAVAILABLE = statuses_in("task", "blocked", "done", "cancelled")
+_NOT_LIVE = frozenset(statuses_in("effort", "blocked", "done", "cancelled"))
 _blocker = aliased(Task)
-Project.next_action = column_property(
+_live = subtree(Effort.id, _NOT_LIVE)
+Effort.next_action = column_property(
     select(Task.title)
+    .select_from(_live)
+    .join(Task, Task.scope_id == _live.c.id)
     .where(
-        Task.scope_type == "project",
-        Task.scope_id == Project.id,
+        Task.scope_type == "effort",
         Task.status.notin_(_UNAVAILABLE),
         or_(Task.not_before.is_(None), Task.not_before <= func.current_date()),
         ~exists(
@@ -176,13 +215,13 @@ Project.next_action = column_property(
             )
         ),
     )
-    .order_by(Task.position, Task.created_at)
+    .order_by(_live.c.path, Task.position, Task.created_at)
     .limit(1)
     .scalar_subquery(),
 )
 
 
-# `Project.last_activity_date` — read-only, computed, never stored.
+# `Effort.last_activity_date` — read-only, computed, never stored.
 #
 # The same defect as `next_action` above, one column over, and it outlived the
 # fix: a `Date` nothing wrote. Eleven of its twelve non-null values read
@@ -194,29 +233,34 @@ Project.next_action = column_property(
 # Activity is not a claim anyone should have to make. It is a fact about what
 # happened, and the record of what happened already exists in two places:
 #
-#   - a moment whose `subject` is this project — writing *about* the project is
-#     work in it. `mention` is excluded: naming a project in writing about
-#     something else is not work in it, which is the line `moment_links` already
-#     draws (`routers/moments.TIMELINE_ROLES`). `participant` and `place` are
-#     excluded because a project can be neither.
-#   - a task in this project changing. `updated_at` subsumes creating,
-#     completing and re-ranking, which are all work; S45's own act — ranking the
-#     tasks — is the last of them and would otherwise not count.
+#   - a moment whose `subject` is this effort or one beneath it — writing
+#     *about* the effort is work in it. `mention` is excluded: naming an effort
+#     in writing about something else is not work in it, which is the line
+#     `moment_links` already draws (`routers/moments.TIMELINE_ROLES`).
+#     `participant` and `place` are excluded because an effort can be neither.
+#   - a task in this effort, or beneath it, changing. Work in a child is work
+#     in the parent; a parent whose children are busy is not idle. `updated_at`
+#     subsumes creating, completing and re-ranking, which are all work; S45's
+#     own act — ranking the tasks — is the last of them and would otherwise not
+#     count.
 #
 # `started_at` is capped at now because a moment's may be in the future when the
 # time is settled (`docs/domain.md` → Occurrence): a meeting booked for next week
 # is not activity that has happened.
 #
-# The `Date` cast reads in the database session's zone, which is the same
-# assumption `reviews.py`'s `latest.astimezone().date()` already makes — one box,
-# one person, the server's zone is his. S7 is the guard if that stops being true.
+# The day is taken in the API process's zone, not the database's. It used to be
+# a `Date` cast in SQL, which reads in the session's zone — UTC — so anything
+# done after five in the evening, Pacific, was dated tomorrow (S7, found
+# 2026-10-01 by a test run at 7pm). `reviews.py`'s `latest.astimezone().date()`
+# is the convention this now follows: one box, one person, its zone is his.
+_all = subtree(Effort.id)
 _activity_moment = (
     select(func.max(Moment.started_at))
     .select_from(Moment)
     .join(MomentLink, MomentLink.moment_id == Moment.id)
     .where(
-        MomentLink.entity_type == "project",
-        MomentLink.entity_id == Project.id,
+        MomentLink.entity_type == "effort",
+        MomentLink.entity_id.in_(select(_all.c.id)),
         MomentLink.role == "subject",
         Moment.started_at <= func.now(),
     )
@@ -224,29 +268,20 @@ _activity_moment = (
 )
 _activity_task = (
     select(func.max(Task.updated_at))
-    .where(Task.scope_type == "project", Task.scope_id == Project.id)
+    .where(Task.scope_type == "effort", Task.scope_id.in_(select(_all.c.id)))
     .scalar_subquery()
 )
 # GREATEST ignores nulls in Postgres and returns null only when every argument
-# is — which is exactly the wanted reading: a project nothing has happened in
+# is — which is exactly the wanted reading: an effort nothing has happened in
 # has no last activity, rather than a zero date that sorts oldest.
-Project.last_activity_date = column_property(
-    cast(func.greatest(_activity_moment, _activity_task), Date)
+Effort.last_activity_at = column_property(
+    func.greatest(_activity_moment, _activity_task)
 )
 
 
-class ProjectContributor(Base):
-    """Join: people contributing to a project."""
+def _last_activity_date(self: Effort) -> date | None:
+    at = self.last_activity_at
+    return at.astimezone().date() if at is not None else None
 
-    __tablename__ = "project_contributors"
 
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("projects.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
-    person_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("people.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
+Effort.last_activity_date = property(_last_activity_date)

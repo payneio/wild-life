@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import type { createCrud } from "@/services/api/crud"
 import type { Body } from "@/services/api/crud"
 import type { Entity, EntityType } from "@/services/api/types"
-import { defForResource, entityTypeForResource } from "@/services/api/registry"
+import { defForResource, entityTypeForResource, meetsCreateRequires } from "@/services/api/registry"
 
 type Crud<T extends Entity> = ReturnType<typeof createCrud<T>>
 
@@ -89,7 +89,7 @@ export function SimpleEntityPage<T extends Entity>({
   // `PickerBody`'s `equipped` does.
   const def = defForResource(crud.resource)
   const titleField = def?.titleField ?? columns[0]?.key ?? "name"
-  const equipped = (def?.createRequires ?? []).every((f) => createDefaults?.[f] != null)
+  const equipped = meetsCreateRequires(def?.createRequires, createDefaults)
   const primaryKey = columns[0]?.key ?? "name"
   const { filtered, toolbarProps, closedCount } = useListFilter(
     rows as unknown as Record<string, unknown>[],

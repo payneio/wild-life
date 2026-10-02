@@ -25,8 +25,7 @@ import type {
   PlanStatus,
   PlanType,
   Priority,
-  ProgramStatus,
-  ProjectStatus,
+  EffortStatus,
   ReviewType,
   RoutineStatus,
   TaskStatus,
@@ -58,25 +57,17 @@ export const AREA_STATUS = [
   "archived",
 ] as const satisfies readonly AreaStatus[]
 
-export const PROGRAM_STATUS = [
+export const EFFORT_STATUS = [
   "proposed",
   "active",
-  // Watched rather than pushed on — a condition you carry is still a program.
+  // Held without expecting work — a condition you carry, a relationship you
+  // keep. Still live, and never stalled for having nothing to do.
   "monitoring",
-  "paused",
-  "resolved",
-  "cancelled",
-] as const satisfies readonly ProgramStatus[]
-
-export const PROJECT_STATUS = [
-  "proposed",
-  "active",
   "waiting",
   "paused",
   "completed",
   "cancelled",
-  "archived",
-] as const satisfies readonly ProjectStatus[]
+] as const satisfies readonly EffortStatus[]
 
 export const TASK_STATUS = [
   "inbox",
@@ -130,8 +121,7 @@ export const REVIEW_TYPE = [
   "monthly",
   "quarterly",
   "area",
-  "program",
-  "project",
+  "effort",
 ] as const satisfies readonly ReviewType[]
 
 export const HEALTH_CATEGORY = [

@@ -27,7 +27,7 @@ export function ReviewThisScope({
   id,
   since,
 }: {
-  type: Extract<EntityType, "area" | "program" | "project">
+  type: Extract<EntityType, "area" | "effort">
   id: string
   /** Last examination, if any — the period this review covers starts there. */
   since?: string | null

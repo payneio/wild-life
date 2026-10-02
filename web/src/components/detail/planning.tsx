@@ -1,8 +1,10 @@
-import { Check } from "lucide-react"
+import { useMemo, useState } from "react"
+import { Link } from "react-router-dom"
+import { ArrowUpToLine, Check, ChevronDown, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/primitives"
 import { QuickCreate } from "@/components/QuickCreate"
 import {
-  projects,
+  efforts,
   tasks,
   useCompleteRoutine,
   useMetricEntries,
@@ -11,11 +13,11 @@ import {
 } from "@/services/api/hooks"
 import { useMetricLookup } from "@/services/api/lookups"
 import type {
+  Effort,
   Entity,
   Outcome,
-  Program,
-  Project,
   Routine,
+  Task,
 } from "@/services/api/types"
 import {
   Heatmap,
@@ -28,106 +30,252 @@ import {
 import { TaskBoard } from "@/components/detail/TaskBoard"
 import { daysFromToday } from "@/components/detail/dates"
 import { formatBand, formatInstant, localDay, todayISO, ymd } from "@/lib/format"
-import type { CalendarDay } from "@/lib/date"
+import { agoLabel, asDay, type CalendarDay } from "@/lib/date"
+import { StatusBadge } from "@/components/cells"
+import { routeFor } from "@/services/api/routes"
 
 // Task's detail surface moved to `entities/task/Detail.tsx` — it composes the
 // `Record` primitives directly instead of inserting a fragment below the generic
 // field grid.
 
-// --- Project: progress + task board -----------------------------------------
-export function ProjectDetail({ entity }: { entity: Entity }) {
-  const project = entity as Project
-  const { data } = tasks.useList({ project_id: project.id, include_closed: "true" })
-  const createTask = tasks.useCreate()
+// --- Effort: the whole subtree, worked from one page ------------------------
+/**
+ * Everything at or beneath an effort, worked from the effort's own page (S51).
+ *
+ * The board is a tree because the work is: the effort's own tasks first, then
+ * one group per child in the order the children are ranked, each holding its
+ * own tasks and its own children. That is the same order the API reads the
+ * next action in (`models.core` → `Effort.next_action`), so the first task you
+ * see at the top of an open group is the one the effort offers as next.
+ *
+ * Each group is its own ranked list, because rank only means something among
+ * siblings — a drag that crossed from one effort's tasks into another's would
+ * be a re-filing dressed as a reorder. Filing is done on the task.
+ *
+ * One request for the tasks, not one per group: `?effort_id=` is rooted, so
+ * the subtree comes back whole and is split here by `scope_id`.
+ */
+export function EffortBoard({ entity }: { entity: Entity }) {
+  const effort = entity as Effort
+  const { data } = tasks.useList({ effort_id: effort.id, include_closed: "true" })
+  const all = efforts.useList().data
+  const byScope = useMemo(() => {
+    const out = new Map<string, Task[]>()
+    for (const t of data ?? []) {
+      if (t.scope_type !== "effort" || !t.scope_id) continue
+      out.set(t.scope_id, [...(out.get(t.scope_id) ?? []), t])
+    }
+    return out
+  }, [data])
+  const children = useMemo(() => {
+    const out = new Map<string, Effort[]>()
+    for (const e of all ?? []) {
+      if (!e.parent_id) continue
+      out.set(e.parent_id, [...(out.get(e.parent_id) ?? []), e])
+    }
+    for (const list of out.values()) list.sort((a, b) => a.position - b.position)
+    return out
+  }, [all])
+
   const list = data ?? []
   const done = list.filter((t) => t.status === "completed")
   const cancelled = list.filter((t) => t.status === "cancelled")
   const open = list.filter((t) => t.status !== "completed" && t.status !== "cancelled")
-  const pct = list.length ? Math.round((done.length / (list.length - cancelled.length || 1)) * 100) : 0
-  const targetD = daysFromToday(project.target_date)
+  const targetD = daysFromToday(effort.target_date)
+  const stalled = effort.status === "active" && !effort.next_action
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4">
-        <ProgressRing value={pct}>
-          <span className="text-base font-semibold text-slate-900">{pct}%</span>
-        </ProgressRing>
-        <div className="grid flex-1 grid-cols-3 gap-2">
-          <StatTile value={open.length} label="Open" tone={open.length ? "default" : "good"} />
-          <StatTile value={done.length} label="Done" />
-          {project.target_date ? (
+      {/* Progress only for an effort that has somewhere to get to. A share of
+          tasks done means nothing for one you hold without expecting an end —
+          a networking effort is not 40% networked. */}
+      {effort.target_date ? (
+        <div className="flex items-center gap-4">
+          <ProgressRing
+            value={
+              list.length
+                ? Math.round((done.length / (list.length - cancelled.length || 1)) * 100)
+                : 0
+            }
+          >
+            <span className="text-base font-semibold text-slate-900">
+              {list.length
+                ? Math.round((done.length / (list.length - cancelled.length || 1)) * 100)
+                : 0}
+              %
+            </span>
+          </ProgressRing>
+          <div className="grid flex-1 grid-cols-3 gap-2">
+            <StatTile value={open.length} label="Open" tone={open.length ? "default" : "good"} />
+            <StatTile value={done.length} label="Done" />
             <StatTile
               value={Math.abs(targetD ?? 0)}
               label={targetD !== null && targetD < 0 ? "days over" : "days to target"}
               tone={targetD !== null && targetD < 0 ? "danger" : "default"}
             />
-          ) : (
-            <StatTile value={list.length} label="Total" />
-          )}
+          </div>
         </div>
+      ) : null}
+
+      {/* The next action is rendered here, once, as the reading it is. An
+          active effort with none is stalled (S45) — said plainly, because the
+          absence of a line is easy to read as "nothing to worry about". */}
+      <div className="text-sm">
+        {effort.next_action ? (
+          <span className="text-slate-600">
+            <span className="font-medium text-slate-500">Next:</span> {effort.next_action}
+          </span>
+        ) : stalled ? (
+          <span className="text-amber-700">Nothing you could pick up — this effort is stalled.</span>
+        ) : (
+          <span className="text-slate-400">Nothing open.</span>
+        )}
       </div>
 
-      {/* `next_action` is rendered once, by the layout in `entities/project`.
-          The board used to carry a second input for the same column with its own
-          Save button — the last explicit save in the app — which is the exact
-          two-renderers-one-field arrangement `Record` exists to prevent. */}
-
-      <Section title="Tasks">
-        {/* `QuickCreate`, not a bare input with a keydown test. A raw `Enter`
-            handler never fires on a phone — GBoard and iOS deliver return as a
-            composition keydown (`keyCode: 229`) — and with no button beside it
-            there was no way to add a task to a project from a phone at all.
-            `QuickCreate` submits through a real `<form>`, which is what the
-            keyboard's Go key drives; its docstring holds the full reasoning. */}
-        <QuickCreate
-          placeholder="Add a task…"
-          onCreate={(title) => {
-            // The project and nothing else. Copying an area down beside it is
-            // exactly what let the two drift apart; the area is a join away.
-            // Rank is left off too — the API puts a new capture last.
-            createTask.mutate({ title, project_id: project.id, status: "planned" })
-          }}
-        />
-        <TaskBoard tasks={list} />
+      <Section title="Work">
+        <EffortTasks effortId={effort.id} rows={byScope.get(effort.id) ?? []} />
+        {(children.get(effort.id) ?? []).map((child) => (
+          <ChildGroup
+            key={child.id}
+            effort={child}
+            siblings={children.get(effort.id) ?? []}
+            byScope={byScope}
+            children={children}
+          />
+        ))}
       </Section>
     </div>
   )
 }
 
-// --- Program: a portfolio of projects ---------------------------------------
-export function ProgramDetail({ entity }: { entity: Entity }) {
-  const prog = entity as Program
-  const projs = projects.useList({ program_id: prog.id }).data ?? []
-  const cancelled = projs.filter((p) => p.status === "cancelled")
-  const done = projs.filter((p) => p.status === "completed")
-  const active = projs.filter(
-    (p) => !["completed", "cancelled", "archived"].includes(p.status),
-  )
-  const denom = projs.length - cancelled.length || 1
-  const pct = projs.length ? Math.round((done.length / denom) * 100) : 0
-  const targetD = daysFromToday(prog.ended_date)
+/**
+ * The tasks filed directly on an area — single actions that belong to no
+ * effort and should not be given one (GTD: a project is an outcome needing
+ * more than one step). Only its own, not everything beneath: the area page
+ * browses its efforts, and each effort's board works its own subtree.
+ */
+export function AreaTasks({ entity }: { entity: Entity }) {
+  const { data } = tasks.useList({ area_id: entity.id, include_closed: "true" })
+  const own = (data ?? []).filter((t) => t.scope_type === "area" && t.scope_id === entity.id)
   return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-4">
-        <ProgressRing value={pct}>
-          <span className="text-base font-semibold text-slate-900">{pct}%</span>
-        </ProgressRing>
-        <div className="grid flex-1 grid-cols-3 gap-2">
-          <StatTile value={active.length} label="Active" />
-          <StatTile value={done.length} label="Done" />
-          {prog.ended_date ? (
-            <StatTile
-              value={Math.abs(targetD ?? 0)}
-              label={targetD !== null && targetD < 0 ? "days over" : "days to target"}
-              tone={targetD !== null && targetD < 0 ? "danger" : "default"}
-            />
-          ) : (
-            <StatTile value={projs.length} label="Projects" />
-          )}
-        </div>
+    <Section title="Tasks">
+      <ScopeTasks scope={{ area_id: entity.id }} rows={own} />
+    </Section>
+  )
+}
+
+/** One effort's own tasks: capture on top, its ranked board beneath. */
+function EffortTasks({ effortId, rows }: { effortId: string; rows: Task[] }) {
+  return <ScopeTasks scope={{ effort_id: effortId }} rows={rows} />
+}
+
+/** One scope's own tasks — an area's or an effort's. Every scope a task can be
+ *  filed under shows this, and `taskScopes.test.tsx` holds it to that. */
+function ScopeTasks({
+  scope,
+  rows,
+}: {
+  scope: { effort_id: string } | { area_id: string }
+  rows: Task[]
+}) {
+  const createTask = tasks.useCreate()
+  return (
+    <div className="space-y-2">
+      {/* `QuickCreate`, not a bare input with a keydown test. A raw `Enter`
+          handler never fires on a phone — GBoard and iOS deliver return as a
+          composition keydown (`keyCode: 229`) — and with no button beside it
+          there was no way to add a task from a phone at all. `QuickCreate`
+          submits through a real `<form>`, which is what the keyboard's Go key
+          drives; its docstring holds the full reasoning. */}
+      <QuickCreate
+        placeholder="Add a task…"
+        onCreate={(title) => {
+          // Filed here and nowhere else; the area is a walk up the tree away.
+          // Rank is left off too — the API puts a new capture last.
+          createTask.mutate({ title, ...scope, status: "planned" })
+        }}
+      />
+      {rows.length > 0 && <TaskBoard tasks={rows} />}
+    </div>
+  )
+}
+
+/**
+ * A child effort, as a group on its parent's board. Open while it is live,
+ * folded once it is paused, waiting or over — its work is still one click away,
+ * but a parent's page should lead with what can move.
+ */
+function ChildGroup({
+  effort,
+  siblings,
+  byScope,
+  children,
+}: {
+  effort: Effort
+  siblings: Effort[]
+  byScope: Map<string, Task[]>
+  children: Map<string, Effort[]>
+}) {
+  const live = effort.status === "active" || effort.status === "proposed" || effort.status === "monitoring"
+  const [open, setOpen] = useState(live)
+  const update = efforts.useUpdate()
+  const first = siblings[0]
+  const href = routeFor("effort", effort.id)
+  return (
+    <div className="rounded-lg border border-slate-100">
+      <div className="flex items-center gap-2 px-3 py-2">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          aria-label={open ? `Fold ${effort.name}` : `Unfold ${effort.name}`}
+          className="rounded p-0.5 text-slate-400 hover:text-slate-700"
+        >
+          {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        </button>
+        {href ? (
+          <Link to={href} className="truncate text-sm font-medium text-slate-800 hover:text-indigo-700">
+            {effort.name}
+          </Link>
+        ) : (
+          <span className="truncate text-sm font-medium text-slate-800">{effort.name}</span>
+        )}
+        <StatusBadge status={effort.status} />
+        <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
+          {effort.next_action ? `→ ${effort.next_action}` : null}
+        </span>
+        {effort.last_activity_date && (
+          <span className="shrink-0 text-xs text-slate-400">
+            {agoLabel(asDay(effort.last_activity_date))}
+          </span>
+        )}
+        {/* Ranking the children is how the parent's next action changes when
+            two of them both have work — the S13 gesture one level up. */}
+        {first && first.id !== effort.id && (
+          <button
+            type="button"
+            title="Move to top"
+            onClick={() => update.mutate({ id: effort.id, body: { position: first.position - 1024 } })}
+            className="shrink-0 rounded p-1 text-slate-300 hover:text-indigo-600"
+          >
+            <ArrowUpToLine size={14} />
+          </button>
+        )}
       </div>
-      {/* The navigable, addable Projects list is rendered by the generic
-          RelatedPanel from `program.relations`. */}
+      {open && (
+        <div className="space-y-3 border-t border-slate-100 px-3 py-3">
+          <EffortTasks effortId={effort.id} rows={byScope.get(effort.id) ?? []} />
+          {(children.get(effort.id) ?? []).map((child) => (
+            <ChildGroup
+              key={child.id}
+              effort={child}
+              siblings={children.get(effort.id) ?? []}
+              byScope={byScope}
+              children={children}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }

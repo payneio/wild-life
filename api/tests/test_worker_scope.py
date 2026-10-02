@@ -35,8 +35,8 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
     owner = auth_headers
     made: dict[str, list[str]] = {
         "tasks": [],
-        "projects": [],
-        "programs": [],
+        "efforts": [],
+        "areas": [],
         "people": [],
         "tok": [],
     }
@@ -44,22 +44,25 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
         person = _post(client, owner, "/people", name=f"{MARK} assistant")
         made["people"].append(person["id"])
 
-        # A project needs a program; nothing owns the program, so the only route
-        # into the project's scope is the project itself.
-        program = _post(client, owner, "/programs", name=f"{MARK} program")
-        made["programs"].append(program["id"])
-        project = _post(
+        # An effort needs a parent; nothing owns the area or the outer effort, so
+        # the only route into the inner effort's scope is the effort itself.
+        area = _post(client, owner, "/areas", name=f"{MARK} area")
+        made["areas"].append(area["id"])
+        outer = _post(
+            client, owner, "/efforts", name=f"{MARK} outer", area_id=area["id"]
+        )
+        effort = _post(
             client,
             owner,
-            "/projects",
-            name=f"{MARK} project",
-            program_id=program["id"],
+            "/efforts",
+            name=f"{MARK} effort",
+            parent_id=outer["id"],
             responsible_lead_id=person["id"],
         )
-        made["projects"].append(project["id"])
+        made["efforts"] += [effort["id"], outer["id"]]
 
         t_in = _post(
-            client, owner, "/tasks", title=f"{MARK} in", project_id=project["id"]
+            client, owner, "/tasks", title=f"{MARK} in", effort_id=effort["id"]
         )
         made["tasks"].append(t_in["id"])
         t_out = _post(client, owner, "/tasks", title=f"{MARK} out")
@@ -78,7 +81,7 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
 
         # read-all
         assert client.get("/tasks", headers=wh).status_code == 200
-        assert client.get("/projects", headers=wh).status_code == 200
+        assert client.get("/efforts", headers=wh).status_code == 200
 
         # update in-scope task (allowed field) -> ok
         r = client.patch(
@@ -99,11 +102,15 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
         )
         assert r.status_code == 403, r.text
 
-        # create inside owned project -> allowed (may assign within scope)
+        # create inside owned effort -> allowed, and left unassigned: inside an
+        # owned scope a worker may file work for others. This read the scope off
+        # fields the filing had already folded away, so it forced self-assignment
+        # everywhere and the branch never ran.
         child = _post(
-            client, wh, "/tasks", title=f"{MARK} child", project_id=project["id"]
+            client, wh, "/tasks", title=f"{MARK} child", effort_id=effort["id"]
         )
         made["tasks"].append(child["id"])
+        assert child["responsible_id"] is None
 
         # create with no scope -> assignee forced to self
         own = _post(client, wh, "/tasks", title=f"{MARK} own")
@@ -114,19 +121,20 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
         assert client.delete(f"/tasks/{t_in['id']}", headers=wh).status_code == 403
         assert (
             client.post(
-                "/projects",
+                "/efforts",
                 headers=wh,
-                json={"name": "nope", "program_id": program["id"]},
+                json={"name": "nope", "parent_id": outer["id"]},
             ).status_code
             == 403
         )
     finally:
         for tid in made["tasks"]:
             client.delete(f"/tasks/{tid}", headers=owner)
-        for pid in made["projects"]:
-            client.delete(f"/projects/{pid}", headers=owner)
-        for pid in made["programs"]:
-            client.delete(f"/programs/{pid}", headers=owner)
+        # Children before parents: an effort holding another refuses to go.
+        for eid in made["efforts"]:
+            client.delete(f"/efforts/{eid}", headers=owner)
+        for aid in made["areas"]:
+            client.delete(f"/areas/{aid}", headers=owner)
         for pid in made["people"]:
             client.delete(f"/people/{pid}", headers=owner)
         _cleanup_tokens(made["tok"])
@@ -147,8 +155,7 @@ def test_actionable_queue(
     owner = auth_headers
     m: dict[str, list[str]] = {
         "tasks": [],
-        "projects": [],
-        "programs": [],
+        "efforts": [],
         "areas": [],
         "people": [],
         "tok": [],
@@ -158,9 +165,9 @@ def test_actionable_queue(
         coder = _post(client, owner, "/people", name=f"{MARK} coder")
         m["people"] += [planner["id"], coder["id"]]
 
-        # Planner owns the AREA; Coder owns the PROJECT inside it (tightest owner).
-        # The program between them is owned by nobody, so it also checks that the
-        # area's authority still cascades through an unowned rung.
+        # Planner owns the AREA; Coder owns an EFFORT two levels inside it
+        # (tightest owner). The effort between them is owned by nobody, so it also
+        # checks that the area's authority still cascades through an unowned one.
         area = _post(
             client,
             owner,
@@ -169,20 +176,19 @@ def test_actionable_queue(
             accountable_owner_id=planner["id"],
         )
         m["areas"].append(area["id"])
-        program = _post(
-            client, owner, "/programs", name=f"{MARK} program", area_id=area["id"]
+        outer = _post(
+            client, owner, "/efforts", name=f"{MARK} outer", area_id=area["id"]
         )
-        m["programs"].append(program["id"])
         proj = _post(
             client,
             owner,
-            "/projects",
+            "/efforts",
             name=f"{MARK} proj",
-            program_id=program["id"],
+            parent_id=outer["id"],
             accountable_owner_id=coder["id"],
             responsible_lead_id=coder["id"],
         )
-        m["projects"].append(proj["id"])
+        m["efforts"] += [proj["id"], outer["id"]]
 
         t_coder = _post(
             client,
@@ -190,7 +196,7 @@ def test_actionable_queue(
             "/tasks",
             title=f"{MARK} assigned-coder",
             responsible_id=coder["id"],
-            project_id=proj["id"],
+            effort_id=proj["id"],
         )
         t_planner = _post(
             client,
@@ -207,7 +213,7 @@ def test_actionable_queue(
             owner,
             "/tasks",
             title=f"{MARK} unassigned-proj",
-            project_id=proj["id"],
+            effort_id=proj["id"],
         )
         t_wait = _post(
             client,
@@ -267,11 +273,10 @@ def test_actionable_queue(
     finally:
         for tid in m["tasks"]:
             client.delete(f"/tasks/{tid}", headers=owner)
-        for pid in m["projects"]:
-            client.delete(f"/projects/{pid}", headers=owner)
-        # Programs before areas, and after projects: the project FK is RESTRICT.
-        for pid in m["programs"]:
-            client.delete(f"/programs/{pid}", headers=owner)
+        # Children before parents, and efforts before areas: a parent holding
+        # anything refuses to go.
+        for eid in m["efforts"]:
+            client.delete(f"/efforts/{eid}", headers=owner)
         for aid in m["areas"]:
             client.delete(f"/areas/{aid}", headers=owner)
         for pid in m["people"]:

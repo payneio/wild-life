@@ -18,8 +18,7 @@ import type { EntityType } from "@/services/api/types"
  */
 const ROOTABLE_TYPES: EntityType[] = [
   "area",
-  "program",
-  "project",
+  "effort",
   "outcome",
   "task",
   "person",

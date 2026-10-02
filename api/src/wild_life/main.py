@@ -136,15 +136,16 @@ async def _log_validation_error(
 async def _integrity_error(request: Request, exc: IntegrityError) -> JSONResponse:
     """A constraint the caller violated is a 409, not a 500.
 
-    Two of them are reachable by ordinary use: deleting a program that still
-    holds projects (the FK is RESTRICT, since a non-null parent has nothing to
-    be set to), and giving a task more than one parent. Both are the caller
-    asking for something the model forbids, so they read back as conflicts with
-    the database's own message rather than as a server fault.
+    Two of them are reachable by ordinary use: deleting an area that still
+    holds efforts (the foreign key refuses, since a parent has nothing to be
+    set to), and giving an effort two parents or none (the one-parent CHECK).
+    Both are the caller asking for something the model forbids, so they read
+    back as conflicts with the database's own message rather than as a server
+    fault.
     """
     # asyncpg renders as "<class '…ForeignKeyViolationError'>: <message>"; the
     # class name is noise to a caller, and the message after it is the useful
-    # half ("still referenced from table \"projects\"").
+    # half ("still referenced from table \"efforts\"").
     detail = str(getattr(exc, "orig", exc))
     if detail.startswith("<class "):
         detail = detail.split(">: ", 1)[-1]

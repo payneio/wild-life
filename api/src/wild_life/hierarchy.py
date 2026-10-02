@@ -1,13 +1,16 @@
-"""Reaching down the Area → Program → Project → Task hierarchy.
+"""Reaching down the Area → Effort → … → Task hierarchy.
 
-Each rung stores one link to the rung above it and no copy of the ones further
-up: a project knows its program, a task knows whichever single rung it hangs
-from. That makes "everything under X" a join rather than a column read, and this
-module is where that join lives so the review dashboard, the derived metrics and
-the list filters cannot each grow their own version of it.
+Each scope stores one link to the scope above it and no copy of the ones further
+up: an effort knows its area or its parent, a task knows whichever single scope
+it hangs from. That makes "everything under X" a walk rather than a column read,
+and this module is where that walk lives so the review dashboard, the derived
+metrics and the list filters cannot each grow their own version of it.
 
-The single-link rule is what makes these predicates safe to union: a row appears
-under exactly one branch, so nothing is counted twice.
+The walk itself is `wild_life.effort_subtree`, a SQL function, because it is
+needed both here (from a known root) and inside `Effort`'s derived columns
+(correlated to each row), and one definition cannot drift from another. The
+single-link rule is what makes the results safe to union: a row appears under
+exactly one parent, so nothing is counted twice.
 """
 
 from __future__ import annotations
@@ -15,20 +18,27 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import and_, or_, select
+from sqlalchemy import and_, or_, select, true
 
-from wild_life.models.core import Program, Project
+from wild_life.models.core import Effort, subtree
 from wild_life.models.tasks import Task
 
 
-def programs_in_area(area_id: uuid.UUID) -> Any:
-    """Subquery: the ids of an area's programs."""
-    return select(Program.id).where(Program.area_id == area_id)
+def efforts_under(effort_id: uuid.UUID) -> Any:
+    """Subquery: the ids of an effort and every effort beneath it."""
+    tree = subtree(effort_id)
+    return select(tree.c.id)
 
 
-def projects_in_area(area_id: uuid.UUID) -> Any:
-    """Subquery: the ids of every project in an area, via its programs."""
-    return select(Project.id).where(Project.program_id.in_(programs_in_area(area_id)))
+def efforts_in_area(area_id: uuid.UUID) -> Any:
+    """Subquery: the ids of every effort in an area, at any depth."""
+    tree = subtree(Effort.id).lateral()
+    return (
+        select(tree.c.id)
+        .select_from(Effort)
+        .join(tree, true())
+        .where(Effort.area_id == area_id)
+    )
 
 
 def tasks_rooted_at(entity_type: str, entity_id: uuid.UUID) -> Any | None:
@@ -37,38 +47,16 @@ def tasks_rooted_at(entity_type: str, entity_id: uuid.UUID) -> Any | None:
     Returns ``None`` for a root that cannot hold tasks, so callers can treat an
     unsupported root as "no rows" rather than as "all rows".
     """
-
-    # One shape at every altitude: the scope itself, plus the scopes beneath it.
-    # A task names its scope once, so "at or below" is a membership test over a
-    # set of references rather than a disjunction over three columns — and the
-    # branches differ only in which descendants they gather.
-    def under(*descendants: Any) -> Any:
-        clauses = [
-            and_(Task.scope_type == entity_type, Task.scope_id == entity_id),
-            *descendants,
-        ]
-        return or_(*clauses)
-
-    if entity_type == "project":
-        return under()
-    if entity_type == "program":
-        return under(
-            and_(
-                Task.scope_type == "project",
-                Task.scope_id.in_(
-                    select(Project.id).where(Project.program_id == entity_id)
-                ),
-            )
+    if entity_type == "effort":
+        return and_(
+            Task.scope_type == "effort", Task.scope_id.in_(efforts_under(entity_id))
         )
     if entity_type == "area":
-        return under(
+        return or_(
+            and_(Task.scope_type == "area", Task.scope_id == entity_id),
             and_(
-                Task.scope_type == "program",
-                Task.scope_id.in_(programs_in_area(entity_id)),
-            ),
-            and_(
-                Task.scope_type == "project",
-                Task.scope_id.in_(projects_in_area(entity_id)),
+                Task.scope_type == "effort",
+                Task.scope_id.in_(efforts_in_area(entity_id)),
             ),
         )
     return None

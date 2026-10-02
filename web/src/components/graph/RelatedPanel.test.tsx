@@ -43,7 +43,7 @@ function mount(parent: Record<string, unknown>, rows: { id: string; name: string
       <MemoryRouter>
         <RelatedPanel
           parent={parent as unknown as Entity}
-          parentType="program"
+          parentType="effort"
           spec={SPEC}
           targetDef={defWith(rows)}
         />

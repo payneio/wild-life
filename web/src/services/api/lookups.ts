@@ -7,8 +7,7 @@ import {
   metrics,
   organizations,
   people,
-  programs,
-  projects,
+  efforts,
   protocols,
   tasks,
 } from "@/services/api/hooks"
@@ -20,8 +19,7 @@ export interface Option {
 
 export type LookupKey =
   | "area"
-  | "program"
-  | "project"
+  | "effort"
   | "task"
   | "people"
   | "outcome"
@@ -52,8 +50,7 @@ function useLookup(
 }
 
 export const useAreaLookup = () => useLookup(areas.useList, "name")
-export const useProgramLookup = () => useLookup(programs.useList, "name")
-export const useProjectLookup = () => useLookup(projects.useList, "name")
+export const useEffortLookup = () => useLookup(efforts.useList, "name")
 export const useTaskLookup = () => useLookup(tasks.useList, "title")
 export const usePeopleLookup = () => useLookup(people.useList, "name")
 export const useOutcomeLookup = () => useLookup(outcomes.useList, "statement")

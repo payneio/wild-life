@@ -1,9 +1,10 @@
 """Protocol — a named recurring plan that bundles routines toward an outcome.
 
-Not a health object, though health is where they started. A program's effort is
-either finite (Project → Task) or repeating (Protocol → Routine), so a protocol
-is the recurring counterpart to a project and belongs to any program: a
-medication regimen, a review ritual, a training block.
+Not a health object, though health is where they started. An effort's work is
+either finite (Task) or repeating (Protocol → Routine), so a protocol is the
+recurring counterpart to a task list and belongs to any effort, at any depth: a
+medication regimen, a review ritual, a training block, a twelve-week
+intervention.
 """
 
 import uuid
@@ -33,11 +34,11 @@ class Protocol(UUIDPrimaryKey, TimestampMixin, Base):
     paused: Mapped[bool] = mapped_column(
         Boolean, server_default="false", nullable=False
     )
-    # The program it serves. There is no `area_id` beside it: every protocol had
-    # one and none had an area without a program, so it only ever restated what
-    # the program already says.
-    program_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("programs.id", ondelete="SET NULL"), index=True
+    # The effort it serves. There is no `area_id` beside it: every protocol had
+    # one and none had an area without one, so it only ever restated what the
+    # effort already says.
+    effort_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("efforts.id", ondelete="SET NULL"), index=True
     )
     start_date: Mapped[date | None] = mapped_column(Date)
     end_date: Mapped[date | None] = mapped_column(Date)

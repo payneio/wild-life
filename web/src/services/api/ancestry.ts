@@ -12,17 +12,18 @@ export interface Crumb extends Ref {
 }
 
 /**
- * How deep a chain may go. Area → Program → Project → Task is four, and the
- * hierarchy has no fifth rung; the cap is here so a cycle introduced by a future
- * `parent` — an outcome rooted to an outcome — cannot hang the render.
+ * How deep a chain may go. Efforts nest without a fixed depth, so this is not a
+ * statement about the hierarchy — a tree a person maintains by hand stays far
+ * shallower. It is here so a cycle the API failed to refuse, or one introduced
+ * by a future `parent`, cannot hang the render.
  */
-const MAX_DEPTH = 6
+const MAX_DEPTH = 16
 
 /**
  * The chain of objects an object sits inside, outermost first.
  *
  * Derived by asking each rung for its `parent` and asking *that* rung the same
- * question, which is why a project can show its area without storing one. The
+ * question, which is why an effort can show its area without storing one. The
  * walk is over rows already in the query cache (pinned `staleTime`), so it costs
  * no request; a rung whose row hasn't loaded yet yields a crumb with no label
  * rather than truncating the chain, so the breadcrumb doesn't change shape as

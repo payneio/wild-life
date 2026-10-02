@@ -1,4 +1,4 @@
-"""Routes for protocols — grouped routines a program repeats toward an outcome."""
+"""Routes for protocols — grouped routines an effort repeats toward an outcome."""
 
 from fastapi import APIRouter
 

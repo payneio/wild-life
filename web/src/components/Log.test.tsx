@@ -92,13 +92,13 @@ function entry(id: string, kind: string, subject: { type: string; id: string } |
  */
 describe("what a log writes", () => {
   it("writes an observation subject-linked to the record it sits on", async () => {
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     await write("Radiology called back")
 
     expect(created).toHaveLength(1)
     expect(created[0].kind).toBe("observation")
     expect(created[0].links).toEqual([
-      { role: "subject", entity_type: "program", entity_id: "P1" },
+      { role: "subject", entity_type: "effort", entity_id: "P1" },
     ])
   })
 
@@ -121,13 +121,13 @@ describe("what a log writes", () => {
     // act that reclassifies it. One production row got written the other way,
     // and the API now rejects the pair outright; this keeps a writer from ever
     // meeting that 422.
-    mount(<Log kind="reflection" subject={{ type: "program", id: "P1" }} base="/notes" />)
+    mount(<Log kind="reflection" subject={{ type: "effort", id: "P1" }} base="/notes" />)
     await write("RACI, or something like it, is key")
 
     expect(created).toHaveLength(1)
     expect(created[0].kind).toBe("observation")
     expect(created[0].links).toEqual([
-      { role: "subject", entity_type: "program", entity_id: "P1" },
+      { role: "subject", entity_type: "effort", entity_id: "P1" },
     ])
   })
 
@@ -148,7 +148,7 @@ describe("what a log writes", () => {
     // `subject` puts a moment on a timeline; `mention` puts it in backlinks.
     // Asking for both was showing a reflection that merely named a program in
     // that program's Log *and* in its "Mentioned in" panel directly below.
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     expect((scopes[0] as { role: string[] }).role).not.toContain("mention")
   })
 })
@@ -164,8 +164,8 @@ describe("what a log writes", () => {
  */
 describe("what a scoped log leaves out", () => {
   it("drops the About chip when the subject is the record you're on", () => {
-    rows.push(entry("m1", "observation", { type: "program", id: "P1" }))
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    rows.push(entry("m1", "observation", { type: "effort", id: "P1" }))
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     expect(screen.queryByTitle("About")).toBeNull()
   })
 
@@ -173,19 +173,19 @@ describe("what a scoped log leaves out", () => {
     // Here as a participant or a place, filed under something else — the chip
     // is the only thing saying so, so hiding it would lose the fact.
     rows.push(entry("m1", "observation", { type: "task", id: "T9" }))
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     expect(screen.getByTitle("About")).toBeTruthy()
   })
 
   it("drops the kind badge when every row is the same act", () => {
     rows.push(entry("m1", "observation", null), entry("m2", "observation", null))
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     expect(screen.queryByText("Note")).toBeNull()
   })
 
   it("shows the badge as soon as the stream is mixed", () => {
     rows.push(entry("m1", "observation", null), entry("m2", "reflection", null))
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     // Both a badge (a span on the row) and an option in the kind filter, which
     // only appears for the same reason — so match the badge specifically.
     const badge = (label: string) =>
@@ -197,14 +197,14 @@ describe("what a scoped log leaves out", () => {
   it("offers no search until the log is an archive", () => {
     rows.push(entry("m1", "observation", null))
     buckets.push({ year: 2026, month: 7, count: 1 })
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     expect(screen.queryByPlaceholderText("Search…")).toBeNull()
   })
 
   it("offers it once there is more than one screen of history", () => {
     rows.push(entry("m1", "observation", null))
     buckets.push({ year: 2026, month: 7, count: 40 })
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     expect(screen.getByPlaceholderText("Search…")).toBeTruthy()
   })
 })

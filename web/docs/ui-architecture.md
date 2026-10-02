@@ -125,7 +125,7 @@ earned only by a structural property, never by feel:
 
 | Property | Meaning | Earns | Ours |
 |---|---|---|---|
-| **Containment** | holds independently-meaningful objects | related-panel workspace / subnav | Project, Area, Program |
+| **Containment** | holds independently-meaningful objects | related-panel workspace / subnav | Area, Effort |
 | **Temporality** | time-positioned / recurrent | calendar block, recurrence editor | Event |
 | **Relationship-richness** | browsed among peers, relationship-heavy | profile + relationship views | Person |
 | **Spatiality** | position is data | map / spatial canvas | *(none yet — Locations could)* |

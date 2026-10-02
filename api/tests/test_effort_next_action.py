@@ -1,4 +1,4 @@
-"""A project's next action — derived from its tasks, never stored.
+"""An effort's next action — derived from its tasks, never stored.
 
 Pins the four ways a task can fail to be *available*, because each one was a
 reason the retired `next_action` column could assert an action that did not
@@ -20,49 +20,71 @@ def _post(client: TestClient, headers: dict, path: str, **body: object) -> dict:
 
 
 class _Fixture:
-    """A project with no tasks yet."""
+    """An active effort with no tasks yet, in an area of its own."""
 
     def __init__(self, client: TestClient, headers: dict) -> None:
         self.client, self.headers = client, headers
-        self.program = _post(client, headers, "/programs", name=f"{MARK} program")
-        self.project = _post(
+        self.area = _post(client, headers, "/areas", name=f"{MARK} area")
+        self.effort = _post(
             client,
             headers,
-            "/projects",
-            name=f"{MARK} project",
-            program_id=self.program["id"],
+            "/efforts",
+            name=f"{MARK} effort",
+            area_id=self.area["id"],
             status="active",
         )
+        self.children: list[dict] = []
 
-    def task(self, title: str, status: str = "planned", **body: object) -> dict:
+    def child(self, name: str, parent: dict | None = None, **body: object) -> dict:
+        made = _post(
+            self.client,
+            self.headers,
+            "/efforts",
+            name=f"{MARK} {name}",
+            parent_id=(parent or self.effort)["id"],
+            **body,
+        )
+        self.children.append(made)
+        return made
+
+    def task(
+        self,
+        title: str,
+        status: str = "planned",
+        effort: dict | None = None,
+        **body: object,
+    ) -> dict:
         return _post(
             self.client,
             self.headers,
             "/tasks",
             title=f"{MARK} {title}",
-            project_id=self.project["id"],
+            effort_id=(effort or self.effort)["id"],
             status=status,
             **body,
         )
 
-    def next_action(self) -> str | None:
-        r = self.client.get(f"/projects/{self.project['id']}", headers=self.headers)
+    def next_action(self, effort: dict | None = None) -> str | None:
+        eid = (effort or self.effort)["id"]
+        r = self.client.get(f"/efforts/{eid}", headers=self.headers)
         assert r.status_code == 200, r.text
         got = r.json()["next_action"]
         return got.removeprefix(f"{MARK} ") if got else got
 
     def cleanup(self) -> None:
         r = self.client.get(
-            f"/tasks?project_id={self.project['id']}&include_closed=true",
+            f"/tasks?effort_id={self.effort['id']}&include_closed=true",
             headers=self.headers,
         )
         for t in r.json():
             self.client.delete(f"/tasks/{t['id']}", headers=self.headers)
-        self.client.delete(f"/projects/{self.project['id']}", headers=self.headers)
-        self.client.delete(f"/programs/{self.program['id']}", headers=self.headers)
+        for c in reversed(self.children):
+            self.client.delete(f"/efforts/{c['id']}", headers=self.headers)
+        self.client.delete(f"/efforts/{self.effort['id']}", headers=self.headers)
+        self.client.delete(f"/areas/{self.area['id']}", headers=self.headers)
 
 
-def test_a_project_with_no_tasks_has_no_next_action(
+def test_an_effort_with_no_tasks_has_no_next_action(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
     """Null, not empty string — this is the stall the review dashboard reports."""
@@ -179,11 +201,98 @@ def test_next_action_cannot_be_written(
     try:
         f.task("A")
         r = client.patch(
-            f"/projects/{f.project['id']}",
+            f"/efforts/{f.effort['id']}",
             headers=auth_headers,
             json={"next_action": "something I typed"},
         )
         assert r.status_code in (200, 422), r.text
         assert f.next_action() == "A"
+    finally:
+        f.cleanup()
+
+
+# --- the subtree ------------------------------------------------------------
+# An effort is worked from its own page with everything beneath it in view
+# (S51), so its next action reads beneath it too: its own tasks first, then each
+# child's reading in the order the children are ranked.
+
+
+def test_a_parent_with_no_tasks_of_its_own_reads_its_children(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """CSTF holds no task itself; Fundraising does. CSTF is not stalled."""
+    f = _Fixture(client, auth_headers)
+    try:
+        kid = f.child("kid", status="active")
+        f.task("in the kid", effort=kid)
+        assert f.next_action() == "in the kid"
+    finally:
+        f.cleanup()
+
+
+def test_a_parents_own_tasks_come_before_its_childrens(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    f = _Fixture(client, auth_headers)
+    try:
+        kid = f.child("kid", status="active")
+        f.task("in the kid", effort=kid)
+        f.task("on the parent")
+        assert f.next_action() == "on the parent"
+    finally:
+        f.cleanup()
+
+
+def test_children_are_read_in_the_order_they_are_ranked(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S13 one level up: the rank you gave the children decides which one's next
+    action is the parent's."""
+    f = _Fixture(client, auth_headers)
+    try:
+        first = f.child("first", status="active")
+        second = f.child("second", status="active")
+        assert first["position"] < second["position"]
+        f.task("in second", effort=second)
+        f.task("in first", effort=first)
+        assert f.next_action() == "in first"
+
+        r = client.patch(
+            f"/efforts/{second['id']}",
+            headers=auth_headers,
+            json={"position": first["position"] - 1},
+        )
+        assert r.status_code == 200, r.text
+        assert f.next_action() == "in second"
+    finally:
+        f.cleanup()
+
+
+def test_a_paused_child_is_not_somewhere_to_pick_work_up(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """A paused child's tasks are not available to its parent — and the paused
+    child still reads its own, because that is a fact about it whatever its
+    status."""
+    f = _Fixture(client, auth_headers)
+    try:
+        kid = f.child("kid", status="paused")
+        f.task("in the paused kid", effort=kid)
+        assert f.next_action() is None
+        assert f.next_action(kid) == "in the paused kid"
+    finally:
+        f.cleanup()
+
+
+def test_the_reading_reaches_any_depth(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    f = _Fixture(client, auth_headers)
+    try:
+        kid = f.child("kid", status="active")
+        grandkid = f.child("grandkid", parent=kid, status="active")
+        f.task("two down", effort=grandkid)
+        assert f.next_action() == "two down"
+        assert f.next_action(kid) == "two down"
     finally:
         f.cleanup()

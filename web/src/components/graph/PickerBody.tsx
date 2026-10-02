@@ -11,6 +11,7 @@ import {
   type PickerIntent,
   type PickerRow,
 } from "@/services/api/mentions"
+import { meetsCreateRequires } from "@/services/api/registry"
 import type { Body } from "@/services/api/crud"
 import type { EntityType } from "@/services/api/types"
 
@@ -71,7 +72,7 @@ export function PickerBody({
   // parented at birth. Offering "Create" without that context posted a title
   // alone and got a 422 back, so the offer is conditional on the caller having
   // handed over everything the type asks for.
-  const equipped = !!creator && creator.requires.every((f) => createDefaults?.[f] != null)
+  const equipped = !!creator && meetsCreateRequires(creator.requires, createDefaults)
   // `exact` comes from the *unfiltered* set, so hiding an archived "Atlas" can
   // never make the picker offer to create a second one.
   const canCreate = equipped && trimmed.length > 0 && !exact

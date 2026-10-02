@@ -105,7 +105,7 @@ class TestTheTimelineOfAThing:
     def test_it_is_one_query_with_different_arguments(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
     ) -> None:
-        program = client.get("/programs?limit=1", headers=auth_headers).json()[0]
+        effort = client.get("/efforts?limit=1", headers=auth_headers).json()[0]
         made = _make(
             client,
             auth_headers,
@@ -115,13 +115,13 @@ class TestTheTimelineOfAThing:
             links=[
                 {
                     "role": "subject",
-                    "entity_type": "program",
-                    "entity_id": program["id"],
+                    "entity_type": "effort",
+                    "entity_id": effort["id"],
                 }
             ],
         )
         listed = client.get(
-            f"/moments?linked_type=program&linked_id={program['id']}",
+            f"/moments?linked_type=effort&linked_id={effort['id']}",
             headers=auth_headers,
         ).json()
         assert made["id"] in [m["id"] for m in listed]
@@ -129,7 +129,7 @@ class TestTheTimelineOfAThing:
     def test_role_narrows_involving_to_with(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
     ) -> None:
-        program = client.get("/programs?limit=1", headers=auth_headers).json()[0]
+        effort = client.get("/efforts?limit=1", headers=auth_headers).json()[0]
         made = _make(
             client,
             auth_headers,
@@ -138,17 +138,17 @@ class TestTheTimelineOfAThing:
             links=[
                 {
                     "role": "mention",
-                    "entity_type": "program",
-                    "entity_id": program["id"],
+                    "entity_type": "effort",
+                    "entity_id": effort["id"],
                 }
             ],
         )
         involving = client.get(
-            f"/moments?linked_type=program&linked_id={program['id']}",
+            f"/moments?linked_type=effort&linked_id={effort['id']}",
             headers=auth_headers,
         ).json()
         subjects = client.get(
-            f"/moments?linked_type=program&linked_id={program['id']}&role=subject",
+            f"/moments?linked_type=effort&linked_id={effort['id']}&role=subject",
             headers=auth_headers,
         ).json()
         # Mentioned is not the same as about: subject puts a moment on a
@@ -302,7 +302,7 @@ class TestTheJournalIsAKind:
         so nothing legitimate sends this — but the MCP surface hands moment
         creation to agents, and an agent will send it.
         """
-        program = client.get("/programs?limit=1", headers=auth_headers).json()[0]
+        effort = client.get("/efforts?limit=1", headers=auth_headers).json()[0]
         r = client.post(
             "/moments",
             json={
@@ -312,8 +312,8 @@ class TestTheJournalIsAKind:
                 "links": [
                     {
                         "role": "subject",
-                        "entity_type": "program",
-                        "entity_id": program["id"],
+                        "entity_type": "effort",
+                        "entity_id": effort["id"],
                     }
                 ],
             },
@@ -331,7 +331,7 @@ class TestTheJournalIsAKind:
         a typo — so a check reading only the payload would see links with no kind
         and wave it through.
         """
-        program = client.get("/programs?limit=1", headers=auth_headers).json()[0]
+        effort = client.get("/efforts?limit=1", headers=auth_headers).json()[0]
         made = _make(
             client,
             auth_headers,
@@ -340,7 +340,7 @@ class TestTheJournalIsAKind:
             started_at=datetime.now(UTC).isoformat(),
         )
         subject = [
-            {"role": "subject", "entity_type": "program", "entity_id": program["id"]}
+            {"role": "subject", "entity_type": "effort", "entity_id": effort["id"]}
         ]
         # Adding the subject to a standing reflection: kind is not in the payload.
         r = client.patch(

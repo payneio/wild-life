@@ -1,4 +1,4 @@
-"""Schemas for Area, Program, Project."""
+"""Schemas for Area and Effort."""
 
 import uuid
 from datetime import date, datetime
@@ -9,10 +9,9 @@ from wild_life.schemas.common import (
     AreaStatus,
     Entity,
     EntityType,
+    EffortStatus,
     HealthCategory,
     Priority,
-    ProgramStatus,
-    ProjectStatus,
 )
 
 
@@ -46,102 +45,73 @@ class AreaRead(Entity):
     archived_at: datetime | None
 
 
-# --- Program ----------------------------------------------------------------
-class ProgramCreate(BaseModel):
+# --- Effort -----------------------------------------------------------------
+# One parent, exactly: `area_id` for a root effort, `parent_id` for a child. Not
+# defaulted, so an effort cannot be brought into being unparented and then
+# quietly float; the database's CHECK holds the same line for every writer, and
+# the router turns its violation into a 422 that says which.
+class EffortCreate(BaseModel):
     name: str
     purpose: str | None = None
     area_id: uuid.UUID | None = None
-    status: ProgramStatus = "proposed"
+    parent_id: uuid.UUID | None = None
+    # Ranked last among its siblings unless the caller places it.
+    position: float | None = None
+    status: EffortStatus = "proposed"
+    priority: Priority = "medium"
     start_date: date | None = None
+    target_date: date | None = None
     ended_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
     review_frequency: str | None = None
-    reporting_cadence: str | None = None
     category: HealthCategory | None = None
     involves: list[EntityType] = []
 
 
-class ProgramUpdate(BaseModel):
+class EffortUpdate(BaseModel):
     name: str | None = None
     purpose: str | None = None
+    # Re-filing is allowed, and moves the effort between the two parent kinds:
+    # sending `parent_id` clears `area_id` and the reverse, because a move gives
+    # a thing one new home rather than a second one. Unparenting is not allowed.
     area_id: uuid.UUID | None = None
-    status: ProgramStatus | None = None
+    parent_id: uuid.UUID | None = None
+    position: float | None = None
+    status: EffortStatus | None = None
+    priority: Priority | None = None
     start_date: date | None = None
+    target_date: date | None = None
     ended_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
     review_frequency: str | None = None
-    reporting_cadence: str | None = None
     category: HealthCategory | None = None
     involves: list[EntityType] | None = None
 
 
-class ProgramRead(Entity):
+class EffortRead(Entity):
     name: str
     purpose: str | None
     area_id: uuid.UUID | None
-    status: ProgramStatus
+    parent_id: uuid.UUID | None
+    position: float
+    status: EffortStatus
+    priority: Priority
     start_date: date | None
+    target_date: date | None
     ended_date: date | None
     accountable_owner_id: uuid.UUID | None
     responsible_lead_id: uuid.UUID | None
     review_frequency: str | None
-    reporting_cadence: str | None
     category: HealthCategory | None
     involves: list[EntityType]
-
-
-# --- Project ----------------------------------------------------------------
-# A project serves a program, and only a program — see `models.core.Project`.
-# `program_id` is required on create rather than defaulted, so a project cannot
-# be brought into being unparented and then quietly float; the capture surfaces
-# ask for it (ui-architecture §2b.4).
-class ProjectCreate(BaseModel):
-    name: str
-    purpose: str | None = None
-    program_id: uuid.UUID
-    status: ProjectStatus = "proposed"
-    priority: Priority = "medium"
-    start_date: date | None = None
-    target_date: date | None = None
-    accountable_owner_id: uuid.UUID | None = None
-    responsible_lead_id: uuid.UUID | None = None
-    review_frequency: str | None = None
-
-
-class ProjectUpdate(BaseModel):
-    name: str | None = None
-    purpose: str | None = None
-    # Re-filing is allowed; unparenting is not. `None` here means "not supplied"
-    # — the router patches with `exclude_unset`, so an explicit null is rejected
-    # by the column rather than silently orphaning the project.
-    program_id: uuid.UUID | None = None
-    status: ProjectStatus | None = None
-    priority: Priority | None = None
-    start_date: date | None = None
-    target_date: date | None = None
-    accountable_owner_id: uuid.UUID | None = None
-    responsible_lead_id: uuid.UUID | None = None
-    review_frequency: str | None = None
-
-
-class ProjectRead(Entity):
-    name: str
-    purpose: str | None
-    program_id: uuid.UUID
-    status: ProjectStatus
-    priority: Priority
-    start_date: date | None
-    target_date: date | None
-    accountable_owner_id: uuid.UUID | None
-    responsible_lead_id: uuid.UUID | None
-    # Read-only: the title of the first available task in this project, computed
-    # per read by `models.core`. Absent from Create and Update on purpose — the
-    # way to change it is to re-rank the tasks, which is where the answer lives.
+    # Read-only: the title of the first available task in this effort or beneath
+    # it, computed per read by `models.core`. Absent from Create and Update on
+    # purpose — the way to change it is to re-rank the tasks, or the efforts,
+    # which is where the answer lives.
     next_action: str | None
     # Read-only, and absent from Create and Update for the same reason: the day
-    # work last happened in this project, folded per read from its moments and
-    # its tasks by `models.core`. The way to change it is to do some.
+    # work last happened in this effort or beneath it, folded per read from its
+    # moments and its tasks by `models.core`. The way to change it is to do some.
     last_activity_date: date | None
-    review_frequency: str | None

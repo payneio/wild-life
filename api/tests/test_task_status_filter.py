@@ -22,31 +22,32 @@ def _post(client: TestClient, headers: dict, path: str, **body: object) -> dict:
 
 
 class _Fixture:
-    """A project with one task in each of four statuses."""
+    """An effort with one task in each of four statuses."""
 
     def __init__(self, client: TestClient, headers: dict) -> None:
         self.client, self.headers = client, headers
-        prog = _post(client, headers, "/programs", name=f"{MARK} prog")
-        self.project = _post(
-            client, headers, "/projects", name=f"{MARK} proj", program_id=prog["id"]
+        area = _post(client, headers, "/areas", name=f"{MARK} area")
+        self.effort = _post(
+            client, headers, "/efforts", name=f"{MARK} effort", area_id=area["id"]
         )
-        pid = self.project["id"]
+        eid = self.effort["id"]
         self.by_status = {
-            s: _post(client, headers, "/tasks", title=f"{MARK} {s}", project_id=pid,
-                     status=s)
+            s: _post(
+                client, headers, "/tasks", title=f"{MARK} {s}", effort_id=eid, status=s
+            )
             for s in ("planned", "in_progress", "completed", "cancelled")
         }
 
     def statuses(self, query: str) -> set[str]:
         r = self.client.get(
-            f"/tasks?project_id={self.project['id']}&{query}", headers=self.headers
+            f"/tasks?effort_id={self.effort['id']}&{query}", headers=self.headers
         )
         assert r.status_code == 200, r.text
         return {t["status"] for t in r.json()}
 
     def get(self, query: str):
         return self.client.get(
-            f"/tasks?project_id={self.project['id']}&{query}", headers=self.headers
+            f"/tasks?effort_id={self.effort['id']}&{query}", headers=self.headers
         )
 
 

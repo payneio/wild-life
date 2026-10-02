@@ -57,7 +57,7 @@ async function typeAt() {
 
 describe("the @ picker opens in every log", () => {
   it("opens in a record's Log band", async () => {
-    mount(<Log subject={{ type: "program", id: "P1" }} base="/moments" />)
+    mount(<Log subject={{ type: "effort", id: "P1" }} base="/moments" />)
     await typeAt()
     expect(screen.getByPlaceholderText(PICKER)).toBeTruthy()
   })

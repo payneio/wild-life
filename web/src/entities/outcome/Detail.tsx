@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
+import { OutcomeServedBy } from "@/components/OutcomeServedBy"
 import { OutcomeTasks } from "@/components/OutcomeTasks"
 import { OUTCOME_KIND, OUTCOME_STATUS } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
@@ -55,6 +56,7 @@ export function OutcomeRecord({
       {/* What is left before it. No progress bar: finishing every contributing
           task does not make the claim true. */}
       <RecordSection title="What serves this" columns={false}>
+        <OutcomeServedBy />
         <OutcomeTasks outcomeId={entity.id} />
       </RecordSection>
 

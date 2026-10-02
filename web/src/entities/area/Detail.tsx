@@ -1,5 +1,6 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { ReviewThisScope } from "@/components/ReviewThisScope"
+import { AreaTasks } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
 import { AREA_STATUS } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
@@ -16,6 +17,11 @@ export function AreaDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         <F.Select field="status" label="Status" options={AREA_STATUS} />
         <F.Text field="review_frequency" label="Review frequency" placeholder="weekly" />
       </RecordSection>
+
+      {/* An area accepts tasks, so its page holds them. Without this, the one
+          way to give a single action a home was a stand-in effort — the S51
+          failure one level up. */}
+      <AreaTasks entity={entity} />
 
       {/* The cadence above says how often; this is how you satisfy it. Recording
           the examination is what clears the scope from the neglect detector. */}

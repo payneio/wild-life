@@ -8,8 +8,7 @@ import type { EntityType } from "@/services/api/types"
  */
 export const ROUTE_BY_TYPE: Partial<Record<EntityType, string>> = {
   area: "areas",
-  program: "programs",
-  project: "projects",
+  effort: "efforts",
   task: "tasks",
   routine: "routines",
   outcome: "outcomes",

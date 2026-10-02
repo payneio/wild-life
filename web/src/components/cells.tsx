@@ -13,8 +13,7 @@ import {
   useLocationLookup,
   useOrganizationLookup,
   usePeopleLookup,
-  useProgramLookup,
-  useProjectLookup,
+  useEffortLookup,
   useTaskLookup,
   useProtocolLookup,
   type LookupKey,
@@ -48,8 +47,7 @@ export function PriorityBadge({ priority }: { priority: Priority }) {
 
 const LOOKUP_HOOKS = {
   area: useAreaLookup,
-  program: useProgramLookup,
-  project: useProjectLookup,
+  effort: useEffortLookup,
   task: useTaskLookup,
   people: usePeopleLookup,
   outcome: useOutcomeLookup,

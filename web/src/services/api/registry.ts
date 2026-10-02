@@ -5,7 +5,7 @@ import { ResourceDetail as ResourceRecord } from "@/entities/resource/Detail"
 import { LocationDetail as LocationRecord } from "@/entities/location/Detail"
 import { DecisionDetail as DecisionRecord } from "@/entities/decision/Detail"
 import { AreaDetail as AreaRecord } from "@/entities/area/Detail"
-import { ProgramDetail as ProgramRecord } from "@/entities/program/Detail"
+import { EffortDetail as EffortRecord } from "@/entities/effort/Detail"
 import { ReviewDetail as ReviewRecord } from "@/entities/review/Detail"
 import { OrganizationDetail as OrganizationRecord } from "@/entities/organization/Detail"
 import { MedicationDetail as MedicationRecord } from "@/entities/medication/Detail"
@@ -14,7 +14,6 @@ import { InsurancePlanDetail as InsurancePlanRecord } from "@/entities/insurance
 import { ProtocolDetail as ProtocolRecord } from "@/entities/protocol/Detail"
 import { MetricDetail as MetricRecord } from "@/entities/metric/Detail"
 import { MetricGroupDetail as MetricGroupRecord } from "@/entities/metricGroup/Detail"
-import { ProjectDetail as ProjectRecord } from "@/entities/project/Detail"
 import { OutcomeRecord } from "@/entities/outcome/Detail"
 import { RoutineDetail as RoutineRecord } from "@/entities/routine/Detail"
 import { MomentDetail as MomentRecord } from "@/entities/moment/Detail"
@@ -32,8 +31,7 @@ import {
   metricGroups,
   moments,
   organizations,
-  programs,
-  projects,
+  efforts,
   protocols,
   resources,
   reviews,
@@ -67,10 +65,10 @@ export type RelationSpec =
        *  target). */
       defaults?: Record<string, unknown>
       hideWhenEmpty?: boolean
-      /** List but don't link. For a collection reached *through* something else
-       *  — an Area's projects, which belong to its programs — where the rows are
-       *  worth seeing in one place but "Add" would have to invent a parent the
-       *  panel doesn't own. Filing happens on the rung that owns the link. */
+      /** List but don't link. For a collection reached *through* something else,
+       *  where the rows are worth seeing in one place but "Add" would have to
+       *  invent a parent the panel doesn't own. Filing happens on the object
+       *  that owns the link. */
       readOnly?: boolean
     }
   | {
@@ -79,7 +77,7 @@ export type RelationSpec =
       type: EntityType
       hideWhenEmpty?: boolean
       /** Fields quick-create should prefill beyond the root link — the gesture
-       *  already knows them. An Area's outcome is a standard, a Project's is a
+       *  already knows them. An Area's outcome is a standard, an Effort's is a
        *  target; asking would be asking something already answered. */
       defaults?: Record<string, unknown>
     }
@@ -122,6 +120,21 @@ export function refOf(
   return undefined
 }
 
+/** A field the Create schema demands, or a list of fields of which any one will
+ *  do. See `EntityDef.createRequires`. */
+export type CreateRequirement = string | readonly string[]
+
+/** Whether `defaults` carries everything `requires` names — the one reading of
+ *  `createRequires`, so the picker and the list page cannot disagree about
+ *  whether a Create would be refused. */
+export function meetsCreateRequires(
+  requires: readonly CreateRequirement[] | undefined,
+  defaults: Record<string, unknown> | undefined,
+): boolean {
+  const has = (f: string) => defaults?.[f] != null
+  return (requires ?? []).every((r) => (typeof r === "string" ? has(r) : r.some(has)))
+}
+
 /** Panels an object can opt into via `involves`, rather than always showing.
  *  Empty ⇒ nothing to offer, so no control appears. */
 export function optionalPanels(def: EntityDef): RelationSpec[] {
@@ -153,8 +166,12 @@ export interface EntityDef {
    * context to hand them posted `{name}` and got a 422 back — the picker offered
    * a gesture the server would always refuse. A picker that can't satisfy these
    * now withholds the Create row instead.
+   *
+   * An entry that is itself a list means "any one of these": an effort is born
+   * under an area *or* under another effort, and asking for both would ask for
+   * two homes. `meetsCreateRequires` is the one reading of it.
    */
-  createRequires?: readonly string[]
+  createRequires?: readonly CreateRequirement[]
   /** The entity's detail layout, composed from the `Record` primitives. It owns
    *  the whole surface — there is no generic field-grid renderer to coordinate
    *  with, which is what made a field render twice. `fields` below is now only
@@ -188,7 +205,7 @@ export interface EntityDef {
    * Where the object lives is a fact about the object, not a fact about any
    * particular surface, so it belongs here rather than in each place that wants
    * to show it. Two things read it: the breadcrumb (`useAncestry` walks it
-   * upward — a project reaches its area by asking its program, never by keeping
+   * upward — an effort reaches its area by asking its parent, never by keeping
    * a copy) and the picker subtitle below.
    *
    * Return the *link*, not a label. A `{type, id}` can be resolved to a name, a
@@ -226,8 +243,7 @@ import {
   METRIC_GROUP_FIELDS,
   MOMENT_FIELDS,
   ORGANIZATION_FIELDS,
-  PROGRAM_FIELDS,
-  PROJECT_FIELDS,
+  EFFORT_FIELDS,
   PROTOCOL_FIELDS,
   RESOURCE_FIELDS,
   REVIEW_FIELDS,
@@ -237,11 +253,10 @@ import {
 
 export const REGISTRY: Record<string, EntityDef> = {
   area: { key: "area", label: "Area", crud: areas, fields: AREA_FIELDS, title: (e) => e.name, entityType: "area", titleField: "name", quickCreate: true, detail: AreaRecord, relations: [
-    { mode: "fk-children", label: "Programs", type: "program", fkField: "area_id" },
-    // Reached through the programs — `?area_id=` on /projects resolves the join
-    // server-side. Read-only because a project is filed into a program, not an
-    // area; the Add lives on the Program panel below it.
-    { mode: "fk-children", label: "Projects", type: "project", fkField: "area_id", readOnly: true },
+    // The efforts filed directly here. The ones beneath them are reached by
+    // opening those — a tree is browsed by containment, and listing every depth
+    // here would put a child beside its own parent.
+    { mode: "fk-children", label: "Efforts", type: "effort", fkField: "area_id" },
     { mode: "soft-backref", label: "Outcomes", type: "outcome", defaults: { kind: "standard" } },
     { mode: "fk-children", label: "Routines", type: "routine", fkField: "area_id" },
     { mode: "soft-backref", label: "Metrics", type: "metric" },
@@ -251,14 +266,6 @@ export const REGISTRY: Record<string, EntityDef> = {
     // every time), and no other surface offered a way in. All nine groups in the
     // database were made by backfill on the day the feature landed.
     { mode: "soft-backref", label: "Panels", type: "metric_group", hideWhenEmpty: true },
-  ] },
-  // No "Done when" panel: it asked every project for a completion criterion and
-  // got prose about the project back, because before every record carried a Log
-  // there was nowhere else for that to go. A project's completion is its tasks
-  // and its status, and tasks are what define when things get done.
-  project: { key: "project", label: "Project", crud: projects, fields: PROJECT_FIELDS, title: (e) => e.name, parent: (e) => ({ type: "program", id: e.program_id }), entityType: "project", titleField: "name", quickCreate: true, createRequires: ["program_id"], detail: ProjectRecord, relations: [
-    { mode: "soft-backref", label: "Resources", type: "resource" },
-    { mode: "soft-backref", label: "Decisions", type: "decision" },
   ] },
   outcome: { key: "outcome", label: "Outcome", crud: outcomes, fields: OUTCOME_FIELDS, title: (e) => e.statement, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "outcome", titleField: "statement", quickCreate: true, createRequires: ["kind", "entity_type", "entity_id"], detail: OutcomeRecord, relations: [
   ] },
@@ -274,9 +281,16 @@ export const REGISTRY: Record<string, EntityDef> = {
   metricGroup: { key: "metricGroup", label: "Metric group", crud: metricGroups, fields: METRIC_GROUP_FIELDS, title: (e) => e.name, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "metric_group", titleField: "name", quickCreate: true, createRequires: ["entity_type", "entity_id"], detail: MetricGroupRecord },
   // The rule table also holds `occasion` rules (recurring calendar series), which
   // are not routines to a reader and get their own surface in the calendar step.
-  routine: { key: "routine", label: "Routine", crud: routines, listParams: { kind__in: "dose,activity", limit: "200" }, fields: ROUTINE_FIELDS, title: (e) => e.name ?? "Routine", parent: (e) => refOf(e, ["protocol_id", "protocol"], ["program_id", "program"], ["area_id", "area"]), entityType: "routine", titleField: "name", quickCreate: true, detail: RoutineRecord },
-  program: { key: "program", label: "Program", crud: programs, fields: PROGRAM_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["area_id", "area"]), entityType: "program", titleField: "name", quickCreate: true, detail: ProgramRecord, relations: [
-    { mode: "fk-children", label: "Projects", type: "project", fkField: "program_id" },
+  routine: { key: "routine", label: "Routine", crud: routines, listParams: { kind__in: "dose,activity", limit: "200" }, fields: ROUTINE_FIELDS, title: (e) => e.name ?? "Routine", parent: (e) => refOf(e, ["protocol_id", "protocol"], ["effort_id", "effort"], ["area_id", "area"]), entityType: "routine", titleField: "name", quickCreate: true, detail: RoutineRecord },
+  // One container at every depth (`api/docs/domain.md` → Effort). Whether it can
+  // finish is its status; health is a facet any effort can carry, which is why
+  // the clinical panels hide until `involves` asks for them rather than living
+  // on a separate kind. No "Done when" panel: it asked for a completion
+  // criterion and got prose back; an effort's completion is its tasks and its
+  // status. No Events panel: the Log band already renders what happened in it.
+  effort: { key: "effort", label: "Effort", crud: efforts, fields: EFFORT_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["parent_id", "effort"], ["area_id", "area"]), entityType: "effort", titleField: "name", quickCreate: true, createRequires: [["area_id", "parent_id"]], detail: EffortRecord, relations: [
+    { mode: "fk-children", label: "Efforts", type: "effort", fkField: "parent_id" },
+    { mode: "soft-backref", label: "Outcomes", type: "outcome", defaults: { kind: "target" } },
     { mode: "soft-backref", label: "Metrics", type: "metric" },
     // A panel is rooted like the metrics in it. Without this there was no door:
     // `metric_group` needs `entity_type`/`entity_id`, so `SimpleEntityPage`
@@ -284,17 +298,10 @@ export const REGISTRY: Record<string, EntityDef> = {
     // every time), and no other surface offered a way in. All nine groups in the
     // database were made by backfill on the day the feature landed.
     { mode: "soft-backref", label: "Panels", type: "metric_group", hideWhenEmpty: true },
-    { mode: "soft-backref", label: "Outcomes", type: "outcome", defaults: { kind: "target" } },
-    // A condition is a program, so the clinical panels live here. They stay out
-    // of the way on the programs that have nothing to do with them — see
-    // `involves` on RelatedPanel.
-    { mode: "fk-children", label: "Medications", type: "medication", fkField: "program_id", hideWhenEmpty: true },
-    { mode: "fk-children", label: "Protocols", type: "protocol", fkField: "program_id", hideWhenEmpty: true },
-    // No Events panel: a program renders its events as the Timeline band
-    // (`detail/planning.tsx`), which earns them a dated rendering the generic
-    // list can't give. Declaring both put the same rows on the page twice, and
-    // left the only way to record one five panels below the surface they're read
-    // on.
+    { mode: "fk-children", label: "Medications", type: "medication", fkField: "effort_id", hideWhenEmpty: true },
+    { mode: "fk-children", label: "Protocols", type: "protocol", fkField: "effort_id", hideWhenEmpty: true },
+    { mode: "soft-backref", label: "Resources", type: "resource" },
+    { mode: "soft-backref", label: "Decisions", type: "decision" },
   ] },
   // Tightest first, though the API now guarantees only one is ever set.
   task: { key: "task", label: "Task", crud: tasks, fields: TASK_FIELDS, title: (e) => e.title, parent: (e) => scopeOf(e), entityType: "task", titleField: "title", quickCreate: true, detail: TaskRecord, relations: [
@@ -305,18 +312,18 @@ export const REGISTRY: Record<string, EntityDef> = {
     { mode: "fk-children", label: "Insurance plans", type: "insurance_plan", fkField: "organization_id" },
   ] },
   location: { key: "location", label: "Location", crud: locations, fields: LOCATION_FIELDS, title: (e) => e.name, context: (e) => e.city ?? undefined, entityType: "location", titleField: "name", quickCreate: true, detail: LocationRecord },
-  protocol: { key: "protocol", label: "Protocol", crud: protocols, fields: PROTOCOL_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["program_id", "program"]), entityType: "protocol", titleField: "name", quickCreate: true, detail: ProtocolRecord },
+  protocol: { key: "protocol", label: "Protocol", crud: protocols, fields: PROTOCOL_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["effort_id", "effort"]), entityType: "protocol", titleField: "name", quickCreate: true, detail: ProtocolRecord },
   // Moments. Deliberately has no `parent`: involvement replaces rootedness, so
   // the display parent is *derived* tightest-first from the links rather than
   // read off a privileged column — which is what lets one moment concern the
-  // program and the medication both.
+  // effort and the medication both.
   moment: { key: "moment", label: "Moment", crud: moments, fields: MOMENT_FIELDS, title: (e) => e.title || "(untitled)", entityType: "moment", titleField: "title", detail: MomentRecord },
   decision: { key: "decision", label: "Decision", crud: decisions, fields: DECISION_FIELDS, title: (e) => e.question, entityType: "decision", titleField: "question", quickCreate: true, detail: DecisionRecord, relations: [
   ] },
   resource: { key: "resource", label: "Resource", crud: resources, fields: RESOURCE_FIELDS, title: (e) => e.title, context: (e) => e.resource_type ?? undefined, entityType: "resource", titleField: "title", quickCreate: true, detail: ResourceRecord },
-  // Brand beats program in the picker — two rows named "ibuprofen" are told
+  // Brand beats effort in the picker — two rows named "ibuprofen" are told
   // apart by the box they came in — so it keeps a `context` of its own.
-  medication: { key: "medication", label: "Medication", crud: medications, fields: MEDICATION_FIELDS, title: (e) => e.name, context: (e) => e.brand ?? undefined, parent: (e) => refOf(e, ["program_id", "program"]), entityType: "medication", titleField: "name", quickCreate: true, detail: MedicationRecord },
+  medication: { key: "medication", label: "Medication", crud: medications, fields: MEDICATION_FIELDS, title: (e) => e.name, context: (e) => e.brand ?? undefined, parent: (e) => refOf(e, ["effort_id", "effort"]), entityType: "medication", titleField: "name", quickCreate: true, detail: MedicationRecord },
   insurancePlan: { key: "insurancePlan", label: "Insurance plan", crud: insurancePlans, fields: INSURANCE_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["organization_id", "organization"]), entityType: "insurance_plan", titleField: "name", quickCreate: true, detail: InsurancePlanRecord },
   allergy: { key: "allergy", label: "Allergy", crud: allergies, fields: ALLERGY_FIELDS, title: (e) => e.substance, entityType: "allergy", titleField: "substance", quickCreate: true, detail: AllergyRecord },
 }

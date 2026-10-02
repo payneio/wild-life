@@ -26,10 +26,9 @@ const empty = Object.fromEntries(
     "overdue_tasks",
     "due_today",
     "untouched_tasks",
-    "stale_projects",
-    "projects_missing_next_action",
+    "stale_efforts",
+    "stalled_efforts",
     "unclear_ownership",
-    "inactive_programs",
     "unexamined_scopes",
     "inert_objectives",
     "claims_awaiting_evaluation",
@@ -52,8 +51,7 @@ const DASH = {
   generated_for: "2026-08-17",
   unexamined_scopes: [
     { id: "a1", name: "ZZ-Health", type: "area", days_overdue: 40 },
-    { id: "p1", name: "ZZ-Gut protocol", type: "program", days_overdue: 12 },
-    { id: "j1", name: "ZZ-Deck", type: "project", days_overdue: 3 },
+    { id: "p1", name: "ZZ-Gut protocol", type: "effort", days_overdue: 12 },
   ],
   inert_objectives: [{ id: "o1", name: "ZZ-No relationship neglected", type: "area" }],
 } as unknown as ReviewDashboard
@@ -76,8 +74,7 @@ describe("a flagged row links to what it flags", () => {
   it("sends each unexamined scope to its own rung", () => {
     mount()
     expect(hrefOf("ZZ-Health")).toBe("/areas/a1")
-    expect(hrefOf("ZZ-Gut protocol")).toBe("/programs/p1")
-    expect(hrefOf("ZZ-Deck")).toBe("/projects/j1")
+    expect(hrefOf("ZZ-Gut protocol")).toBe("/efforts/p1")
   })
 
   it("sends an inert objective to the objective, not to its scope", () => {
@@ -91,6 +88,6 @@ describe("a flagged row links to what it flags", () => {
     // `domain.md` → Attention: a scope unexamined past its cadence "is a
     // different failure from anything being overdue". S17's guard is about a
     // number averaging the two; borrowing the word is the same collapse.
-    expect(screen.getByText(/program · 12d/).textContent).not.toMatch(/overdue/)
+    expect(screen.getByText(/effort · 12d/).textContent).not.toMatch(/overdue/)
   })
 })

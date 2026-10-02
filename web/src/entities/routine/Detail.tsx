@@ -82,7 +82,7 @@ function SeriesDetail({ entity, onClose }: { entity: Entity; onClose: () => void
 
       <RecordSection title="Filing">
         <F.Ref field="area_id" label="Area" lookup="area" />
-        <F.Ref field="program_id" label="Program" lookup="program" />
+        <F.Ref field="effort_id" label="Effort" lookup="effort" />
         <F.Textarea field="rationale" label="Notes" />
       </RecordSection>
     </Record>
@@ -166,7 +166,7 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
       <RecordSection title="Context">
         <F.Ref field="protocol_id" label="Protocol" lookup="protocol" />
         <F.Ref field="area_id" label="Area" lookup="area" />
-        <F.Ref field="program_id" label="Program" lookup="program" />
+        <F.Ref field="effort_id" label="Effort" lookup="effort" />
         <F.Ref field="responsible_id" label="Responsible" lookup="people" />
         <F.Text field="tracking_method" label="Tracking method" />
         <F.Textarea field="rationale" label="Why / prescribed by" />

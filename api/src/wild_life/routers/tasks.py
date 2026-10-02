@@ -181,10 +181,10 @@ def _spawn_next_occurrence(task: Task) -> Task | None:
     )
 
 
-# Tightest first — the rung a caller means when they supply more than one. Kept
-# as an API convenience: a client may still post `project_id`, and it is folded
-# into the single scope reference the model actually stores.
-_PARENT_FIELDS = ("project_id", "program_id", "area_id")
+# Tightest first — the scope a caller means when they supply more than one. Kept
+# as an API convenience: a client may post `effort_id`, and it is folded into the
+# single scope reference the model actually stores.
+_PARENT_FIELDS = ("effort_id", "area_id")
 _ROOT_PARAMS = frozenset(_PARENT_FIELDS)
 
 
@@ -192,11 +192,11 @@ def _file_under_one_parent(values: dict) -> dict:
     """Fold a rung-shaped filing into the one scope reference the model stores.
 
     Filing a task somewhere *moves* it; it does not add a second home. A caller
-    may still say `project_id` — that is the natural way to say it, and it is
-    what every existing client says — so the tightest rung supplied wins and
-    becomes `(scope_type, scope_id)`. Sending a project alongside a copied-down
-    area, which is how the two drifted apart in the first place, now cannot
-    produce two homes because there is only one place to put the answer.
+    may say `effort_id` — that is the natural way to say it — so the tightest
+    scope supplied wins and becomes `(scope_type, scope_id)`. Sending an effort
+    alongside a copied-down area, which is how the two drifted apart in the
+    first place, cannot produce two homes because there is only one place to
+    put the answer.
 
     Only fires when a filing is actually being set. A patch that sends nothing
     leaves it alone; one that explicitly nulls a rung unfiles the task.
@@ -260,8 +260,7 @@ async def list_tasks(
     status_filter: str | None = None,
     priority: Priority | None = None,
     area_id: UUID | None = None,
-    program_id: UUID | None = None,
-    project_id: UUID | None = None,
+    effort_id: UUID | None = None,
     include_closed: bool = True,
     available: bool | None = None,
 ) -> list[Task]:
@@ -289,15 +288,13 @@ async def list_tasks(
         stmt = stmt.where(Task.status.in_(_resolve_statuses(status_filter)))
     if priority is not None:
         stmt = stmt.where(Task.priority == priority)
-    # Rooted, not exact: a task hangs off one rung, so "tasks in this area" has
-    # to reach through the area's programs and their projects. Matching the
-    # column alone would answer with the handful filed directly at that level.
+    # Rooted, not exact: a task hangs off one scope, so "tasks in this area" has
+    # to reach through every effort beneath it. Matching the column alone would
+    # answer with the handful filed directly at that level.
     if area_id is not None:
         stmt = stmt.where(tasks_rooted_at("area", area_id))
-    if program_id is not None:
-        stmt = stmt.where(tasks_rooted_at("program", program_id))
-    if project_id is not None:
-        stmt = stmt.where(tasks_rooted_at("project", project_id))
+    if effort_id is not None:
+        stmt = stmt.where(tasks_rooted_at("effort", effort_id))
     if queue == "personal":
         stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
     elif queue == "delegated":
@@ -353,8 +350,7 @@ async def my_tasks(
     # convention the reader has to uphold.
     triage = []
     for kind, ids in (
-        ("project", direct.project_ids),
-        ("program", direct.program_ids),
+        ("effort", direct.effort_ids),
         ("area", direct.area_ids),
     ):
         if ids:

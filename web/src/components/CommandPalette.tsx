@@ -4,10 +4,10 @@ import { Search } from "lucide-react"
 import { Highlight } from "@/components/Highlight"
 import { agoLabel, asDay } from "@/lib/date"
 import { readRecents } from "@/lib/recentRecords"
-import { projects, useSearch } from "@/services/api/hooks"
+import { efforts, useSearch } from "@/services/api/hooks"
 import { isTerminal } from "@/services/api/lifecycle"
 import { routeFor, typeLabel } from "@/services/api/mentions"
-import type { EntityType, Project } from "@/services/api/types"
+import type { Effort, EntityType } from "@/services/api/types"
 
 /**
  * ⌘K — the launcher.
@@ -26,9 +26,9 @@ import type { EntityType, Project } from "@/services/api/types"
  * and scanning it.
  *
  * Two bands, because they are two different claims and they drift apart:
- * **live work** is what happened (a project with an available next action,
+ * **live work** is what happened (an effort with an available next action,
  * ordered by the day work last happened in it) and **recent** is where you have
- * been. Visiting is not working — a project you read and closed ranks in the
+ * been. Visiting is not working — an effort you read and closed ranks in the
  * second and not the first.
  */
 
@@ -48,30 +48,41 @@ const LIVE_LIMIT = 6
 const RECENT_LIMIT = 6
 /**
  * Below this the server is not asked. The local bands filter from the first
- * keystroke, so "wi" already narrows to the three Wild projects with no request
+ * keystroke, so "wi" already narrows to the three Wild efforts with no request
  * at all; the endpoint's substring scan over every entity is only worth a round
  * trip once the query is specific enough to rank.
  */
 const SERVER_QUERY_MIN = 3
 
 function useLiveWork(): Row[] {
-  const { data } = projects.useList()
+  const { data } = efforts.useList()
   return useMemo(() => {
-    const rows = (data ?? []) as Project[]
+    const rows = ((data ?? []) as Effort[]).filter(
+      (e) => !isTerminal("effort", e.status) && e.next_action,
+    )
+    // A parent's next action is often its child's task, read up the tree. The
+    // same action offered twice is one choice shown as two, so the effort it
+    // actually lives in is the one offered — that is where you will work it.
+    const representedBelow = new Set(
+      rows
+        .filter((e) => e.parent_id)
+        .filter((e) => rows.some((p) => p.id === e.parent_id && p.next_action === e.next_action))
+        .map((e) => e.parent_id as string),
+    )
     return rows
-      .filter((p) => !isTerminal("project", p.status) && p.next_action)
-      // A project with nothing you could start is not work you can pick up, so
+      .filter((e) => !representedBelow.has(e.id))
+      // An effort with nothing you could start is not work you can pick up, so
       // it is not offered here. That it is *stalled* is a different finding and
-      // the Projects page and review dashboard are where it is reported.
+      // the Efforts page and review dashboard are where it is reported.
       .sort((a, b) => (b.last_activity_date ?? "").localeCompare(a.last_activity_date ?? ""))
       .slice(0, LIVE_LIMIT)
-      .map((p) => ({
-        key: `project:${p.id}`,
-        type: "project" as EntityType,
-        id: p.id,
-        label: p.name,
-        detail: p.next_action ?? undefined,
-        meta: p.last_activity_date ? agoLabel(asDay(p.last_activity_date)) : undefined,
+      .map((e) => ({
+        key: `effort:${e.id}`,
+        type: "effort" as EntityType,
+        id: e.id,
+        label: e.name,
+        detail: e.next_action ?? undefined,
+        meta: e.last_activity_date ? agoLabel(asDay(e.last_activity_date)) : undefined,
       }))
   }, [data])
 }
@@ -200,7 +211,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             <p className="px-4 py-6 text-center text-sm text-slate-400">
               {query
                 ? "No matches."
-                : "Nothing to pick up — no open project has an available next action."}
+                : "Nothing to pick up — no open effort has an available next action."}
             </p>
           ) : (
             sections.map((section) => (

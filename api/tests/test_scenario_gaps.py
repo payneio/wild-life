@@ -509,7 +509,7 @@ class TestExaminingAScope:
     def test_examination_does_not_inherit(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
     ) -> None:
-        """Reviewing a program covers its projects only if it says it did.
+        """Reviewing an effort covers the ones beneath it only if it says it did.
 
         Deriving this from the hierarchy would let one glance at an area
         discharge the obligation to look at everything under it.
@@ -591,7 +591,7 @@ class TestExaminationClearsNeglect:
     def _overdue(self, scope, examined):
         """Days overdue, or None. `overdue_by` takes a ref and a date — the two
         the dashboard passes it."""
-        att = Attention([scope], [], [], examined)
+        att = Attention([scope], [], examined)
         return att.overdue_by(scope_ref("area", scope.id), date.today())
 
     def test_an_old_unexamined_scope_is_overdue(self) -> None:

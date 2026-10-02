@@ -1,8 +1,8 @@
 """Routes for the health domain: medications, insurance plans, allergies.
 
-Conditions are not here: a condition is a Program in the Health area, so its
-routes are the ordinary `/programs` ones. Protocols aren't either — grouped
-routines aimed at an outcome belong to any program, not just a clinical one.
+Conditions are not here: a condition is an Effort in the Health area, so its
+routes are the ordinary `/efforts` ones. Protocols aren't either — grouped
+routines aimed at an outcome belong to any effort, not just a clinical one.
 """
 
 from datetime import UTC

@@ -66,6 +66,11 @@ class OutcomeRead(Entity):
     satisfied_at: datetime | None
     ending_cause: EndingCause | None
     ending_note: str | None
+    # Read-only: the scopes whose tasks contribute to this claim, as `type:id`
+    # refs. Derived from `task_objectives`, so the way to change it is to file
+    # or link the work — the home above says who answers for the claim, this
+    # says where the work for it is happening.
+    served_by: list[str]
 
 
 class Evaluation(BaseModel):
