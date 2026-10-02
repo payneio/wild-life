@@ -53,7 +53,7 @@ function mount(ui: React.ReactNode) {
   )
 }
 
-const effort = { id: "p1", name: "Deck", status: "active", next_action: null, target_date: null } as never
+const effort = { id: "p1", name: "Deck", status: "active", next_action: null } as never
 
 describe("adding a task to an effort", () => {
   it("commits when the keyboard submits instead of sending Enter", async () => {

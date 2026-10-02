@@ -3232,8 +3232,6 @@ export interface components {
              * @enum {string}
              */
             status: "someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
-            /** Target Date */
-            target_date?: CalendarDay | null;
         };
         /** EffortRead */
         EffortRead: {
@@ -3289,8 +3287,6 @@ export interface components {
              * @enum {string}
              */
             status: "someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
-            /** Target Date */
-            target_date: CalendarDay | null;
             /**
              * Updated At
              * Format: date-time
@@ -3327,8 +3323,6 @@ export interface components {
             start_date?: CalendarDay | null;
             /** Status */
             status?: ("someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled") | null;
-            /** Target Date */
-            target_date?: CalendarDay | null;
         };
         /**
          * Evaluation

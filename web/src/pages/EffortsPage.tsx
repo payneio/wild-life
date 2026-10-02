@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { ChevronDown, ChevronRight } from "lucide-react"
-import { DateText, PriorityBadge, StatusBadge } from "@/components/cells"
+import { PriorityBadge, StatusBadge } from "@/components/cells"
 import { ListToolbar } from "@/components/ListToolbar"
 import { QuickCreate } from "@/components/QuickCreate"
 import { Card, EmptyState } from "@/components/ui/primitives"
@@ -249,7 +249,6 @@ function EffortRow({
           <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
             <StatusBadge status={e.status} />
             <PriorityBadge priority={e.priority} />
-            <DateText value={e.target_date} />
             {/* When work last happened here or beneath — folded from tasks and
                 moments, so it is a fact rather than a field. It is what tells
                 the live part of the tree from the dormant part at a glance. */}

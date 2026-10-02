@@ -331,9 +331,10 @@ A child reaches its area by asking upward; there is no copy to drift. Both FKs a
 can go in one statement. `position` ranks siblings, as `tasks.position` does.
 
 Efforts replaced the two-rung `programs`/`projects` ladder on 2026-10-01
-(`d735514`). Whether an effort can finish is its `status` (`EffortStatus`:
-`proposed | active | monitoring | waiting | paused | completed | cancelled`), not
-which table it is in. The health facet — `category` (`HealthCategory`) and
+(`d735514`). `status` (`EffortStatus`: `active | monitoring | someday | waiting |
+paused | completed | cancelled`) says what is expected of you now; whether an
+effort can finish is read off the target outcomes homed on it, and an effort has
+no date of its own to finish by (`target_date` dropped in `155d1bcdf234`). The health facet — `category` (`HealthCategory`) and
 `involves` — is carried at any depth; a condition is an effort in the Health area.
 
 **Nothing here stores a next action or a last activity.** `Effort.next_action`
@@ -376,7 +377,6 @@ erDiagram
         text status "EffortStatus"
         text priority
         date start_date
-        date target_date
         date ended_date
         uuid accountable_owner_id FK
         uuid responsible_lead_id FK

@@ -130,9 +130,10 @@ class Effort(UUIDPrimaryKey, TimestampMixin, Base):
         Text, server_default="medium", nullable=False
     )  # low/medium/high/urgent
     start_date: Mapped[date | None] = mapped_column(Date)
-    # The window's far bound, for an effort that has one. Absent is not "late":
-    # an effort you hold without expecting it to end has nothing to be past.
-    target_date: Mapped[date | None] = mapped_column(Date)
+    # No target date. A date an effort must be done by is a commitment, and a
+    # commitment's window belongs to the intention (domain.md → Intention): a
+    # target outcome's `by_when`. Kept here as well, it was the same deadline
+    # twice, and only one effort of 58 ever carried one.
     # When it stopped being a thing — for a condition, when it resolved.
     ended_date: Mapped[date | None] = mapped_column(Date)
     accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/primitives"
 import { QuickCreate } from "@/components/QuickCreate"
 import {
   efforts,
+  outcomes,
   tasks,
   useCompleteRoutine,
   useMetricEntries,
@@ -21,7 +22,6 @@ import type {
 } from "@/services/api/types"
 import {
   Heatmap,
-  ProgressRing,
   Section,
   Sparkline,
   StatTile,
@@ -30,7 +30,7 @@ import {
 import { TaskBoard } from "@/components/detail/TaskBoard"
 import { daysFromToday } from "@/components/detail/dates"
 import { formatBand, formatInstant, localDay, todayISO, ymd } from "@/lib/format"
-import { agoLabel, asDay, type CalendarDay } from "@/lib/date"
+import { agoLabel, asDay, formatDate, type CalendarDay } from "@/lib/date"
 import { StatusBadge } from "@/components/cells"
 import { routeFor } from "@/services/api/routes"
 import { byLifecycle } from "@/services/api/lifecycle"
@@ -60,6 +60,7 @@ export function EffortBoard({ entity }: { entity: Entity }) {
   const effort = entity as Effort
   const { data } = tasks.useList({ effort_id: effort.id, include_closed: "true" })
   const all = efforts.useList().data
+  const claims = outcomes.useList().data
   const createEffort = efforts.useCreate()
   const byScope = useMemo(() => {
     const out = new Map<string, Task[]>()
@@ -84,45 +85,38 @@ export function EffortBoard({ entity }: { entity: Entity }) {
     return out
   }, [all])
 
-  const list = data ?? []
-  const done = list.filter((t) => t.status === "completed")
-  const cancelled = list.filter((t) => t.status === "cancelled")
-  const open = list.filter((t) => t.status !== "completed" && t.status !== "cancelled")
-  const targetD = daysFromToday(effort.target_date)
   const stalled = effort.status === "active" && !effort.next_action
+  // What would finish it: the target claims homed here. A target is achieved
+  // once and stays achieved; a standard never is — so an effort serving only
+  // standards has no finish line, and says so by showing none (domain.md →
+  // Effort). The date lives on the claim, not on the effort.
+  const finishes = ((claims ?? []) as Outcome[]).filter(
+    (o) => o.entity_type === "effort" && o.entity_id === effort.id && o.kind === "target",
+  )
 
   return (
     <div className="space-y-5">
-      {/* Progress only for an effort that has somewhere to get to. A share of
-          tasks done means nothing for one you hold without expecting an end —
-          a networking effort is not 40% networked. */}
-      {effort.target_date ? (
-        <div className="flex items-center gap-4">
-          <ProgressRing
-            value={
-              list.length
-                ? Math.round((done.length / (list.length - cancelled.length || 1)) * 100)
-                : 0
-            }
-          >
-            <span className="text-base font-semibold text-slate-900">
-              {list.length
-                ? Math.round((done.length / (list.length - cancelled.length || 1)) * 100)
-                : 0}
-              %
-            </span>
-          </ProgressRing>
-          <div className="grid flex-1 grid-cols-3 gap-2">
-            <StatTile value={open.length} label="Open" tone={open.length ? "default" : "good"} />
-            <StatTile value={done.length} label="Done" />
-            <StatTile
-              value={Math.abs(targetD ?? 0)}
-              label={targetD !== null && targetD < 0 ? "days over" : "days to target"}
-              tone={targetD !== null && targetD < 0 ? "danger" : "default"}
-            />
+      {finishes.length > 0 && (
+        <div className="space-y-1 text-sm">
+          <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            Finishes when
           </div>
+          {finishes.map((o) => (
+            <div key={o.id} className="flex flex-wrap items-baseline gap-x-2">
+              <Link
+                to={routeFor("outcome", o.id) ?? "#"}
+                className="text-slate-700 hover:text-indigo-700 hover:underline"
+              >
+                {o.statement}
+              </Link>
+              {o.by_when && (
+                <span className="text-xs text-slate-400">by {formatDate(asDay(o.by_when))}</span>
+              )}
+              <StatusBadge status={o.status} />
+            </div>
+          ))}
         </div>
-      ) : null}
+      )}
 
       {/* The next action is rendered here, once, as the reading it is. An
           active effort with none is stalled (S45) — said plainly, because the

@@ -37,7 +37,6 @@ export const EFFORT_FIELDS: FieldSpec[] = [
   // No `next_action`: it is derived from the task list, so searching an effort
   // by it finds text the task itself already answers with.
   { name: "start_date", label: "Start", type: "date" },
-  { name: "target_date", label: "Target", type: "date" },
   { name: "ended_date", label: "Ended", type: "date" },
   // No `last_activity_date` either: it is folded from this effort's moments and
   // tasks per read, so an edit field would offer to type over a fact.

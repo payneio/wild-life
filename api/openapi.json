@@ -2103,18 +2103,6 @@
             ],
             "title": "Status",
             "type": "string"
-          },
-          "target_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Date"
           }
         },
         "required": [
@@ -2355,18 +2343,6 @@
             "title": "Status",
             "type": "string"
           },
-          "target_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Date"
-          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -2385,7 +2361,6 @@
           "status",
           "priority",
           "start_date",
-          "target_date",
           "ended_date",
           "accountable_owner_id",
           "responsible_lead_id",
@@ -2609,18 +2584,6 @@
               }
             ],
             "title": "Status"
-          },
-          "target_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Date"
           }
         },
         "title": "EffortUpdate",

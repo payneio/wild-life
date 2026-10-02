@@ -54,8 +54,15 @@ something you are doing about one. It nests to any depth, holds tasks and
 routines at any depth, and is worked from its own page with everything beneath
 it in view.
 
-**Whether an effort can finish is its status, not its kind.** `active` says
-work is expected, so an active effort with nothing available is *stalled*;
+**Whether an effort can finish is read off what it serves, not set on it.** A
+target outcome homed on it is achieved once and stays achieved, so an effort
+holding one has a finish line, dated by the outcome's `by_when`; an effort
+serving only standards — never done — has none. An effort carries no date of
+its own to finish by: that window belongs to the intention, and stored on both
+it was the same deadline twice.
+
+**Its status says what is expected of you now.** `active` says work is
+expected, so an active effort with nothing available is *stalled*;
 `monitoring` says it is held without expecting work — a condition you carry, a
 relationship you keep — and is never stalled; `someday` is not committed to at
 all (GTD's Someday/Maybe), kept and reviewed but out of every reading of what you

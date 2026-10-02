@@ -62,7 +62,6 @@ class EffortCreate(BaseModel):
     status: EffortStatus = "active"
     priority: Priority = "medium"
     start_date: date | None = None
-    target_date: date | None = None
     ended_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
@@ -83,7 +82,6 @@ class EffortUpdate(BaseModel):
     status: EffortStatus | None = None
     priority: Priority | None = None
     start_date: date | None = None
-    target_date: date | None = None
     ended_date: date | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_lead_id: uuid.UUID | None = None
@@ -101,7 +99,6 @@ class EffortRead(Entity):
     status: EffortStatus
     priority: Priority
     start_date: date | None
-    target_date: date | None
     ended_date: date | None
     accountable_owner_id: uuid.UUID | None
     responsible_lead_id: uuid.UUID | None

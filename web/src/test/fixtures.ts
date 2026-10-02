@@ -233,7 +233,6 @@ export const EFFORT: Effort = {
   status: "active",
   priority: "high",
   start_date: "2026-06-01" as CalendarDay,
-  target_date: "2026-10-01" as CalendarDay,
   ended_date: null,
   category: null,
   involves: [],

@@ -75,7 +75,6 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
 
       <RecordSection title="Dates">
         <F.Date field="start_date" label="Started" />
-        <F.Date field="target_date" label="Target" />
         <F.Date field="ended_date" label="Ended" />
         {/* How often this expects to be *examined* — a different question from
             whether work happened inside it. Usually left blank: the cadence

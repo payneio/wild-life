@@ -237,9 +237,7 @@ export function CalendarPage() {
   const [enabled, setEnabled] = useState<Set<string>>(() => {
     try {
       const raw = localStorage.getItem(LAYERS_KEY)
-      // `project` was the layer's key before efforts replaced projects; a
-      // stored choice made under the old name still means this layer.
-      if (raw) return new Set((JSON.parse(raw) as string[]).map((k) => (k === "project" ? "effort" : k)))
+      if (raw) return new Set(JSON.parse(raw) as string[])
     } catch {
       /* default below */
     }

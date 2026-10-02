@@ -7,7 +7,6 @@ import {
   outcomes,
   moments,
   people,
-  efforts,
   tasks,
 } from "@/services/api/hooks"
 import {
@@ -31,7 +30,6 @@ export const SOURCES: SourceMeta[] = [
   { key: "outcome", label: "Outcomes", color: "#10b981" },
   { key: "reflection", label: "Journal", color: "#64748b" },
   { key: "birthday", label: "Birthdays", color: "#ec4899" },
-  { key: "effort", label: "Efforts", color: "#0ea5e9" },
 ]
 
 export interface CalendarItem {
@@ -78,7 +76,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
     from ? { kind: "reflection", since: from, until: to, limit: "500" } : undefined,
     on("reflection"),
   )
-  const effortQ = efforts.useList(between("start_date"), on("effort"))
   const peopleQ = people.useList(undefined, on("birthday")) // filtered client-side
 
   const taskUpd = tasks.useUpdate()
@@ -151,8 +148,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
   if (enabled.has("reflection"))
     for (const m of reflectionQ.data ?? [])
       push("reflection", m.id, m.title || m.body?.slice(0, 60) || "Reflection", whenOf(m), "started_at")
-  if (enabled.has("effort"))
-    for (const p of effortQ.data ?? []) push("effort", p.id, p.name, p.start_date, "start_date", false, p.target_date ?? undefined)
   if (enabled.has("birthday") && from) {
     const years = [Number(from.slice(0, 4)), Number(to!.slice(0, 4))]
     for (const person of peopleQ.data ?? []) {
@@ -170,7 +165,6 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
     task: taskUpd,
     outcome: outcomeUpd,
     reflection: momentUpd,
-    effort: null,
     birthday: null,
   }
 
@@ -202,6 +196,5 @@ const URL_FOR: Record<string, (id: string) => string> = {
   request: (id) => `/requests/${id}`,
   delegation: (id) => `/delegations/${id}`,
   reflection: (id) => `/notes/${id}`,
-  effort: (id) => `/efforts/${id}`,
   birthday: (id) => `/people/${id.split("-").slice(0, 5).join("-")}`,
 }
