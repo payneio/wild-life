@@ -170,6 +170,61 @@ def protect_the_whiteboard(db_error: str | None) -> Generator[None, None, None]:
     )
 
 
+# The history a run left behind. A test row is one whose label carries the
+# marker anywhere ("Offer — ZZ-…" is a test task's exchange); its entries are
+# every one about that row. Unlabelled rows a test made — a moment link, a
+# review naming a test area as "area:<id>", the moment that review wrote — are
+# found by following references: any row *inserted* during the run whose entry
+# mentions a test id is a test row too, and so on outward. Only inserts carry
+# that on, so a real row a test happened to touch never drags in its own past;
+# and only this run's entries are read that way, since it means searching JSON.
+# Nothing a person wrote is labelled `ZZ-` (or `[scenario-gap-test]`, the one
+# suite's marker before it took the prefix).
+_TEST_HISTORY = """
+    WITH RECURSIVE ids(id) AS (
+        SELECT entity_id FROM wild_life.change_log
+         WHERE (
+                 entity_label LIKE '%ZZ-%'
+                 OR entity_label LIKE '[scenario-gap-test]%'
+                 -- Unlabelled rows carry the marker inside: a token's label, a
+                 -- fake mailbox's name, an untitled moment's body.
+                 OR (
+                     created_at >= :since
+                     AND (
+                         changes::text LIKE '%ZZ-%'
+                         OR changes::text LIKE '%[scenario-gap-test]%'
+                     )
+                 )
+               )
+           AND entity_id IS NOT NULL
+        UNION
+        SELECT c.entity_id
+          FROM wild_life.change_log c
+          JOIN ids ON c.changes::text LIKE '%' || ids.id::text || '%'
+         WHERE c.created_at >= :since
+           AND c.action = 'insert'
+           AND c.entity_id IS NOT NULL
+    )
+    DELETE FROM wild_life.change_log c
+     WHERE c.entity_label LIKE '%ZZ-%'
+        OR c.entity_label LIKE '[scenario-gap-test]%'
+        OR (
+            c.created_at >= :since
+            AND (
+                c.changes::text LIKE '%ZZ-%'
+                OR c.changes::text LIKE '%[scenario-gap-test]%'
+            )
+        )
+        OR c.entity_id IN (SELECT id FROM ids)
+        OR (
+            c.created_at >= :since
+            AND EXISTS (
+                SELECT 1 FROM ids WHERE c.changes::text LIKE '%' || ids.id::text || '%'
+            )
+        )
+"""
+
+
 @pytest.fixture(scope="session", autouse=True)
 def sweep_test_rows(db_error: str | None) -> Generator[None, None, None]:
     """Remove anything prefixed `ZZ-` once the run is over.
@@ -181,7 +236,17 @@ def sweep_test_rows(db_error: str | None) -> Generator[None, None, None]:
 
     So the prefix convention gets teeth. A test that forgets to clean up is now a
     tidiness bug rather than a leak into a life-management app someone uses.
+
+    The history goes too. Deleting a row leaves its `change_log` entries — the
+    insert, every update, the delete — and `/history` showed them: two in three
+    of its recent rows were test runs (2026-10-02). See `_TEST_HISTORY`.
     """
+    started = None
+    if db_error is None:
+        eng = create_engine(settings.sync_database_url)
+        with eng.connect() as conn:
+            started = conn.execute(text("SELECT now()")).scalar_one()
+        eng.dispose()
     yield
     # `db_error` is the probe: both `create_engine` and `begin()` are lazy, so
     # neither raises on bad credentials and a guard around `create_engine` alone
@@ -224,6 +289,7 @@ def sweep_test_rows(db_error: str | None) -> Generator[None, None, None]:
                        )
                 """)  # noqa: S608
             )
+        conn.execute(text(_TEST_HISTORY), {"since": started})
     eng.dispose()
 
 

@@ -28,7 +28,7 @@ import uuid
 from datetime import date, datetime, time, timezone
 from typing import Any, Iterable
 
-from sqlalchemy import delete, literal_column, select
+from sqlalchemy import delete, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -124,12 +124,20 @@ async def upsert_moment(
         "source": source,
         "source_ref": source_ref,
     }
+    ins = insert(Moment).values(**values)
+    changed = [k for k in values if k != "source_ref"]
     stmt = (
-        insert(Moment)
-        .values(**values)
-        .on_conflict_do_update(
+        ins.on_conflict_do_update(
             index_elements=[Moment.source_ref],
             set_={k: v for k, v in values.items() if k != "source_ref"},
+            # Only when something differs. A re-derivation that reproduces what
+            # is there — the visit replay does, for every visit, every time — is
+            # not a change, and writing it as one put a "moment updated" in the
+            # history for each, which is how test runs and nightly rebuilds
+            # filled `/history` (2026-10-02).
+            where=or_(
+                *[getattr(Moment, k).is_distinct_from(ins.excluded[k]) for k in changed]
+            ),
         )
         # `xmax = 0` is true only for a row this statement inserted; on the
         # conflict path it carries the updating transaction's id. That is what
@@ -137,7 +145,15 @@ async def upsert_moment(
         # can distinguish a dose being recorded from one being corrected.
         .returning(Moment.id, literal_column("xmax = 0").label("inserted"))
     )
-    mid, inserted = (await session.execute(stmt)).one()
+    row = (await session.execute(stmt)).one_or_none()
+    if row is None:
+        # Unchanged: the conflict path declined to update, so nothing returned.
+        return (
+            await session.execute(
+                select(Moment.id).where(Moment.source_ref == source_ref)
+            )
+        ).scalar_one()
+    mid, inserted = row
     await _log_moment(
         session,
         "insert" if inserted else "update",

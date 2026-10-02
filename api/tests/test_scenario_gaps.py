@@ -37,7 +37,7 @@ class _Reviewed:
         )
 
 
-MARK = "[scenario-gap-test]"
+MARK = "ZZ-scenario-gap-test"
 
 
 @pytest.fixture

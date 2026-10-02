@@ -411,7 +411,9 @@ async def rebuild_visits(
     # A derived visit is named by (place, entered_at), so re-deriving reproduces
     # its id and its moment is upserted rather than duplicated; what this clears
     # is the remainder — a visit the new pass no longer produces, whose moment
-    # would otherwise assert a stretch of time that has been retracted.
+    # would otherwise assert a stretch of time that has been retracted. Only the
+    # remainder: forgetting every moment first and re-recording it wrote a delete
+    # and an insert into the history for each unchanged visit on every replay.
     doomed = (
         (
             await session.execute(
@@ -424,8 +426,6 @@ async def rebuild_visits(
         .scalars()
         .all()
     )
-    await forget(session, *[f"location_visit:{i}" for i in doomed])
-
     await session.execute(
         delete(LocationVisit)
         .where(LocationVisit.location_id.in_(fence_ids))
@@ -435,6 +435,8 @@ async def rebuild_visits(
 
     fixes = await _fixes_between(session, window_start, until)
     derived = derive_visits(fixes, fences)
+    kept = {v.as_row()["id"] for v in derived}
+    await forget(session, *[f"location_visit:{i}" for i in doomed if i not in kept])
     if derived:
         await session.execute(
             LocationVisit.__table__.insert(), [v.as_row() for v in derived]
