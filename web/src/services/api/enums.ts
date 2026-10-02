@@ -47,7 +47,6 @@ export const MOMENT_KIND = [
   "activity",
   "completion",
   "withdrawal",
-  "decision",
 ] as const satisfies readonly MomentKind[]
 
 

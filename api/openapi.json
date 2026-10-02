@@ -1353,445 +1353,6 @@
         "title": "DashRow",
         "type": "object"
       },
-      "DecisionCreate": {
-        "properties": {
-          "assumptions": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assumptions"
-          },
-          "decided_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided On"
-          },
-          "decision": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decision"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "effort",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "options_considered": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Options Considered"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "question": {
-            "title": "Question",
-            "type": "string"
-          },
-          "rationale": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rationale"
-          },
-          "review_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Date"
-          }
-        },
-        "required": [
-          "question"
-        ],
-        "title": "DecisionCreate",
-        "type": "object"
-      },
-      "DecisionRead": {
-        "properties": {
-          "assumptions": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assumptions"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "decided_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided On"
-          },
-          "decision": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decision"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "effort",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "options_considered": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Options Considered"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "question": {
-            "title": "Question",
-            "type": "string"
-          },
-          "rationale": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rationale"
-          },
-          "review_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Date"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "question",
-          "options_considered",
-          "decision",
-          "rationale",
-          "assumptions",
-          "owner_id",
-          "decided_on",
-          "review_date",
-          "entity_type",
-          "entity_id"
-        ],
-        "title": "DecisionRead",
-        "type": "object"
-      },
-      "DecisionUpdate": {
-        "properties": {
-          "assumptions": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Assumptions"
-          },
-          "decided_on": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decided On"
-          },
-          "decision": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Decision"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "effort",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "decision",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "options_considered": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Options Considered"
-          },
-          "owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Owner Id"
-          },
-          "question": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Question"
-          },
-          "rationale": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rationale"
-          },
-          "review_date": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Review Date"
-          }
-        },
-        "title": "DecisionUpdate",
-        "type": "object"
-      },
       "DerivationInfo": {
         "properties": {
           "description": {
@@ -1994,7 +1555,6 @@
                 "location",
                 "review",
                 "resource",
-                "decision",
                 "medication",
                 "protocol",
                 "insurance_plan",
@@ -2195,7 +1755,6 @@
                 "location",
                 "review",
                 "resource",
-                "decision",
                 "medication",
                 "protocol",
                 "insurance_plan",
@@ -2451,7 +2010,6 @@
                     "location",
                     "review",
                     "resource",
-                    "decision",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -4813,7 +4371,6 @@
               "metric",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -4892,7 +4449,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5161,7 +4717,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5221,7 +4776,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5299,7 +4853,6 @@
                   "location",
                   "review",
                   "resource",
-                  "decision",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -5395,7 +4948,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5593,7 +5145,6 @@
                   "location",
                   "review",
                   "resource",
-                  "decision",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -5747,8 +5298,7 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal",
-              "decision"
+              "withdrawal"
             ],
             "title": "Kind",
             "type": "string"
@@ -5930,7 +5480,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -6003,7 +5552,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -6087,8 +5635,7 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal",
-              "decision"
+              "withdrawal"
             ],
             "title": "Kind",
             "type": "string"
@@ -6267,8 +5814,7 @@
                   "dose",
                   "activity",
                   "completion",
-                  "withdrawal",
-                  "decision"
+                  "withdrawal"
                 ],
                 "type": "string"
               },
@@ -6544,8 +6090,7 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal",
-              "decision"
+              "withdrawal"
             ],
             "title": "Kind",
             "type": "string"
@@ -7379,7 +6924,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -7670,7 +7214,6 @@
               "location",
               "review",
               "resource",
-              "decision",
               "medication",
               "protocol",
               "insurance_plan",
@@ -7893,7 +7436,6 @@
                   "location",
                   "review",
                   "resource",
-                  "decision",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -9457,7 +8999,6 @@
                   "location",
                   "review",
                   "resource",
-                  "decision",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -9551,7 +9092,6 @@
                   "location",
                   "review",
                   "resource",
-                  "decision",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -9658,7 +9198,6 @@
                   "location",
                   "review",
                   "resource",
-                  "decision",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -10369,8 +9908,7 @@
                   "dose",
                   "activity",
                   "completion",
-                  "withdrawal",
-                  "decision"
+                  "withdrawal"
                 ],
                 "type": "string"
               },
@@ -11017,8 +10555,7 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal",
-              "decision"
+              "withdrawal"
             ],
             "title": "Kind",
             "type": "string"
@@ -11351,8 +10888,7 @@
                   "dose",
                   "activity",
                   "completion",
-                  "withdrawal",
-                  "decision"
+                  "withdrawal"
                 ],
                 "type": "string"
               },
@@ -13531,198 +13067,6 @@
         ]
       }
     },
-    "/decisions": {
-      "get": {
-        "operationId": "decisions_list",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DecisionRead"
-                  },
-                  "title": "Response Decisions List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List All",
-        "tags": [
-          "decisions"
-        ]
-      },
-      "post": {
-        "operationId": "decisions_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DecisionRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create",
-        "tags": [
-          "decisions"
-        ]
-      }
-    },
-    "/decisions/{item_id}": {
-      "delete": {
-        "operationId": "decisions_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete",
-        "tags": [
-          "decisions"
-        ]
-      },
-      "get": {
-        "operationId": "decisions_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DecisionRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get One",
-        "tags": [
-          "decisions"
-        ]
-      },
-      "patch": {
-        "operationId": "decisions_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DecisionUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DecisionRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update",
-        "tags": [
-          "decisions"
-        ]
-      }
-    },
     "/derivations": {
       "get": {
         "description": "The computations a derived metric can name, for a picker to offer.",
@@ -15492,7 +14836,6 @@
                     "location",
                     "review",
                     "resource",
-                    "decision",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -16512,8 +15855,7 @@
                     "dose",
                     "activity",
                     "completion",
-                    "withdrawal",
-                    "decision"
+                    "withdrawal"
                   ],
                   "type": "string"
                 },
@@ -16544,7 +15886,6 @@
                     "location",
                     "review",
                     "resource",
-                    "decision",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -16730,8 +16071,7 @@
                     "dose",
                     "activity",
                     "completion",
-                    "withdrawal",
-                    "decision"
+                    "withdrawal"
                   ],
                   "type": "string"
                 },
@@ -16762,7 +16102,6 @@
                     "location",
                     "review",
                     "resource",
-                    "decision",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -16953,7 +16292,6 @@
                     "location",
                     "review",
                     "resource",
-                    "decision",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -17893,8 +17231,7 @@
                       "dose",
                       "activity",
                       "completion",
-                      "withdrawal",
-                      "decision"
+                      "withdrawal"
                     ],
                     "type": "string"
                   },

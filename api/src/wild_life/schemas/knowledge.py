@@ -1,7 +1,6 @@
-"""Schemas for Resource and Decision."""
+"""Schemas for Resource."""
 
 import uuid
-from datetime import date
 
 from pydantic import BaseModel
 
@@ -31,44 +30,5 @@ class ResourceRead(Entity):
     resource_type: str | None
     url: str | None
     description: str | None
-    entity_type: EntityType | None
-    entity_id: uuid.UUID | None
-
-
-class DecisionCreate(BaseModel):
-    question: str
-    options_considered: str | None = None
-    decision: str | None = None
-    rationale: str | None = None
-    assumptions: str | None = None
-    owner_id: uuid.UUID | None = None
-    decided_on: date | None = None
-    review_date: date | None = None
-    entity_type: EntityType | None = None
-    entity_id: uuid.UUID | None = None
-
-
-class DecisionUpdate(BaseModel):
-    question: str | None = None
-    options_considered: str | None = None
-    decision: str | None = None
-    rationale: str | None = None
-    assumptions: str | None = None
-    owner_id: uuid.UUID | None = None
-    decided_on: date | None = None
-    review_date: date | None = None
-    entity_type: EntityType | None = None
-    entity_id: uuid.UUID | None = None
-
-
-class DecisionRead(Entity):
-    question: str
-    options_considered: str | None
-    decision: str | None
-    rationale: str | None
-    assumptions: str | None
-    owner_id: uuid.UUID | None
-    decided_on: date | None
-    review_date: date | None
     entity_type: EntityType | None
     entity_id: uuid.UUID | None

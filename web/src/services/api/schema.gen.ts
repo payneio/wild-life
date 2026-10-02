@@ -189,43 +189,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/decisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List All */
-        get: operations["decisions_list"];
-        put?: never;
-        /** Create */
-        post: operations["decisions_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/decisions/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get One */
-        get: operations["decisions_get"];
-        put?: never;
-        post?: never;
-        /** Delete */
-        delete: operations["decisions_delete"];
-        options?: never;
-        head?: never;
-        /** Update */
-        patch: operations["decisions_update"];
-        trace?: never;
-    };
     "/derivations": {
         parameters: {
             query?: never;
@@ -3065,90 +3028,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** DecisionCreate */
-        DecisionCreate: {
-            /** Assumptions */
-            assumptions?: string | null;
-            /** Decided On */
-            decided_on?: CalendarDay | null;
-            /** Decision */
-            decision?: string | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Options Considered */
-            options_considered?: string | null;
-            /** Owner Id */
-            owner_id?: string | null;
-            /** Question */
-            question: string;
-            /** Rationale */
-            rationale?: string | null;
-            /** Review Date */
-            review_date?: CalendarDay | null;
-        };
-        /** DecisionRead */
-        DecisionRead: {
-            /** Assumptions */
-            assumptions: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: Instant;
-            /** Decided On */
-            decided_on: CalendarDay | null;
-            /** Decision */
-            decision: string | null;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Entity Type */
-            entity_type: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Options Considered */
-            options_considered: string | null;
-            /** Owner Id */
-            owner_id: string | null;
-            /** Question */
-            question: string;
-            /** Rationale */
-            rationale: string | null;
-            /** Review Date */
-            review_date: CalendarDay | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: Instant;
-        };
-        /** DecisionUpdate */
-        DecisionUpdate: {
-            /** Assumptions */
-            assumptions?: string | null;
-            /** Decided On */
-            decided_on?: CalendarDay | null;
-            /** Decision */
-            decision?: string | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Options Considered */
-            options_considered?: string | null;
-            /** Owner Id */
-            owner_id?: string | null;
-            /** Question */
-            question?: string | null;
-            /** Rationale */
-            rationale?: string | null;
-            /** Review Date */
-            review_date?: CalendarDay | null;
-        };
         /** DerivationInfo */
         DerivationInfo: {
             /** Description */
@@ -3205,7 +3084,7 @@ export interface components {
              * Involves
              * @default []
              */
-            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
             /** Name */
             name: string;
             /** Parent Id */
@@ -3254,7 +3133,7 @@ export interface components {
              */
             id: string;
             /** Involves */
-            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
             /** Last Activity At */
             last_activity_at: Instant | null;
             /** Last Activity Date */
@@ -3304,7 +3183,7 @@ export interface components {
             /** Ended Date */
             ended_date?: CalendarDay | null;
             /** Involves */
-            involves?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[] | null;
+            involves?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[] | null;
             /** Name */
             name?: string | null;
             /** Parent Id */
@@ -4034,7 +3913,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy";
+            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy";
         };
         /** MetricCreate */
         MetricCreate: {
@@ -4053,7 +3932,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4146,7 +4025,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /** Name */
             name: string;
         };
@@ -4168,7 +4047,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4189,7 +4068,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Name */
             name?: string | null;
         };
@@ -4215,7 +4094,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4257,7 +4136,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4293,7 +4172,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
             /**
              * Links
              * @default []
@@ -4370,7 +4249,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Role
              * @enum {string}
@@ -4395,7 +4274,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Role
              * @enum {string}
@@ -4426,7 +4305,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
             /**
              * Links
              * @default []
@@ -4466,7 +4345,7 @@ export interface components {
             /** Ended At */
             ended_at?: Instant | null;
             /** Kind */
-            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
             /** Links */
             links?: components["schemas"]["MomentLinkRef"][] | null;
             /** Occurrence At */
@@ -4553,7 +4432,7 @@ export interface components {
              * @default occasion
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
             /**
              * Links
              * @default []
@@ -4748,7 +4627,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Kind
              * @enum {string}
@@ -4846,7 +4725,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4897,7 +4776,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Kind */
             kind?: ("standard" | "target") | null;
             /** Metric Id */
@@ -5354,7 +5233,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Resource Type */
             resource_type?: string | null;
             /** Title */
@@ -5374,7 +5253,7 @@ export interface components {
             /** Entity Id */
             entity_id: string | null;
             /** Entity Type */
-            entity_type: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /**
              * Id
              * Format: uuid
@@ -5399,7 +5278,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Resource Type */
             resource_type?: string | null;
             /** Title */
@@ -5574,7 +5453,7 @@ export interface components {
              */
             interval_days: number;
             /** Kind */
-            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
             /** Medication Id */
             medication_id?: string | null;
             /**
@@ -5761,7 +5640,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
             /** Medication Id */
             medication_id: string | null;
             /** Months */
@@ -5824,7 +5703,7 @@ export interface components {
             /** Interval Days */
             interval_days?: number | null;
             /** Kind */
-            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
             /** Medication Id */
             medication_id?: string | null;
             /** Months */
@@ -6804,154 +6683,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReminderTickResult"];
-                };
-            };
-        };
-    };
-    decisions_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionRead"][];
-                };
-            };
-        };
-    };
-    decisions_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decisions_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decisions_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -8203,7 +7934,7 @@ export interface operations {
     merge_duplicates: {
         parameters: {
             query?: {
-                type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             };
             header?: never;
             path?: never;
@@ -8938,8 +8669,8 @@ export interface operations {
     moments_list: {
         parameters: {
             query?: {
-                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
-                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
                 since?: Instant | null;
@@ -9007,8 +8738,8 @@ export interface operations {
     moments_calendar: {
         parameters: {
             query?: {
-                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision") | null;
-                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
             };
@@ -9076,7 +8807,7 @@ export interface operations {
     moments_density: {
         parameters: {
             query?: {
-                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "decision" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
             };
             header?: never;
@@ -9617,7 +9348,7 @@ export interface operations {
                 since: Instant;
                 /** @description Window end (inclusive) */
                 until: Instant;
-                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "decision")[] | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal")[] | null;
                 linked_type?: string | null;
                 linked_id?: string | null;
             };

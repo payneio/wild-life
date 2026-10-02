@@ -116,7 +116,6 @@ MomentKind = Literal[
     "activity",
     "completion",
     "withdrawal",
-    "decision",
 ]
 # How a moment involves a thing. Four, closed, and about the *manner* of the
 # involvement rather than what is on the other end — a per-type vocabulary
@@ -172,7 +171,6 @@ EntityType = Literal[
     "location",
     "review",
     "resource",
-    "decision",
     "medication",
     "protocol",
     "insurance_plan",

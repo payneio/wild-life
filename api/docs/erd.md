@@ -9,7 +9,7 @@
 > you read it to find fault with. How many rows a table happens to hold is
 > evidence about past guesses, not about what the model needs, and putting it
 > here invited exactly that confusion. `domain.md` says what the concepts mean;
-> this one says what Postgres actually holds — all 52 tables, nothing elided.
+> this one says what Postgres actually holds — all 51 tables, nothing elided.
 
 ## How to read the diagrams
 
@@ -930,21 +930,6 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
-    decisions {
-        uuid id PK
-        text question
-        text options_considered
-        text decision
-        text rationale
-        text assumptions
-        uuid owner_id FK
-        date decided_on
-        date review_date
-        text entity_type "soft"
-        uuid entity_id "soft"
-        timestamptz created_at
-        timestamptz updated_at
-    }
     whiteboard {
         integer id PK "single row — ck_whiteboard_single_row"
         text content
@@ -1013,7 +998,6 @@ erDiagram
         varchar version_num PK
     }
 
-    people ||--o{ decisions : "owns"
 ```
 
 `change_log` is append-only and grows with every write; `whiteboard_revisions`
@@ -1024,7 +1008,7 @@ that is.
 
 ## Soft polymorphic edges
 
-Fourteen places where a reference has no constraint behind it, because the target
+Thirteen places where a reference has no constraint behind it, because the target
 may be any of the types in `EntityType`. This is the price of one moments table
 rather than many, and it is paid knowingly — but it means **referential integrity
 here is the application's job, not Postgres's**.
@@ -1045,14 +1029,13 @@ here is the application's job, not Postgres's**.
 | `intention_moments` | `intention_type` / `intention_id` | task, outcome (by convention; no `Literal`) | no |
 | `dependencies` | `dependent_*` / `blocker_*` | unvalidated — nothing writes it | no |
 | `resources` | `entity_type` / `entity_id` | all of `EntityType` | **yes** |
-| `decisions` | `entity_type` / `entity_id` | all of `EntityType` | **yes** |
 | `entity_links` | `source_*` / `target_*` | unvalidated — only `merge` writes it | no |
 | `sent_reminders` | `subject_type` / `subject_id` | moment, routine | no |
 | `reviews` | `entities_reviewed` (array of `type:id` text) | area, effort | no (may be empty) |
 | `change_log` | `entity_type` / `entity_id` | *(a different vocabulary — see below)* | `entity_id` **yes** |
 
 **A nullable soft reference is two defects, not one.** It cannot be checked by
-Postgres *and* it need not be present, so `resources` and `decisions` can hold
+Postgres *and* it need not be present, so `resources` can hold
 rows that belong to nothing — with no constraint, no default, and nothing that
 would ever notice. `tasks` is nullable on purpose: an unfiled task is a designed
 state, since capture takes a title and nothing else.
@@ -1090,8 +1073,8 @@ tasks or child efforts remain; nothing refuses it on account of outcomes,
 metrics or moments that name the effort, and those would be left pointing at
 nothing.
 
-**2. Soft references outnumber the constraints that could police them.** Fourteen
-places carry a type-plus-id reference Postgres cannot check, four of them
+**2. Soft references outnumber the constraints that could police them.** Thirteen
+places carry a type-plus-id reference Postgres cannot check, three of them
 nullable. That is the price of one moments table rather than many, and it is the
 reason a referential bug here surfaces as a 404 in the UI rather than an error at
 write.

@@ -40,7 +40,6 @@ export const KIND_LABEL: Record<MomentKind, string> = {
   activity: "Activity",
   completion: "Completed",
   withdrawal: "Withdrawn",
-  decision: "Decision",
 }
 
 /** How to say a kind when there is more than one of it. English, not an `s`. */
@@ -55,7 +54,6 @@ export const KIND_PLURAL: Record<MomentKind, string> = {
   activity: "activities",
   completion: "completed",
   withdrawal: "withdrawn",
-  decision: "decisions",
 }
 
 /** Badge colouring, grouped by what the act is about rather than per kind —
@@ -71,7 +69,6 @@ export const KIND_CLASS: Record<MomentKind, string> = {
   activity: "bg-teal-100 text-teal-700",
   completion: "bg-emerald-100 text-emerald-700",
   withdrawal: "bg-slate-100 text-slate-400",
-  decision: "bg-violet-100 text-violet-700",
 }
 
 /**
@@ -96,7 +93,6 @@ export const FAMILY_OF: Record<MomentKind, KindFamily> = {
   activity: "body",
   completion: "work",
   withdrawal: "work",
-  decision: "work",
 }
 
 /**
@@ -124,7 +120,6 @@ export const WEIGHT_OF: Record<MomentKind, Weight> = {
   completion: "medium",
   withdrawal: "medium",
   exchange: "medium",
-  decision: "large",
   occasion: "large",
   reflection: "large",
   observation: "large",

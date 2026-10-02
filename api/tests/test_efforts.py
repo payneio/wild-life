@@ -241,7 +241,6 @@ def test_nothing_still_names_a_program_or_a_project(require_db: None) -> None:
         ("moment_links", "entity_type"),
         ("rule_links", "entity_type"),
         ("resources", "entity_type"),
-        ("decisions", "entity_type"),
         ("entity_links", "source_type"),
         ("entity_links", "target_type"),
         ("dependencies", "dependent_type"),

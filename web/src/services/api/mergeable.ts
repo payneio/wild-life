@@ -24,7 +24,6 @@ const MERGEABLE: ReadonlySet<MergeableType> = new Set([
   "metric",
   "review",
   "resource",
-  "decision",
   "medication",
   "protocol",
   "insurance_plan",

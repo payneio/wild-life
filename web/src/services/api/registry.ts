@@ -3,7 +3,6 @@ import type { FieldSpec } from "@/services/api/fieldSpec"
 import { TaskDetail as TaskRecord } from "@/entities/task/Detail"
 import { ResourceDetail as ResourceRecord } from "@/entities/resource/Detail"
 import { LocationDetail as LocationRecord } from "@/entities/location/Detail"
-import { DecisionDetail as DecisionRecord } from "@/entities/decision/Detail"
 import { AreaDetail as AreaRecord } from "@/entities/area/Detail"
 import { EffortDetail as EffortRecord } from "@/entities/effort/Detail"
 import { ReviewDetail as ReviewRecord } from "@/entities/review/Detail"
@@ -22,7 +21,6 @@ import type { Entity, EntityType } from "@/services/api/types"
 import {
   allergies,
   areas,
-  decisions,
   outcomes,
   insurancePlans,
   locations,
@@ -234,7 +232,6 @@ export interface EntityDef {
 import {
   ALLERGY_FIELDS,
   AREA_FIELDS,
-  DECISION_FIELDS,
   OUTCOME_FIELDS,
   INSURANCE_FIELDS,
   LOCATION_FIELDS,
@@ -303,7 +300,6 @@ export const REGISTRY: Record<string, EntityDef> = {
     { mode: "fk-children", label: "Medications", type: "medication", fkField: "effort_id", hideWhenEmpty: true },
     { mode: "fk-children", label: "Protocols", type: "protocol", fkField: "effort_id", hideWhenEmpty: true },
     { mode: "soft-backref", label: "Resources", type: "resource" },
-    { mode: "soft-backref", label: "Decisions", type: "decision" },
   ] },
   // Tightest first, though the API now guarantees only one is ever set.
   task: { key: "task", label: "Task", crud: tasks, fields: TASK_FIELDS, title: (e) => e.title, parent: (e) => scopeOf(e), entityType: "task", titleField: "title", quickCreate: true, detail: TaskRecord, relations: [
@@ -320,8 +316,6 @@ export const REGISTRY: Record<string, EntityDef> = {
   // read off a privileged column — which is what lets one moment concern the
   // effort and the medication both.
   moment: { key: "moment", label: "Moment", crud: moments, fields: MOMENT_FIELDS, title: (e) => e.title || "(untitled)", entityType: "moment", titleField: "title", detail: MomentRecord },
-  decision: { key: "decision", label: "Decision", crud: decisions, fields: DECISION_FIELDS, title: (e) => e.question, entityType: "decision", titleField: "question", quickCreate: true, detail: DecisionRecord, relations: [
-  ] },
   resource: { key: "resource", label: "Resource", crud: resources, fields: RESOURCE_FIELDS, title: (e) => e.title, context: (e) => e.resource_type ?? undefined, entityType: "resource", titleField: "title", quickCreate: true, detail: ResourceRecord },
   // Brand beats effort in the picker — two rows named "ibuprofen" are told
   // apart by the box they came in — so it keeps a `context` of its own.

@@ -53,17 +53,6 @@ export const MOMENT_FIELDS: FieldSpec[] = [
   { name: "body", label: "Body", type: "textarea", full: true },
 ]
 
-export const DECISION_FIELDS: FieldSpec[] = [
-  { name: "question", label: "Question", type: "textarea", full: true },
-  { name: "options_considered", label: "Options considered", type: "textarea" },
-  { name: "decision", label: "Decision", type: "textarea" },
-  { name: "rationale", label: "Rationale", type: "textarea" },
-  { name: "assumptions", label: "Assumptions", type: "textarea" },
-  { name: "owner_id", label: "Owner", type: "entity", lookup: "people" },
-  { name: "decided_on", label: "Decided on", type: "date" },
-  { name: "review_date", label: "Review on", type: "date" },
-]
-
 export const RESOURCE_FIELDS: FieldSpec[] = [
   { name: "title", label: "Title", full: true },
   { name: "resource_type", label: "Type", type: "select", options: ["link", "document", "book", "template", "tool", "account", "location", "reference"] },

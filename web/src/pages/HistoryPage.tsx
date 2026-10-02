@@ -30,7 +30,6 @@ const TABLE_TO_TYPE: Record<string, EntityType> = {
   organizations: "organization",
   locations: "location",
   resources: "resource",
-  decisions: "decision",
   medications: "medication",
   protocols: "protocol",
   insurance_plans: "insurance_plan",

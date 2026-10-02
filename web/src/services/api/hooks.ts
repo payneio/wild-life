@@ -9,7 +9,6 @@ import type {
   Area,
   DerivationInfo,
   Evaluation,
-  Decision,
   EntityType,
   GuestStatus,
   Outcome,
@@ -87,7 +86,6 @@ export function useCreateMomentWithImages() {
 }
 export const reviews = createCrud<Review>("reviews")
 export const resources = createCrud<Resource>("resources")
-export const decisions = createCrud<Decision>("decisions")
 
 // --- health domain ---
 export const medications = createCrud<Medication>("medications")

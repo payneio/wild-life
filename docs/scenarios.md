@@ -460,7 +460,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Calendar, occurrences, rules, recurrence editing | S32, S34 |
 | Calendar mail (iMIP), invites, RSVP | S35, S36 |
 | Reminders, push, nudges, notifications | S37, S50 |
-| Resources, Decisions | S23, S38 |
+| Resources | S23, S38 |
 | Whiteboard (the scratch buffer) | S1, S2, S39 |
 | Search, the ⌘K launcher | S38, S49 |
 | History / change log | S40 |

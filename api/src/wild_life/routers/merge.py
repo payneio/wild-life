@@ -24,7 +24,6 @@ from wild_life.db.session import get_session
 from wild_life.models import (
     Allergy,
     Area,
-    Decision,
     InsurancePlan,
     Location,
     Medication,
@@ -65,7 +64,6 @@ MergeableType = Literal[
     "metric",
     "review",
     "resource",
-    "decision",
     "medication",
     "protocol",
     "insurance_plan",
@@ -84,7 +82,6 @@ TYPE_TO_MODEL: dict[str, type[Any]] = {
     "metric": Metric,
     "review": Review,
     "resource": Resource,
-    "decision": Decision,
     "medication": Medication,
     "protocol": Protocol,
     "insurance_plan": InsurancePlan,
@@ -125,7 +122,6 @@ SOFT_POLY = [
     # rule *and propagated that name forward* into moments created afterwards.
     (Base.metadata.tables["wild_life.rule_links"], "entity_type", "entity_id"),
     (Resource.__table__, "entity_type", "entity_id"),
-    (Decision.__table__, "entity_type", "entity_id"),
     # An outcome's root is soft-poly like the rest, so a merge has to carry it —
     # otherwise combining two rows silently drops what they claimed must be true.
     (Outcome.__table__, "entity_type", "entity_id"),

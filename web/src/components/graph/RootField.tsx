@@ -23,7 +23,6 @@ const ROOTABLE_TYPES: EntityType[] = [
   "task",
   "person",
   "review",
-  "decision",
   "resource",
   "organization",
   "location",

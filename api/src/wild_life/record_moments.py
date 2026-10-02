@@ -421,14 +421,13 @@ async def record_metric_entry(session: AsyncSession, entry: Any) -> None:
         )
 
 
-# The remaining names for "the moment this finished", plus decisions. Each is a
+# The remaining names for "the moment this finished". Each is a
 # date column on a standing thing; the act is what the column means, not what
 # the table is called.
 FINISHES: dict[str, tuple[str, str, str]] = {
     # entity_type: (date attribute, label attribute, kind)
     "outcome": ("satisfied_at", "statement", "completion"),
     "review": ("completed_at", "review_type", "completion"),
-    "decision": ("decided_on", "question", "decision"),
     "allergy": ("noted_on", "substance", "observation"),
 }
 

@@ -1,13 +1,12 @@
-import { DateText, RootName } from "@/components/cells"
+import { RootName } from "@/components/cells"
 import { SimpleEntityPage, type Column } from "@/components/SimpleEntityPage"
 import {
-  DECISION_FIELDS,
   METRIC_GROUP_FIELDS,
   RESOURCE_FIELDS,
 } from "@/services/api/fields"
 import { Badge } from "@/components/ui/primitives"
-import { decisions, metricGroups, resources } from "@/services/api/hooks"
-import type { Decision, MetricGroup, Resource } from "@/services/api/types"
+import { metricGroups, resources } from "@/services/api/hooks"
+import type { MetricGroup, Resource } from "@/services/api/types"
 
 export function MetricGroupsPage() {
   const columns: Column<MetricGroup>[] = [
@@ -55,22 +54,3 @@ export function ResourcesPage() {
     />
   )
 }
-
-export function DecisionsPage() {
-  const fields = DECISION_FIELDS
-  const columns: Column<Decision>[] = [
-    { key: "question", label: "Question", render: (r) => <span className="font-medium">{r.question}</span> },
-    { key: "decision", label: "Decision", render: (r) => r.decision || "—" },
-    { key: "decided_on", label: "Decided", render: (r) => <DateText value={r.decided_on} /> },
-  ]
-  return (
-    <SimpleEntityPage
-      title="Decisions"
-      subtitle="Recorded choices and rationale"
-      crud={decisions}
-      fields={fields}
-      columns={columns}
-    />
-  )
-}
-

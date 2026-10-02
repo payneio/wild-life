@@ -35,7 +35,6 @@ from sqlalchemy.sql import Select
 from wild_life.models import (
     Allergy,
     Area,
-    Decision,
     InsurancePlan,
     Location,
     Medication,
@@ -68,7 +67,6 @@ TYPE_TO_MODEL: dict[str, type[Any]] = {
     "moment": Moment,
     "review": Review,
     "resource": Resource,
-    "decision": Decision,
     "medication": Medication,
     "protocol": Protocol,
     "insurance_plan": InsurancePlan,
@@ -112,10 +110,6 @@ SEARCH_FIELDS: dict[str, tuple[str, list[str]]] = {
     "protocol": ("name", ["name", "category", "purpose", "adjustments"]),
     "insurance_plan": ("name", ["name", "network", "member_id"]),
     "allergy": ("substance", ["substance", "reaction"]),
-    "decision": (
-        "question",
-        ["question", "options_considered", "decision", "rationale", "assumptions"],
-    ),
     "resource": ("title", ["title", "resource_type", "url", "description"]),
     "review": (
         "review_type",

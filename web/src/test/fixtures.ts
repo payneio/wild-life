@@ -2,7 +2,6 @@ import type { CalendarDay, Instant, WallTime } from "@/lib/date"
 import type {
   Allergy,
   Area,
-  Decision,
   Entity,
   Outcome,
   InsurancePlan,
@@ -87,20 +86,6 @@ export const LOCATION: Location = {
   longitude: -122.3327,
   radius_m: 120,
   geo_dirty_at: null,
-}
-
-export const DECISION: Decision = {
-  ...BASE,
-  question: "Renew by mail or in person?",
-  options_considered: "Mail-in DS-82; in-person appointment",
-  decision: "Mail-in",
-  rationale: "No travel booked inside eight weeks",
-  assumptions: "Processing stays under six weeks",
-  owner_id: null,
-  decided_on: "2026-07-20" as CalendarDay,
-  review_date: null,
-  entity_type: null,
-  entity_id: null,
 }
 
 export const AREA: Area = {
@@ -416,7 +401,6 @@ export const FIXTURES: Record<string, Entity> = {
   task: TASK,
   resource: RESOURCE,
   location: LOCATION,
-  decision: DECISION,
   area: AREA,
   review: REVIEW,
   organization: ORGANIZATION,
