@@ -281,6 +281,16 @@ export function MomentComposer({
 
   return (
     <div className="space-y-2">
+      {/* The title sits on the writing it names, not behind Details: a title
+          you have to go looking for is one you never add. Optional, and quiet
+          until used. */}
+      <input
+        value={title}
+        onChange={(e) => setTitle(e.target.value)}
+        placeholder="Title (optional)"
+        aria-label="Title"
+        className="w-full rounded-lg border border-transparent bg-transparent px-2 py-1 text-sm font-medium text-slate-800 outline-none placeholder:font-normal placeholder:text-slate-400 hover:border-slate-200 focus:border-slate-300"
+      />
       <div className="relative">
         {preview ? (
           <div className={`${BODY_CLS} min-h-16`} onClick={() => setPreview(false)}>
@@ -347,9 +357,6 @@ export function MomentComposer({
 
       {details && (
         <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-100 bg-slate-50/50 p-2">
-          <Field label="Title" className="col-span-2">
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Optional title" />
-          </Field>
           {/* A mention names something the writing touches; a subject says what
               the writing *is about*. Offering it here is what stops "I'll file it
               later" from being the only option — filing later is the inbox. */}
@@ -386,7 +393,7 @@ export function MomentComposer({
         <div className="flex items-center gap-1 text-slate-400">
           <button
             type="button"
-            title="Details (title, date, what it's about)"
+            title="Details (date, what it's about)"
             className={`rounded p-1 hover:bg-slate-100 hover:text-slate-600 ${details ? "bg-slate-100 text-slate-600" : ""}`}
             onClick={() => setDetails((v) => !v)}
           >
