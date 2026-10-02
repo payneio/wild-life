@@ -166,22 +166,26 @@ class Dependency(UUIDPrimaryKey, TimestampMixin, Base):
 # that thing changes. `func.current_date()` rather than `date.today()`, which
 # would be evaluated once at import.
 _blocking = aliased(Task)
+# Its own alias of the edge table, never the bare one: a query that itself joins
+# `dependencies` (the blockers list) would otherwise have these subqueries
+# correlate to its table and select from nothing.
+_edge = aliased(Dependency)
 _open_blocker = exists(
-    select(Dependency.id)
-    .join(_blocking, _blocking.id == Dependency.blocker_id)
+    select(_edge.id)
+    .join(_blocking, _blocking.id == _edge.blocker_id)
     .where(
-        Dependency.dependent_type == "task",
-        Dependency.dependent_id == Task.id,
-        Dependency.blocker_type == "task",
+        _edge.dependent_type == "task",
+        _edge.dependent_id == Task.id,
+        _edge.blocker_type == "task",
         _blocking.status.notin_(closed_statuses("task")),
     )
 ) | exists(
     # Waiting on a person's answer: the edge exists only while the question is
     # open — written by an offer, removed by the answer (`routers.tasks`).
-    select(Dependency.id).where(
-        Dependency.dependent_type == "task",
-        Dependency.dependent_id == Task.id,
-        Dependency.blocker_type == "person",
+    select(_edge.id).where(
+        _edge.dependent_type == "task",
+        _edge.dependent_id == Task.id,
+        _edge.blocker_type == "person",
     )
 )
 _held = (

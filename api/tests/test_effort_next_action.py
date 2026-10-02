@@ -189,6 +189,12 @@ def test_a_blocked_task_is_skipped_until_its_blocker_finishes(
         assert r.status_code == 204, r.text
         got = client.get(f"/tasks/{b['id']}", headers=auth_headers).json()
         assert got["unavailable_because"] == "blocked"
+        # And the list the task page reads. It answered 500 on the day it
+        # shipped: its join on the edge table captured the derived reading's
+        # own subquery, which then selected from nothing.
+        listed = client.get(f"/tasks/{b['id']}/blockers", headers=auth_headers)
+        assert listed.status_code == 200, listed.text
+        assert [t["id"] for t in listed.json()] == [a["id"]]
         # A outranks B anyway; cancel it so only the blocked one is left.
         r = client.patch(
             f"/tasks/{a['id']}", headers=auth_headers, json={"status": "cancelled"}
