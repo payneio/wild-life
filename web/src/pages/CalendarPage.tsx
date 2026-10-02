@@ -64,6 +64,15 @@ import type { Occurrence, RecurrenceScope } from "@/services/api/types"
  * it is a projection — both, when it is an exception to a series — and the drag
  * handlers below need exactly that pair to say what they are editing.
  */
+function rsvpClass(o: Occurrence): string[] | undefined {
+  if (o.rsvp_pending) return ["wl-rsvp-pending"]
+  // Only an invitation from someone else has an answer of yours to show.
+  if (!o.calendar?.organizer) return undefined
+  if (o.calendar.rsvp_status === "declined") return ["wl-rsvp-declined"]
+  if (o.calendar.rsvp_status === "tentative") return ["wl-rsvp-tentative"]
+  return undefined
+}
+
 function occurrenceToInput(o: Occurrence): EventInput {
   return {
     id: occurrenceKey(o),
@@ -72,10 +81,10 @@ function occurrenceToInput(o: Occurrence): EventInput {
     end: o.end_at ?? undefined,
     allDay: o.all_day,
     editable: true,
-    // An invitation you have not answered is drawn as an outline, not a block —
-    // the convention Google Calendar taught: filled means it is in your day,
-    // hollow means someone is waiting to hear whether it will be.
-    classNames: o.rsvp_pending ? ["wl-rsvp-pending"] : undefined,
+    // How you answered someone else's invitation, drawn the way every calendar
+    // draws it: hollow while they wait to hear, hatched for maybe, faded and
+    // struck through once you have said no. Filled means it is in your day.
+    classNames: rsvpClass(o),
     extendedProps: {
       kind: "occurrence",
       momentId: o.moment_id,

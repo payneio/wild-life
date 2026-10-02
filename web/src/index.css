@@ -378,6 +378,23 @@ body * {
   border-width: 2px;
   background: transparent;
 }
+/* An invitation you declined: still there, so the record is honest, but faded
+   and struck through so it does not read as part of your day. */
+.fc .fc-event.wl-rsvp-declined {
+  opacity: 0.55;
+}
+.fc .fc-event.wl-rsvp-declined .fc-event-title,
+.fc .fc-event.wl-rsvp-declined .fc-event-time {
+  text-decoration: line-through;
+}
+/* Maybe: hatched, half in your day. */
+.fc .fc-event.wl-rsvp-tentative {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    color-mix(in srgb, var(--surface) 45%, transparent) 4px 8px
+  );
+}
 .fc .fc-daygrid-event {
   border-radius: 5px;
   padding: 0 3px;

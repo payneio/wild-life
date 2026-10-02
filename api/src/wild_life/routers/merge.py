@@ -11,6 +11,7 @@ loser is deleted — all in one transaction.
 """
 
 import json
+from datetime import date
 from typing import Any, Literal
 from uuid import UUID
 
@@ -430,6 +431,72 @@ async def merge_entities(
     }
 
 
+async def _same_series_only(
+    session: AsyncSession, groups: dict[str, list]
+) -> dict[str, list]:
+    """Split same-named rules into those that could actually be one series twice.
+
+    A recurring series edited "this and following" is stored as consecutive
+    rules — the calendar ends the old one the day before and starts a new one,
+    which is what every client does and what we do too. They share a name and
+    are not duplicates; neither is a Tuesday series beside a Thursday one. Two
+    rules are a duplicate only when they recur the same way *and* their windows
+    overlap — the same series imported twice. "Therapy with Caleb" was six
+    back-to-back pieces flagged as one group (2026-10-02).
+    """
+    ids = [m["id"] for members in groups.values() if len(members) > 1 for m in members]
+    if not ids:
+        return groups
+    rules = {
+        str(r.id): r
+        for r in (
+            await session.execute(select(Routine).where(Routine.id.in_(ids)))
+        ).scalars()
+    }
+
+    def cadence(r: Routine) -> tuple:
+        return (
+            r.kind,
+            tuple(r.timing or []),
+            tuple(sorted(r.days_of_week or [])),
+            r.interval_days,
+            tuple(sorted(r.months or [])),
+            r.day_of_month,
+            r.week_of_month,
+        )
+
+    def overlap(a: Routine, b: Routine) -> bool:
+        a_end, b_end = a.end_date or date.max, b.end_date or date.max
+        a_start, b_start = a.start_date or date.min, b.start_date or date.min
+        return a_start <= b_end and b_start <= a_end
+
+    out: dict[str, list] = {}
+    for key, members in groups.items():
+        if len(members) < 2:
+            continue
+        # Connected components of "same cadence and overlapping", so a chain of
+        # three copies is one group rather than three pairs.
+        parent = {m["id"]: m["id"] for m in members}
+
+        def find(x: str) -> str:
+            while parent[x] != x:
+                x = parent[x]
+            return x
+
+        for i, a in enumerate(members):
+            for b in members[i + 1 :]:
+                ra, rb = rules.get(a["id"]), rules.get(b["id"])
+                if ra and rb and cadence(ra) == cadence(rb) and overlap(ra, rb):
+                    parent[find(a["id"])] = find(b["id"])
+        clusters: dict[str, list] = {}
+        for m in members:
+            clusters.setdefault(find(m["id"]), []).append(m)
+        for root, cluster in clusters.items():
+            if len(cluster) > 1:
+                out[f"{key}:{root}"] = cluster
+    return out
+
+
 @router.get("/duplicates", operation_id="merge_duplicates")
 async def duplicates(
     type: EntityType | None = None, session: AsyncSession = Depends(get_session)
@@ -482,6 +549,9 @@ async def duplicates(
                         groups.setdefault(
                             f"{field}:{str(value).strip().lower()}", []
                         ).append({"id": str(rid), "name": name})
+
+        if t == "routine":
+            groups = await _same_series_only(session, groups)
 
         seen_groups: set[tuple[str, ...]] = set()
         for members in groups.values():

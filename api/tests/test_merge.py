@@ -373,3 +373,54 @@ class TestMergeableTypesAreTheOnesThatMerge:
             },
         )
         assert r.status_code == 422, r.text
+
+
+def test_a_series_in_pieces_is_not_a_duplicate(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """A recurring series edited "this and following" is stored as back-to-back
+    rules sharing a name, and a Tuesday series can run beside a Thursday one.
+    Neither is a duplicate; the same series twice over the same weeks is."""
+    h = auth_headers
+    name = "ZZ-dup-series Therapy"
+    made: list[str] = []
+
+    def rule(start: str, end: str, day: str) -> str:
+        r = client.post(
+            "/routines",
+            headers=h,
+            json={
+                "name": name,
+                "kind": "occasion",
+                "timing": ["09:00"],
+                "days_of_week": [day],
+                "interval_days": 1,
+                "start_date": start,
+                "end_date": end,
+            },
+        )
+        assert r.status_code == 201, r.text
+        made.append(r.json()["id"])
+        return r.json()["id"]
+
+    def groups() -> list[set[str]]:
+        r = client.get("/merge/duplicates", headers=h, params={"type": "routine"})
+        assert r.status_code == 200, r.text
+        return [
+            {m["id"] for m in g["members"]}
+            for g in r.json()
+            if any(m["name"] == name for m in g["members"])
+        ]
+
+    try:
+        rule("2024-03-01", "2024-03-31", "tue")
+        rule("2024-04-01", "2024-04-30", "tue")  # the next piece
+        rule("2024-03-01", "2024-04-30", "thu")  # a parallel series
+        assert groups() == []
+
+        a = rule("2024-06-01", "2024-06-30", "wed")
+        b = rule("2024-06-15", "2024-07-15", "wed")  # imported twice
+        assert groups() == [{a, b}]
+    finally:
+        for rid in made:
+            client.delete(f"/routines/{rid}", headers=h)
