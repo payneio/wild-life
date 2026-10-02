@@ -34,7 +34,11 @@ export function RelatedPanel({
       : { entity_type: parentType, entity_id: parent.id }
   // Live work first, finished last — a panel has no toolbar to sort with, so the
   // one order it shows had better be the one you read in.
-  const items = byLifecycle(spec.type, targetDef.crud.useList(params).data ?? [])
+  const listed = targetDef.crud.useList(params)
+  const items = byLifecycle(spec.type, listed.data ?? [])
+  // Not "None yet" before the answer is in: a panel that says it is empty while
+  // still asking reads as data that is missing (CSTF's 14 resources showed as 0).
+  const loading = listed.isLoading
   const update = targetDef.crud.useUpdate()
   const [open, setOpen] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
@@ -90,7 +94,7 @@ export function RelatedPanel({
 
   return (
     <Section
-      title={`${spec.label} · ${items.length}`}
+      title={loading ? spec.label : `${spec.label} · ${items.length}`}
       action={
         !readOnly && (
           <button
@@ -111,7 +115,9 @@ export function RelatedPanel({
         <targetDef.capture root={{ type: parentType, id: parent.id }} />
       )}
 
-      {items.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-slate-400">Loading…</p>
+      ) : items.length === 0 ? (
         <p className="text-sm text-slate-400">None yet.</p>
       ) : (
         <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
