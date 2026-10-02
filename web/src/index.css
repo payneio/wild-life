@@ -362,6 +362,22 @@ body * {
   background: var(--indigo-700);
   border-color: var(--indigo-700);
 }
+/* An invitation awaiting your answer: hollow, the way an unanswered invite
+   reads in every other calendar. */
+.fc .fc-event.wl-rsvp-pending {
+  background: var(--surface);
+  border: 1.5px dashed var(--indigo-600);
+}
+.fc .fc-event.wl-rsvp-pending .fc-event-main,
+.fc .fc-event.wl-rsvp-pending .fc-event-title,
+.fc .fc-event.wl-rsvp-pending .fc-event-time {
+  color: var(--indigo-700);
+}
+.fc .wl-rsvp-pending .fc-daygrid-event-dot {
+  border-style: dashed;
+  border-width: 2px;
+  background: transparent;
+}
 .fc .fc-daygrid-event {
   border-radius: 5px;
   padding: 0 3px;

@@ -169,6 +169,9 @@ class Occurrence(BaseModel):
     start_at: datetime
     end_at: datetime | None = None
     all_day: bool = False
+    # Read-only: an invitation from someone else that you have not answered yet
+    # and that has not ended. Derived from the calendar record (`_rsvp_pending`).
+    rsvp_pending: bool = False
     title: str | None = None
     body: str = ""
     kind: MomentKind = "occasion"

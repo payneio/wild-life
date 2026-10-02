@@ -4490,6 +4490,11 @@ export interface components {
              * Format: date-time
              */
             occurrence_at: Instant;
+            /**
+             * Rsvp Pending
+             * @default false
+             */
+            rsvp_pending: boolean;
             /** Rule Id */
             rule_id?: string | null;
             /**
@@ -8708,6 +8713,7 @@ export interface operations {
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
                 since?: Instant | null;
                 until?: Instant | null;
+                beneath?: boolean;
             };
             header?: never;
             path?: never;
@@ -8775,6 +8781,7 @@ export interface operations {
                 linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
+                beneath?: boolean;
             };
             header?: never;
             path?: never;

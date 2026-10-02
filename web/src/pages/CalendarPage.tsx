@@ -72,6 +72,10 @@ function occurrenceToInput(o: Occurrence): EventInput {
     end: o.end_at ?? undefined,
     allDay: o.all_day,
     editable: true,
+    // An invitation you have not answered is drawn as an outline, not a block —
+    // the convention Google Calendar taught: filled means it is in your day,
+    // hollow means someone is waiting to hear whether it will be.
+    classNames: o.rsvp_pending ? ["wl-rsvp-pending"] : undefined,
     extendedProps: {
       kind: "occurrence",
       momentId: o.moment_id,

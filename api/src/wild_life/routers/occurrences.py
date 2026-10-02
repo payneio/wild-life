@@ -96,7 +96,22 @@ def _from_moment(
         withdrawn_at=moment.withdrawn_at,
         links=links,
         calendar=CalendarRecordRead.model_validate(record) if record else None,
+        rsvp_pending=_rsvp_pending(record, ends or begins),
     )
+
+
+def _rsvp_pending(record: CalendarRecord | None, ends: datetime | None) -> bool:
+    """Someone else invited you, you have not answered, and it is still ahead.
+
+    An organizer on the record means it was convened elsewhere — our own
+    occasions carry none — and `needs-action` (or nothing yet) is iTIP's "not
+    answered". Past ones are not pending: there is nothing left to answer.
+    """
+    if record is None or not record.organizer:
+        return False
+    if record.rsvp_status not in (None, "needs-action"):
+        return False
+    return ends is None or ends >= datetime.now(UTC)
 
 
 @router.get(
@@ -169,6 +184,9 @@ async def collect(
     links = await _links_for(session, [m.id for m, _ in rows])
 
     out: list[Occurrence] = []
+    # Each series' invitation, so its projected occurrences can say whether it
+    # still wants an answer — the RSVP is to the series, not to one Thursday.
+    anchors: dict[UUID, CalendarRecord] = {}
     # Slots a stored row already speaks for, so a projection cannot double them.
     claimed: set[tuple[UUID, datetime]] = set()
     for moment, record in rows:
@@ -178,6 +196,8 @@ async def collect(
                 out.append(_from_moment(moment, record, links[moment.id]))
             continue
         if moment.rule_id is not None:
+            if record is not None:
+                anchors[moment.rule_id] = record
             # The series anchor. Its wire rule is kept verbatim for replay, but
             # *our* rule is what gets expanded — expanding both is what put the
             # same therapy appointment on the calendar twice every week.
@@ -255,6 +275,14 @@ async def collect(
                     title=rule.name,
                     kind=rule.kind,
                     links=rule_links[rule.id],
+                    calendar=(
+                        CalendarRecordRead.model_validate(anchors[rule.id])
+                        if rule.id in anchors
+                        else None
+                    ),
+                    rsvp_pending=_rsvp_pending(
+                        anchors.get(rule.id), occ.end or occ.start
+                    ),
                 )
             )
 

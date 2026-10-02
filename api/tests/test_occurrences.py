@@ -392,3 +392,31 @@ class TestAllDaySeries:
         )
         assert r.status_code == 200, r.text
         assert all(o["all_day"] for o in occurrences(client, auth_headers))
+
+
+class TestAnInvitationAwaitingAnAnswer:
+    """The calendar draws an unanswered invitation as an outline; this is what
+    decides which ones. Pure, because the rule is about the record alone."""
+
+    def test_pending_only_when_someone_else_asked_and_you_have_not_answered(
+        self,
+    ) -> None:
+        from types import SimpleNamespace
+
+        from wild_life.routers.occurrences import _rsvp_pending
+
+        ahead = datetime.now(UTC) + timedelta(days=1)
+        past = datetime.now(UTC) - timedelta(days=1)
+
+        def rec(organizer: str | None, status: str | None) -> SimpleNamespace:
+            return SimpleNamespace(organizer=organizer, rsvp_status=status)
+
+        theirs = "mailto:someone@example.com"
+        assert _rsvp_pending(rec(theirs, "needs-action"), ahead)
+        assert _rsvp_pending(rec(theirs, None), ahead)
+        assert not _rsvp_pending(rec(theirs, "accepted"), ahead)
+        assert not _rsvp_pending(rec(theirs, "needs-action"), past), (
+            "past: nothing to answer"
+        )
+        assert not _rsvp_pending(rec(None, None), ahead), "our own occasion"
+        assert not _rsvp_pending(None, ahead)

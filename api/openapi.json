@@ -6120,6 +6120,11 @@
             "title": "Occurrence At",
             "type": "string"
           },
+          "rsvp_pending": {
+            "default": false,
+            "title": "Rsvp Pending",
+            "type": "boolean"
+          },
           "rule_id": {
             "anyOf": [
               {
@@ -15910,6 +15915,16 @@
               ],
               "title": "Until"
             }
+          },
+          {
+            "in": "query",
+            "name": "beneath",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Beneath",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -16091,6 +16106,16 @@
                 }
               ],
               "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "beneath",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Beneath",
+              "type": "boolean"
             }
           }
         ],
