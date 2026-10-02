@@ -45,17 +45,16 @@ from sqlalchemy import (
     Text,
     and_,
     cast,
-    exists,
     func,
     literal,
     or_,
     select,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
-from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from wild_life.db.base import Base
-from wild_life.lifecycle import closed_statuses, statuses_in
+from wild_life.lifecycle import statuses_in
 from wild_life.models.health import Medication
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.moments import Moment, MomentLink
@@ -184,8 +183,9 @@ def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201
 # deferred and sequence-blocked items. Things 3 and Kanban both read it off list
 # order. So does this, and every input already existed:
 #
-#   available = in the effort or beneath it, phase neither blocked nor
-#               terminal, `not_before` arrived (S12), no unfinished blocker
+#   available = in the effort or beneath it, not finished, and with no reason
+#               to be unavailable (`Task.unavailable_because`: not yet, blocked
+#               by an open task, or held by someone else)
 #   next      = the first of those by rank: the effort's own tasks by
 #               `position` (S13's drag rank), then each child's reading in the
 #               order the children are ranked — depth-first, which is what
@@ -195,9 +195,10 @@ def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201
 # pick work up, so its subtree is pruned from its parent's reading. The effort being read
 # is always included: its own next action is a fact whatever its status.
 #
-# `blocked` is excluded and `delegated` is not, which is the same line GTD draws:
-# "waiting for" is off the next-action lists because you cannot act on it, while
-# work someone else is holding still means the effort is not stalled.
+# Work someone else is holding is excluded, which is the line GTD draws:
+# "waiting for" is off the next-action lists because you cannot act on it — and
+# an effort whose every task is held by others has nothing you could pick up,
+# which S45 counts as stalled.
 #
 # `func.current_date()` rather than `date.today()`: the latter would be evaluated
 # once, at import, and the API process runs for weeks.
@@ -205,7 +206,6 @@ _UNAVAILABLE = statuses_in("task", "blocked", "done", "cancelled")
 # Someday efforts (`backlog`) are pruned too: not committed to, so nothing in
 # them is something you could pick up now.
 _NOT_LIVE = frozenset(statuses_in("effort", "backlog", "blocked", "done", "cancelled"))
-_blocker = aliased(Task)
 _live = subtree(Effort.id, _NOT_LIVE)
 
 
@@ -218,13 +218,9 @@ def _first_available(column: object):  # noqa: ANN202
         .where(
             Task.scope_type == "effort",
             Task.status.notin_(_UNAVAILABLE),
-            or_(Task.not_before.is_(None), Task.not_before <= func.current_date()),
-            ~exists(
-                select(_blocker.id).where(
-                    _blocker.id == Task.blocked_by_task_id,
-                    _blocker.status.notin_(closed_statuses("task")),
-                )
-            ),
+            # Not yet, blocked, or held by someone else — one reading, shared
+            # with every other surface that asks (`models.tasks`).
+            Task.unavailable_because.is_(None),
         )
         .order_by(_live.c.path, Task.position, Task.created_at)
         .limit(1)

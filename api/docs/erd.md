@@ -436,8 +436,6 @@ erDiagram
         time scheduled_time
         integer estimated_minutes
         text recurrence
-        uuid blocked_by_task_id FK
-        text waiting_on
         text ending_cause "discharged | abandoned | voided"
         text ending_note
         timestamptz completed_at
@@ -503,7 +501,6 @@ erDiagram
     tasks ||--o{ task_objectives : "serves"
     outcomes ||--o{ task_objectives : "served by"
     outcomes ||--o{ outcome_evaluations : "judged at review"
-    tasks ||--o{ tasks : "blocked_by_task_id"
     outcomes }o--o| metrics : "measured by"
     moments ||--o{ intention_moments : "discharges / generates"
     people ||--o{ tasks : "accountable / responsible"
@@ -518,15 +515,17 @@ through `POST /tasks/{id}/assignment`, an `exchange` moment about the task. The
 endpoint moves `responsible_id` only on `accept`/`redirect` (set) and
 `decline`/`withdraw` (cleared) — an offer does not move responsibility.
 
-`TaskStatus` is now `inbox | planned | in_progress | waiting | completed |
-cancelled`. `acceptance_required` survives on `tasks`, though nothing in this
+`TaskStatus` is now `inbox | planned | in_progress | completed | cancelled` —
+no `waiting` (`54f99a27944b`). `acceptance_required` survives on `tasks`, though nothing in this
 schema records an acceptance.
 
-**Blocking is said three ways.** `blocked_by_task_id` (one blocker, a real FK,
-and the one `Effort.next_action` reads); `waiting_on` (free text); and
-`dependencies`, a soft-polymorphic edge table whose model docstring says it
-replaces the other two. No router, schema or reader touches `dependencies` —
-it is the one table in the schema with neither a write path nor a read path.
+**Blocking is said one way.** `dependencies` is the edge: task → task ("after
+that is done", written by `PUT /tasks/{id}/blockers/{blocker}`) and task →
+person ("until they answer", written by an assignment offer and removed by the
+answer). `blocked_by_task_id`, `waiting_on` and the `waiting` status were
+retired into it on 2026-10-02 (`54f99a27944b`). Whether a task is waiting is
+not stored: `Task.unavailable_because` reads `not_yet`, `blocked` or `held` off
+`not_before`, the edges and `responsible_id` on every read.
 
 `task_objectives` (means-end, M:N) and `outcome_evaluations` (the truth history
 of a standing claim) both have API writers and web components that call them.
@@ -1027,7 +1026,7 @@ here is the application's job, not Postgres's**.
 | `metrics` | `entity_type` / `entity_id` | all of `EntityType` | no |
 | `metric_groups` | `entity_type` / `entity_id` | all of `EntityType` | no |
 | `intention_moments` | `intention_type` / `intention_id` | task, outcome (by convention; no `Literal`) | no |
-| `dependencies` | `dependent_*` / `blocker_*` | unvalidated — nothing writes it | no |
+| `dependencies` | `dependent_*` / `blocker_*` | task → task, task → person (API-written only) | no |
 | `resources` | `entity_type` / `entity_id` | all of `EntityType` | **yes** |
 | `entity_links` | `source_*` / `target_*` | unvalidated — only `merge` writes it | no |
 | `sent_reminders` | `subject_type` / `subject_id` | moment, routine | no |
@@ -1079,11 +1078,10 @@ nullable. That is the price of one moments table rather than many, and it is the
 reason a referential bug here surfaces as a 404 in the UI rather than an error at
 write.
 
-**3. Blocking has three representations and one reader.** `blocked_by_task_id`,
-`waiting_on` and `dependencies` each say "this cannot proceed until that". Only
-the first is read — by `Effort.next_action` and the availability rule — and
-`dependencies`, whose docstring presents it as the replacement for the other two,
-has no reader and no writer at all.
+**3. Waiting is read, not stored.** One edge table says what a task waits on,
+and one derived reading (`Task.unavailable_because`) is shared by the next
+action, the `available` filter and the board. It replaced five representations
+of which two were read.
 
 **4. A moment's actor is asserted, not attested.** `moments.actor_token_id`
 records which credential wrote a moment. A bearer token names itself and nothing

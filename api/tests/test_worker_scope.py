@@ -221,8 +221,10 @@ def test_actionable_queue(
             "/tasks",
             title=f"{MARK} blocked",
             responsible_id=planner["id"],
-            status="waiting",
         )
+        # Blocked by an open task, which is what waiting means now.
+        r = client.put(f"/tasks/{t_wait['id']}/blockers/{t_area['id']}", headers=owner)
+        assert r.status_code == 204, r.text
         m["tasks"] += [
             t_coder["id"],
             t_planner["id"],
@@ -262,7 +264,7 @@ def test_actionable_queue(
         # unassigned triage routes to the tightest direct owner
         assert t_area["id"] in planner_q and t_area["id"] not in coder_q
         assert t_proj["id"] in coder_q and t_proj["id"] not in planner_q
-        # a 'waiting' (blocked) task is not actionable, even though assigned to me
+        # a blocked task is not actionable, even though assigned to me
         assert t_wait["id"] not in planner_q
 
         # authority unchanged: the Planner may still write the Coder's task (oversight)

@@ -24,7 +24,6 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
         "inbox": "backlog",
         "planned": "backlog",
         "in_progress": "active",
-        "waiting": "blocked",
         "completed": "done",
         "cancelled": "cancelled",
     },

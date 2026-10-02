@@ -14,11 +14,19 @@ from sqlalchemy import (
     Text,
     Time,
     UniqueConstraint,
+    and_,
+    case,
+    exists,
+    false,
+    func,
+    select,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
+from wild_life.config import settings
 from wild_life.db.base import Base
+from wild_life.lifecycle import closed_statuses
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 
 
@@ -86,10 +94,9 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     scheduled_time: Mapped[time | None] = mapped_column(Time)
     estimated_minutes: Mapped[int | None] = mapped_column(Integer)
     recurrence: Mapped[str | None] = mapped_column(Text)  # daily/weekly/monthly/...
-    blocked_by_task_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("tasks.id", ondelete="SET NULL")
-    )
-    waiting_on: Mapped[str | None] = mapped_column(Text)
+    # No `blocked_by_task_id`, no `waiting_on`, no `waiting` status: "waiting on
+    # something" was said five ways and the next action read two of them. It is
+    # now read, never set — see `Task.unavailable_because` below.
     acceptance_required: Mapped[bool] = mapped_column(
         Boolean, server_default="false", nullable=False
     )
@@ -107,15 +114,19 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
 class Dependency(UUIDPrimaryKey, TimestampMixin, Base):
     """ "This cannot start until that is done" — an edge, because it is one.
 
-    Replaces two mechanisms that could each say less than the truth:
-    ``Task.blocked_by_task_id`` allowed exactly one blocker, and ``waiting_on``
-    was free text, invisible to any planner. Real work is blocked by several
-    things at once, and a dependency is the one planning constraint that is
-    inherently relational — which is why the bounds (``due``, ``not_before``)
-    stay typed columns while this is a table.
+    The one way a task waits on something. It replaced ``Task.blocked_by_task_id``
+    (exactly one blocker) and ``waiting_on`` (free text no reader could act on)
+    on 2026-10-02, after a walk of S45 found "waiting" said five ways with two
+    of them read. Real work is blocked by several things at once, and a
+    dependency is the one planning constraint that is inherently relational —
+    which is why the bounds (``due``, ``not_before``) stay typed columns while
+    this is a table. Waiting on something in the world — the K-1 arriving — is a
+    task too ("K-1 arrives"), which you complete when it does.
 
-    Both ends are soft-polymorphic: a task can wait on another task today, and on
-    a moment (an appointment that has to happen first) once intentions are rows.
+    Both ends are soft-polymorphic in shape. The API writes two kinds: task →
+    task ("after that is done"), and task → person while an offer to that person
+    is open ("until they answer") — the edge is removed when they do, which is
+    what S22 means by an answer releasing the work.
     """
 
     __tablename__ = "dependencies"
@@ -134,3 +145,60 @@ class Dependency(UUIDPrimaryKey, TimestampMixin, Base):
     dependent_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     blocker_type: Mapped[str] = mapped_column(Text, nullable=False)
     blocker_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+
+
+# `Task.unavailable_because` — read-only, computed, never stored.
+#
+# Why an open task is not something you could pick up now, or null if it is.
+# One reading, used by the next action, the `available` filter and the board,
+# so no two surfaces can disagree about it (S45). In the order a person would
+# give the reason:
+#
+#   not_yet  `not_before` has not arrived (S12)
+#   blocked  a task it depends on is still open, or a person has been asked
+#            and has not answered
+#   held     someone else is holding it — `responsible_id` names a person who
+#            is not the owner. GTD keeps "waiting for" off the next-action list
+#            for this reason: you cannot act on work another person has.
+#
+# A status could not say these: each is a fact about something else (a date,
+# another task, another person), and a status set by hand goes stale the moment
+# that thing changes. `func.current_date()` rather than `date.today()`, which
+# would be evaluated once at import.
+_blocking = aliased(Task)
+_open_blocker = exists(
+    select(Dependency.id)
+    .join(_blocking, _blocking.id == Dependency.blocker_id)
+    .where(
+        Dependency.dependent_type == "task",
+        Dependency.dependent_id == Task.id,
+        Dependency.blocker_type == "task",
+        _blocking.status.notin_(closed_statuses("task")),
+    )
+) | exists(
+    # Waiting on a person's answer: the edge exists only while the question is
+    # open — written by an offer, removed by the answer (`routers.tasks`).
+    select(Dependency.id).where(
+        Dependency.dependent_type == "task",
+        Dependency.dependent_id == Task.id,
+        Dependency.blocker_type == "person",
+    )
+)
+_held = (
+    and_(
+        Task.responsible_id.isnot(None), Task.responsible_id != settings.self_person_id
+    )
+    if settings.self_person_id is not None
+    else false()
+)
+Task.unavailable_because = column_property(
+    case(
+        (
+            and_(Task.not_before.isnot(None), Task.not_before > func.current_date()),
+            "not_yet",
+        ),
+        (_open_blocker, "blocked"),
+        (_held, "held"),
+        else_=None,
+    )
+)

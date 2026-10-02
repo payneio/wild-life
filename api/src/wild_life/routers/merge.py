@@ -33,6 +33,7 @@ from wild_life.models import (
     Organization,
     Outcome,
     Person,
+    Dependency,
     Effort,
     Protocol,
     Resource,
@@ -143,6 +144,11 @@ SOFT_POLY = [
     # not error; the tasks simply stop appearing in any scope view.
     (Task.__table__, "scope_type", "scope_id"),
     (MetricGroup.__table__, "entity_type", "entity_id"),
+    # What a task waits on, at both ends. Merging two tasks that left an edge on
+    # the loser would have the survivor waiting on nothing, or nothing waiting
+    # on it.
+    (Dependency.__table__, "dependent_type", "dependent_id"),
+    (Dependency.__table__, "blocker_type", "blocker_id"),
 ]
 
 SKIP_FIELDS = {"id", "created_at", "updated_at"}

@@ -36,7 +36,6 @@ const empty = Object.fromEntries(
     "awaiting_them",
     "overdue_entries",
     "quiet_entries",
-    "waiting_without_blocker",
     "delegated_without_owner",
     "completed_with_open_tasks",
     "conditions_without_protocol",

@@ -97,7 +97,6 @@ class ReviewDashboard(BaseModel):
     overdue_entries: list[DashRow]
     #: A week of nothing. S21's failure, and only a failure if something counts it.
     quiet_entries: list[DashRow]
-    waiting_without_blocker: list[DashRow]
     delegated_without_owner: list[DashRow]
     completed_with_open_tasks: list[DashRow]
     conditions_without_protocol: list[DashRow]

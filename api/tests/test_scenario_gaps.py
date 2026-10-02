@@ -538,7 +538,6 @@ class TestResolvingARequestUnblocksItsTask:
     ) -> None:
         h = auth_headers
         task = _mk(client, h, cleanup, "tasks", title=f"{MARK} blocked on an answer")
-        client.patch(f"/tasks/{task['id']}", json={"status": "waiting"}, headers=h)
         # The question is an entry: someone owes an answer about this task.
         who = _mk(client, h, cleanup, "people", name=f"{MARK} answerer")
         posted = client.post(
@@ -552,6 +551,9 @@ class TestResolvingARequestUnblocksItsTask:
         ).json()
         if posted.get("entry") is None:
             pytest.skip(f"docket unavailable: {posted.get('docket_error')}")
+        # Asking is what makes it wait: on their answer, not on a status.
+        asked = client.get(f"/tasks/{task['id']}", headers=h).json()
+        assert asked["unavailable_because"] == "blocked"
         eid, them = posted["entry"]["id"], f"wild-life:person:{who['id']}"
         # They answer (recorded by us, since they have no account here), then we
         # declare ourselves satisfied. That last move is what releases the task.
@@ -566,7 +568,7 @@ class TestResolvingARequestUnblocksItsTask:
         settled = client.get(f"/tasks/{task['id']}/assignment", headers=h).json()
         assert settled["entry"] is None, "a settled conversation is no longer open"
         after = client.get(f"/tasks/{task['id']}", headers=h).json()
-        assert after["status"] != "waiting", (
+        assert after["unavailable_because"] is None, (
             "the answer arrived and the task is still blocked"
         )
 

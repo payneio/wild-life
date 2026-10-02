@@ -9502,13 +9502,6 @@
             },
             "title": "Untouched Tasks",
             "type": "array"
-          },
-          "waiting_without_blocker": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Waiting Without Blocker",
-            "type": "array"
           }
         },
         "required": [
@@ -9527,7 +9520,6 @@
           "awaiting_them",
           "overdue_entries",
           "quiet_entries",
-          "waiting_without_blocker",
           "delegated_without_owner",
           "completed_with_open_tasks",
           "conditions_without_protocol",
@@ -11183,18 +11175,6 @@
             ],
             "title": "Area Id"
           },
-          "blocked_by_task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Blocked By Task Id"
-          },
           "completed_at": {
             "anyOf": [
               {
@@ -11406,7 +11386,6 @@
               "inbox",
               "planned",
               "in_progress",
-              "waiting",
               "completed",
               "cancelled"
             ],
@@ -11416,17 +11395,6 @@
           "title": {
             "title": "Title",
             "type": "string"
-          },
-          "waiting_on": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Waiting On"
           }
         },
         "required": [
@@ -11469,7 +11437,6 @@
                   "inbox",
                   "planned",
                   "in_progress",
-                  "waiting",
                   "completed",
                   "cancelled"
                 ],
@@ -11502,18 +11469,6 @@
               }
             ],
             "title": "Accountable Owner Id"
-          },
-          "blocked_by_task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Blocked By Task Id"
           },
           "completed_at": {
             "anyOf": [
@@ -11703,7 +11658,6 @@
               "inbox",
               "planned",
               "in_progress",
-              "waiting",
               "completed",
               "cancelled"
             ],
@@ -11714,21 +11668,26 @@
             "title": "Title",
             "type": "string"
           },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "waiting_on": {
+          "unavailable_because": {
             "anyOf": [
               {
+                "enum": [
+                  "not_yet",
+                  "blocked",
+                  "held"
+                ],
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Waiting On"
+            "title": "Unavailable Because"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
           }
         },
         "required": [
@@ -11749,8 +11708,7 @@
           "scheduled_time",
           "estimated_minutes",
           "recurrence",
-          "blocked_by_task_id",
-          "waiting_on",
+          "unavailable_because",
           "acceptance_required",
           "position",
           "completed_at",
@@ -11796,18 +11754,6 @@
               }
             ],
             "title": "Area Id"
-          },
-          "blocked_by_task_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Blocked By Task Id"
           },
           "description": {
             "anyOf": [
@@ -12003,7 +11949,6 @@
                   "inbox",
                   "planned",
                   "in_progress",
-                  "waiting",
                   "completed",
                   "cancelled"
                 ],
@@ -12025,17 +11970,6 @@
               }
             ],
             "title": "Title"
-          },
-          "waiting_on": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Waiting On"
           }
         },
         "title": "TaskUpdate",
@@ -13095,7 +13029,7 @@
     },
     "/docket/entries/{entry_id}/moves": {
       "post": {
-        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nOne thing happens on this side, because it is about a task and tasks are\nours: **answering releases the work that was waiting for it** (S22). A task\nparked in `waiting` because somebody owed you an answer is not waiting any\nmore once they have given it, and nothing else would ever clear it.",
+        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nOne thing happens on this side, because it is about a task and tasks are\nours: **answering releases the work that was waiting for it** (S22). A task\nwaiting on somebody's answer (a `person` dependency, written by the offer)\nis not waiting any more once they have given it.",
         "operationId": "docket_move",
         "parameters": [
           {
@@ -20323,7 +20257,7 @@
     },
     "/tasks": {
       "get": {
-        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of task statuses\n(`inbox`, `planned`, `in_progress`, `waiting`, `completed`, `cancelled`)\nand/or the convenience tokens `open` (everything not done/cancelled) and\n`closed`. `status_filter=open` is the intended way to list live work;\nan unrecognised token is rejected rather than silently ignored.",
+        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of task statuses\n(`inbox`, `planned`, `in_progress`, `completed`, `cancelled`)\nand/or the convenience tokens `open` (everything not done/cancelled) and\n`closed`. `status_filter=open` is the intended way to list live work;\nan unrecognised token is rejected rather than silently ignored.",
         "operationId": "tasks_list",
         "parameters": [
           {
@@ -20780,6 +20714,145 @@
           }
         },
         "summary": "Record Assignment",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{item_id}/blockers": {
+      "get": {
+        "description": "The tasks this one waits on, finished ones included \u2014 a blocker you have\ndone is still worth seeing as the reason it was once waiting.",
+        "operationId": "tasks_blockers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TaskRead"
+                  },
+                  "title": "Response Tasks Blockers",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Blockers",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{item_id}/blockers/{blocker_id}": {
+      "delete": {
+        "operationId": "tasks_remove_blocker",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "blocker_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Blocker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Blocker",
+        "tags": [
+          "tasks"
+        ]
+      },
+      "put": {
+        "description": "Say this task cannot start until that one is done.\n\nRefuses a task waiting on itself, or on anything already waiting on it: a\ncycle makes every task in it unavailable for ever, and nothing would say why.",
+        "operationId": "tasks_add_blocker",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "blocker_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Blocker Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Blocker",
         "tags": [
           "tasks"
         ]

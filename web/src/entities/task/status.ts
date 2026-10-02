@@ -12,7 +12,6 @@ import type { TaskStatus } from "@/services/api/types"
 export const STEPS: { value: TaskStatus; label: string }[] = [
   { value: "planned", label: "Planned" },
   { value: "in_progress", label: "In progress" },
-  { value: "waiting", label: "Waiting" },
   { value: "completed", label: "Done" },
 ]
 

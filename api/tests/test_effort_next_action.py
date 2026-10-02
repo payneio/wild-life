@@ -8,7 +8,10 @@ in a `finally`.
 
 from datetime import date, timedelta
 
+import pytest
 from fastapi.testclient import TestClient
+
+from wild_life.config import settings
 
 MARK = "ZZ-next-action-test"
 
@@ -150,27 +153,28 @@ def test_a_task_whose_earliest_bound_has_not_arrived_is_not_available(
         f.cleanup()
 
 
-def test_a_waiting_task_is_not_available(
+@pytest.mark.skipif(
+    settings.self_person_id is None,
+    reason="'held' is read against WILD_LIFE_SELF_PERSON_ID, which this run does not set",
+)
+def test_a_task_held_by_someone_else_is_not_available(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
     """The line GTD draws: you cannot act on "waiting for", so it is off the
-    next-action list.
-
-    This test used to also assert that a `delegated` task *is* available -- work
-    someone else is holding is not a stalled project. That status is gone, and
-    with it wild-life's ability to say it: whether somebody is holding a task is
-    a fact about the conversation, which lives in docket. The claim still holds;
-    it is no longer a claim about a column here.
-    """
+    next-action list — and an effort whose only work is held by others has
+    nothing you could pick up (S45)."""
     f = _Fixture(client, auth_headers)
+    person = _post(client, auth_headers, "/people", name=f"{MARK} holder")
     try:
-        f.task("A", status="waiting")
+        held = f.task("A", responsible_id=person["id"])
+        assert held["unavailable_because"] == "held"
         assert f.next_action() is None
 
-        f.task("B", status="planned")
+        f.task("B")
         assert f.next_action() == "B"
     finally:
         f.cleanup()
+        client.delete(f"/people/{person['id']}", headers=auth_headers)
 
 
 def test_a_blocked_task_is_skipped_until_its_blocker_finishes(
@@ -180,7 +184,11 @@ def test_a_blocked_task_is_skipped_until_its_blocker_finishes(
     f = _Fixture(client, auth_headers)
     try:
         a = f.task("A")
-        f.task("B", blocked_by_task_id=a["id"])
+        b = f.task("B")
+        r = client.put(f"/tasks/{b['id']}/blockers/{a['id']}", headers=auth_headers)
+        assert r.status_code == 204, r.text
+        got = client.get(f"/tasks/{b['id']}", headers=auth_headers).json()
+        assert got["unavailable_because"] == "blocked"
         # A outranks B anyway; cancel it so only the blocked one is left.
         r = client.patch(
             f"/tasks/{a['id']}", headers=auth_headers, json={"status": "cancelled"}
@@ -320,5 +328,24 @@ def test_a_new_effort_is_born_active(
     f = _Fixture(client, auth_headers)
     try:
         assert f.child("fresh")["status"] == "active"
+    finally:
+        f.cleanup()
+
+
+def test_a_task_cannot_wait_on_itself_or_on_what_waits_on_it(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """A cycle leaves every task in it unavailable for ever, with nothing to
+    say why."""
+    f = _Fixture(client, auth_headers)
+    try:
+        a, b = f.task("A"), f.task("B")
+        ok = client.put(f"/tasks/{b['id']}/blockers/{a['id']}", headers=auth_headers)
+        assert ok.status_code == 204, ok.text
+        for dep, blk in ((a, a), (a, b)):
+            r = client.put(
+                f"/tasks/{dep['id']}/blockers/{blk['id']}", headers=auth_headers
+            )
+            assert r.status_code == 422, r.text
     finally:
         f.cleanup()

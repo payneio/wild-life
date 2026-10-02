@@ -225,8 +225,8 @@ export interface paths {
          *
          *     One thing happens on this side, because it is about a task and tasks are
          *     ours: **answering releases the work that was waiting for it** (S22). A task
-         *     parked in `waiting` because somebody owed you an answer is not waiting any
-         *     more once they have given it, and nothing else would ever clear it.
+         *     waiting on somebody's answer (a `person` dependency, written by the offer)
+         *     is not waiting any more once they have given it.
          */
         post: operations["docket_move"];
         delete?: never;
@@ -2289,7 +2289,7 @@ export interface paths {
          * @description List tasks.
          *
          *     `status_filter` accepts a comma-separated set of task statuses
-         *     (`inbox`, `planned`, `in_progress`, `waiting`, `completed`, `cancelled`)
+         *     (`inbox`, `planned`, `in_progress`, `completed`, `cancelled`)
          *     and/or the convenience tokens `open` (everything not done/cancelled) and
          *     `closed`. `status_filter=open` is the intended way to list live work;
          *     an unrecognised token is rejected rather than silently ignored.
@@ -2385,6 +2385,51 @@ export interface paths {
          */
         post: operations["tasks_assignment"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{item_id}/blockers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Blockers
+         * @description The tasks this one waits on, finished ones included — a blocker you have
+         *     done is still worth seeing as the reason it was once waiting.
+         */
+        get: operations["tasks_blockers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{item_id}/blockers/{blocker_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add Blocker
+         * @description Say this task cannot start until that one is done.
+         *
+         *     Refuses a task waiting on itself, or on anything already waiting on it: a
+         *     cycle makes every task in it unavailable for ever, and nothing would say why.
+         */
+        put: operations["tasks_add_blocker"];
+        post?: never;
+        /** Remove Blocker */
+        delete: operations["tasks_remove_blocker"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5363,8 +5408,6 @@ export interface components {
             unexamined_scopes: components["schemas"]["DashRow"][];
             /** Untouched Tasks */
             untouched_tasks: components["schemas"]["DashRow"][];
-            /** Waiting Without Blocker */
-            waiting_without_blocker: components["schemas"]["DashRow"][];
         };
         /** ReviewRead */
         ReviewRead: {
@@ -5790,8 +5833,6 @@ export interface components {
             accountable_owner_id?: string | null;
             /** Area Id */
             area_id?: string | null;
-            /** Blocked By Task Id */
-            blocked_by_task_id?: string | null;
             /** Completed At */
             completed_at?: Instant | null;
             /** Description */
@@ -5835,11 +5876,9 @@ export interface components {
              * @default inbox
              * @enum {string}
              */
-            status: "inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled";
+            status: "inbox" | "planned" | "in_progress" | "completed" | "cancelled";
             /** Title */
             title: string;
-            /** Waiting On */
-            waiting_on?: string | null;
         };
         /**
          * TaskMove
@@ -5859,7 +5898,7 @@ export interface components {
             /** Before Id */
             before_id?: string | null;
             /** Status */
-            status?: ("inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled") | null;
+            status?: ("inbox" | "planned" | "in_progress" | "completed" | "cancelled") | null;
         };
         /** TaskRead */
         TaskRead: {
@@ -5867,8 +5906,6 @@ export interface components {
             acceptance_required: boolean;
             /** Accountable Owner Id */
             accountable_owner_id: string | null;
-            /** Blocked By Task Id */
-            blocked_by_task_id: string | null;
             /** Completed At */
             completed_at: Instant | null;
             /**
@@ -5916,16 +5953,16 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled";
+            status: "inbox" | "planned" | "in_progress" | "completed" | "cancelled";
             /** Title */
             title: string;
+            /** Unavailable Because */
+            unavailable_because: ("not_yet" | "blocked" | "held") | null;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: Instant;
-            /** Waiting On */
-            waiting_on: string | null;
         };
         /** TaskUpdate */
         TaskUpdate: {
@@ -5935,8 +5972,6 @@ export interface components {
             accountable_owner_id?: string | null;
             /** Area Id */
             area_id?: string | null;
-            /** Blocked By Task Id */
-            blocked_by_task_id?: string | null;
             /** Description */
             description?: string | null;
             /** Due Date */
@@ -5968,11 +6003,9 @@ export interface components {
             /** Scope Type */
             scope_type?: ("area" | "effort") | null;
             /** Status */
-            status?: ("inbox" | "planned" | "in_progress" | "waiting" | "completed" | "cancelled") | null;
+            status?: ("inbox" | "planned" | "in_progress" | "completed" | "cancelled") | null;
             /** Title */
             title?: string | null;
-            /** Waiting On */
-            waiting_on?: string | null;
         };
         /**
          * TrackPoint
@@ -11810,6 +11843,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AssignmentResult"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_blockers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_add_blocker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                blocker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tasks_remove_blocker: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                blocker_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

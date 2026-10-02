@@ -52,7 +52,6 @@ const CATS: Cat[] = [
   { key: "awaiting_me", title: "Somebody is waiting on you", type: "task", label: (r) => String(r.terms ?? r.subject_label ?? "") },
   { key: "overdue_entries", title: "Past the date they promised", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
   { key: "quiet_entries", title: "Quiet for a week", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
-  { key: "waiting_without_blocker", title: "Waiting, no blocker", type: "task", label: (r) => String(r.title ?? "") },
   { key: "delegated_without_owner", title: "Delegated, no owner", type: "task", label: (r) => String(r.title ?? "") },
   { key: "completed_with_open_tasks", title: "Done, but tasks open", type: "effort", label: (r) => String(r.name ?? "") },
   { key: "conditions_without_protocol", title: "Conditions, no protocol", type: "effort", label: (r) => String(r.name ?? "") },

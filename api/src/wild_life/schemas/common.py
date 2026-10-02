@@ -40,11 +40,14 @@ HealthCategory = Literal[
     "mental_health",
     "other",
 ]
+# Why an open task cannot be picked up now (`Task.unavailable_because`).
+Unavailable = Literal["not_yet", "blocked", "held"]
+# No `waiting`: whether a task is waiting is read off what it waits on — a date,
+# an open task it depends on, a person holding it — never set by hand.
 TaskStatus = Literal[
     "inbox",
     "planned",
     "in_progress",
-    "waiting",
     "completed",
     "cancelled",
 ]

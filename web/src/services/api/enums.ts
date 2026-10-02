@@ -74,7 +74,6 @@ export const TASK_STATUS = [
   "inbox",
   "planned",
   "in_progress",
-  "waiting",
   "completed",
   "cancelled",
 ] as const satisfies readonly TaskStatus[]

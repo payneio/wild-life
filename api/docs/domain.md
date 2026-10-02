@@ -140,7 +140,11 @@ it, and without a link that could disagree with the work.
 
 **A next action is a reading of a scope's intentions, never a fact about the
 scope.** It is the first *available* one — available meaning you could begin it
-now: not ended, not blocked, and past its `not_before`. First means first by
+now: not ended, past its `not_before`, not waiting on another open task or on
+someone's answer, and not held by someone else. **Whether a task is waiting is
+read off what it waits on, never set**: a status set by hand goes stale the
+moment the thing it waits on changes, and a wait on the world ("the K-1
+arrives") is a task too, completed when it happens. First means first by
 rank, since rank is the only ordering the scope carries that you authored — a
 scope's own intentions first, then each child scope's reading in the order you
 ranked the children. A scope that expects work and has no available intention

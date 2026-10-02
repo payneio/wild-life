@@ -38,7 +38,6 @@ STATUS_UNIONS: dict[str, Any] = {
 
 
 def test_phase_mapping() -> None:
-    assert phase_of("task", "waiting") == "blocked"
     assert phase_of("task", "completed") == "done"
     assert phase_of("task", "in_progress") == "active"
     assert phase_of("effort", "paused") == "blocked"
@@ -51,7 +50,6 @@ def test_phase_mapping() -> None:
 
 def test_is_open() -> None:
     assert is_open("task", "in_progress")
-    assert is_open("task", "waiting")
     assert not is_open("task", "completed")
     assert not is_open("task", "cancelled")
 

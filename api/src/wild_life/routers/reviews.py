@@ -316,19 +316,8 @@ async def review_dashboard(
     ]
 
     # --- cross-status drift (inconsistency reconciliation queue) -----------
-    # Tasks somebody is blocked on. Read off the register rather than a
-    # separate table: an open entry naming a task *is* the blockage.
-    blocked_task_ids = {
-        e["subject"].removeprefix("wild-life:task:")
-        for e in mine
-        if (e.get("subject") or "").startswith("wild-life:task:")
-    }
-    # Tasks marked 'waiting' with nothing in the register explaining the block.
-    waiting_no_blocker = [
-        t
-        for t in await _rows(session, select(Task).where(Task.status == "waiting"))
-        if t.id not in blocked_task_ids
-    ]
+    # No "waiting, no blocker" check: waiting is read off what a task waits on,
+    # so a task cannot be waiting with nothing to wait on.
     # Work somebody is holding with nobody on the hook for it. There is no
     # `delegated` status any more -- being held is a fact about the conversation
     # -- so this reads off the register: an open entry whose subject names a task
@@ -532,7 +521,6 @@ async def review_dashboard(
         "awaiting_them": awaiting_them,
         "overdue_entries": overdue_entries,
         "quiet_entries": quiet_entries,
-        "waiting_without_blocker": [task_row(t) for t in waiting_no_blocker],
         "delegated_without_owner": [task_row(t) for t in delegated_no_owner],
         "completed_with_open_tasks": [effort_row(p) for p in completed_with_open_tasks],
     }

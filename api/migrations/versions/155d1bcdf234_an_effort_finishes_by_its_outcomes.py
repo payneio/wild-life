@@ -31,5 +31,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.add_column(
-        "efforts", sa.Column("target_date", sa.Date(), nullable=True), schema="wild_life"
+        "efforts",
+        sa.Column("target_date", sa.Date(), nullable=True),
+        schema="wild_life",
     )

@@ -4,6 +4,7 @@ import { useField } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
 import { OFF_LANE, STEPS } from "@/entities/task/status"
+import { TaskBlockers } from "@/components/TaskBlockers"
 import { TaskObjectives } from "@/components/TaskObjectives"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Priority, Task, TaskStatus } from "@/services/api/types"
@@ -147,7 +148,10 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
             invented for it. Three separate pickers implied a task could sit in
             three places, which is how the copies drifted apart. */}
         <F.Root label="Scope" typeField="scope_type" idField="scope_id" types={TASK_SCOPES} />
-        <F.Ref field="blocked_by_task_id" label="Blocked by" lookup="task" />
+      </RecordSection>
+
+      <RecordSection title="Waits on" columns={false}>
+        <TaskBlockers task={entity as unknown as Task} />
       </RecordSection>
 
       {/* Why this ended, when it has. `discharged` is written by completing;
@@ -176,7 +180,6 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         </div>
         <F.Ref field="responsible_id" label="Responsible" lookup="people" />
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
-        <F.Text field="waiting_on" label="Waiting on" />
         <F.Checkbox field="acceptance_required" label="Requires acceptance" />
       </RecordSection>
     </Record>

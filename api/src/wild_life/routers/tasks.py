@@ -27,7 +27,7 @@ from wild_life.record_moments import (
 from wild_life.hierarchy import tasks_rooted_at
 from wild_life.identity import Identity, current_identity
 from wild_life.lifecycle import closed_statuses
-from wild_life.models.tasks import Task
+from wild_life.models.tasks import Dependency, Task
 from wild_life.query import apply_query
 from wild_life.ranking import end_position, position_between
 from wild_life.schemas.common import Priority, TaskStatus
@@ -185,6 +185,33 @@ def _spawn_next_occurrence(task: Task) -> Task | None:
 # as an API convenience: a client may post `effort_id`, and it is folded into the
 # single scope reference the model actually stores.
 _PARENT_FIELDS = ("effort_id", "area_id")
+
+
+async def wait_on_person(session: AsyncSession, task_id: UUID, person_id: UUID) -> None:
+    """Record that a task waits on a person's answer (one edge per person)."""
+    await session.execute(
+        pg_insert(Dependency)
+        .values(
+            dependent_type="task",
+            dependent_id=task_id,
+            blocker_type="person",
+            blocker_id=person_id,
+        )
+        .on_conflict_do_nothing(constraint="uq_dependencies_edge")
+    )
+
+
+async def stop_waiting_on_people(session: AsyncSession, task_id: UUID) -> None:
+    """The question is answered or withdrawn: the task no longer waits on anyone."""
+    await session.execute(
+        sa_delete(Dependency).where(
+            Dependency.dependent_type == "task",
+            Dependency.dependent_id == task_id,
+            Dependency.blocker_type == "person",
+        )
+    )
+
+
 _ROOT_PARAMS = frozenset(_PARENT_FIELDS)
 
 
@@ -267,7 +294,7 @@ async def list_tasks(
     """List tasks.
 
     `status_filter` accepts a comma-separated set of task statuses
-    (`inbox`, `planned`, `in_progress`, `waiting`, `completed`, `cancelled`)
+    (`inbox`, `planned`, `in_progress`, `completed`, `cancelled`)
     and/or the convenience tokens `open` (everything not done/cancelled) and
     `closed`. `status_filter=open` is the intended way to list live work;
     an unrecognised token is rejected rather than silently ignored.
@@ -278,8 +305,10 @@ async def list_tasks(
         # column a comment. A task whose earliest bound has not arrived is not
         # actionable today — and the moment it arrives the task appears, which
         # is the difference from parking it on a `scheduled_date` you invented.
-        not_yet = and_(Task.not_before.isnot(None), Task.not_before > date.today())
-        stmt = stmt.where(~not_yet if available else not_yet)
+        # The same reading the next action uses: not yet, blocked by an open
+        # task or an unanswered question, or held by someone else.
+        unavailable = Task.unavailable_because.isnot(None)
+        stmt = stmt.where(~unavailable if available else unavailable)
     if status_filter is not None:
         # A set, not a single value: `open` and `closed` expand to several
         # statuses, and a caller may name several explicitly. `.in_()` over an
@@ -316,11 +345,14 @@ async def list_tasks(
     result = await session.execute(stmt)
     items = list(result.scalars().all())
     if "sort" not in request.query_params:
-        # default: priority then due date (unless the caller supplied ?sort=)
+        # default: priority, then due date, then newest-first within a band so a
+        # just-added task surfaces at the top of its group rather than sinking to
+        # the bottom behind every older peer (Paul's stated preference).
         items.sort(
             key=lambda t: (
                 _PRIORITY_ORDER.get(t.priority, 99),
                 t.due_date or date.max,
+                -t.created_at.timestamp(),
             )
         )
     return items
@@ -364,12 +396,20 @@ async def my_tasks(
     if triage:
         actionable.append(and_(unassigned, or_(*triage)))
     stmt = select(Task).where(or_(*actionable))
-    # 'waiting' means blocked on a Request/decision — not actionable until unblocked
-    # (resolving the blocking Request flips it back to in_progress, re-queueing it).
-    stmt = stmt.where(Task.status != "waiting")
+    # Not yet, or blocked on a task or an answer, is not actionable. "Held" is
+    # not excluded: it is read from the owner's side, and here the holder may be
+    # the worker asking — its own work is exactly what this queue is for.
+    stmt = stmt.where(
+        or_(
+            Task.unavailable_because.is_(None),
+            Task.unavailable_because == "held",
+        )
+    )
     if not include_closed:
         stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
-    stmt = stmt.order_by(Task.due_date.asc().nulls_last())
+    # Due first, then newest-first as the tie-break so a freshly added task
+    # lands at the top of its group rather than the bottom (Paul's preference).
+    stmt = stmt.order_by(Task.due_date.asc().nulls_last(), Task.created_at.desc())
     result = await session.execute(stmt)
     return list(result.scalars().all())
 
@@ -454,7 +494,126 @@ async def delete_task(
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
     await forget_for(session, "task", item_id)
+    # Its edges go with it, at both ends: a task waiting on a deleted one is
+    # not waiting on anything, and one this waited on owes it nothing.
+    await session.execute(
+        sa_delete(Dependency).where(
+            or_(
+                and_(
+                    Dependency.dependent_type == "task",
+                    Dependency.dependent_id == item_id,
+                ),
+                and_(
+                    Dependency.blocker_type == "task", Dependency.blocker_id == item_id
+                ),
+            )
+        )
+    )
     await session.delete(task)
+
+
+# --- what a task waits on --------------------------------------------------
+
+
+@router.get(
+    "/{item_id}/blockers",
+    response_model=list[TaskRead],
+    operation_id="tasks_blockers",
+)
+async def list_blockers(
+    item_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[Task]:
+    """The tasks this one waits on, finished ones included — a blocker you have
+    done is still worth seeing as the reason it was once waiting."""
+    rows = await session.execute(
+        select(Task)
+        .join(Dependency, Dependency.blocker_id == Task.id)
+        .where(
+            Dependency.dependent_type == "task",
+            Dependency.dependent_id == item_id,
+            Dependency.blocker_type == "task",
+        )
+        .order_by(Task.created_at)
+    )
+    return list(rows.scalars().all())
+
+
+@router.put(
+    "/{item_id}/blockers/{blocker_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="tasks_add_blocker",
+)
+async def add_blocker(
+    item_id: UUID,
+    blocker_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
+) -> None:
+    """Say this task cannot start until that one is done.
+
+    Refuses a task waiting on itself, or on anything already waiting on it: a
+    cycle makes every task in it unavailable for ever, and nothing would say why.
+    """
+    task = await session.get(Task, item_id)
+    blocker = await session.get(Task, blocker_id)
+    if task is None or blocker is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    await assert_can_write_task(session, task, identity)
+    frontier, seen = {item_id}, set()
+    while frontier:
+        if blocker_id in frontier:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="that task already waits on this one",
+            )
+        seen |= frontier
+        frontier = {
+            d
+            for (d,) in (
+                await session.execute(
+                    select(Dependency.dependent_id).where(
+                        Dependency.blocker_type == "task",
+                        Dependency.blocker_id.in_(frontier),
+                        Dependency.dependent_type == "task",
+                    )
+                )
+            ).all()
+        } - seen
+    await session.execute(
+        pg_insert(Dependency)
+        .values(
+            dependent_type="task",
+            dependent_id=item_id,
+            blocker_type="task",
+            blocker_id=blocker_id,
+        )
+        .on_conflict_do_nothing(constraint="uq_dependencies_edge")
+    )
+
+
+@router.delete(
+    "/{item_id}/blockers/{blocker_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="tasks_remove_blocker",
+)
+async def remove_blocker(
+    item_id: UUID,
+    blocker_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
+) -> None:
+    task = await session.get(Task, item_id)
+    if task is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    await assert_can_write_task(session, task, identity)
+    await session.execute(
+        sa_delete(Dependency).where(
+            Dependency.dependent_type == "task",
+            Dependency.dependent_id == item_id,
+            Dependency.blocker_type == "task",
+            Dependency.blocker_id == blocker_id,
+        )
+    )
 
 
 # --- assignment: its own lifecycle (A7) ------------------------------------
@@ -503,6 +662,16 @@ async def record_assignment(
         task.responsible_id = payload.person_id
     elif payload.event in ("decline", "withdraw"):
         task.responsible_id = None
+
+    # Whether you are waiting on someone. An offer asks a person and the task
+    # waits on their answer; any answer — or taking the question back — ends
+    # the wait. Accepting turns it into the task being *held* (above), which
+    # `Task.unavailable_because` reads off `responsible_id`. This replaced the
+    # `waiting` status, which a person had to set and nothing reliably cleared.
+    if payload.event == "offer" and payload.person_id:
+        await wait_on_person(session, task.id, payload.person_id)
+    elif payload.event in ("accept", "decline", "withdraw", "redirect", "settle"):
+        await stop_waiting_on_people(session, task.id)
 
     # The moment is written first and unconditionally. It is *your* record of
     # something you did and it is the half that survives docket being deleted.

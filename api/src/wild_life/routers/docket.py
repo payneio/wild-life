@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import docket
 from wild_life.db.session import get_session
-from wild_life.models.tasks import Task
+from wild_life.routers.tasks import stop_waiting_on_people
 
 router = APIRouter(prefix="/docket", tags=["docket"])
 
@@ -66,8 +66,8 @@ async def make_move(
 
     One thing happens on this side, because it is about a task and tasks are
     ours: **answering releases the work that was waiting for it** (S22). A task
-    parked in `waiting` because somebody owed you an answer is not waiting any
-    more once they have given it, and nothing else would ever clear it.
+    waiting on somebody's answer (a `person` dependency, written by the offer)
+    is not waiting any more once they have given it.
     """
     if not docket.enabled():
         raise HTTPException(
@@ -101,7 +101,5 @@ async def _unblock(session: AsyncSession, subject: str) -> None:
         task_id = uuid.UUID(subject.removeprefix("wild-life:task:"))
     except ValueError:
         return
-    task = await session.get(Task, task_id)
-    if task is not None and task.status == "waiting":
-        task.status = "in_progress"
-        await session.flush()
+    await stop_waiting_on_people(session, task_id)
+    await session.flush()

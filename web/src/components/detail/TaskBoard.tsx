@@ -55,7 +55,9 @@ const SECTIONS: {
 }[] = [
   { key: "in_progress", title: "In progress", statuses: ["in_progress"], drop: true },
   { key: "todo", title: "To do", statuses: ["inbox", "planned"], drop: true },
-  { key: "waiting", title: "Waiting", statuses: ["waiting"] },
+  // Read, not set: an open task that is not yet, blocked, or held by someone
+  // else. Not a drop target — you make a task wait by saying what it waits on.
+  { key: "waiting", title: "Waiting", statuses: [] },
   { key: "done", title: "Done", statuses: ["completed"], capped: true },
 ]
 
@@ -230,7 +232,11 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
     const out: Record<string, Task[]> = {}
     for (const s of SECTIONS) {
       out[s.key] = tasks
-        .filter((t) => s.statuses.includes(t.status))
+        .filter((t) =>
+          s.key === "waiting"
+            ? t.unavailable_because != null && t.status !== "completed" && t.status !== "cancelled"
+            : s.statuses.includes(t.status) && (s.key === "done" || t.unavailable_because == null),
+        )
         .sort((a, b) => a.position - b.position)
     }
     return out
