@@ -9,7 +9,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
 from wild_life.record_moments import forget_for, record_routine_instance
+from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
+from wild_life.rules import expected_on
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.routines import (
     DoseLogCreate,
@@ -203,6 +205,39 @@ router.include_router(extra)
 intakes = APIRouter(prefix="/intakes", tags=["routines"])
 
 
+async def _open_slot(
+    session: AsyncSession, routine: Routine, day: date, wanted: str
+) -> str | None:
+    """The slot this routine expects on ``day`` that has no check-off yet.
+
+    ``wanted`` first, when it is one of them; otherwise the first open one in
+    the routine's own order. None when the day expects nothing or is done.
+    """
+    protocol = (
+        await session.get(Protocol, routine.protocol_id)
+        if routine.protocol_id
+        else None
+    )
+    expected = expected_on(routine, protocol, day)
+    if not expected:
+        return None
+    taken = set(
+        (
+            await session.execute(
+                select(RoutineInstance.slot).where(
+                    RoutineInstance.routine_id == routine.id,
+                    RoutineInstance.scheduled_date == day,
+                    RoutineInstance.ad_hoc.is_(False),
+                )
+            )
+        ).scalars()
+    )
+    open_ = [s for s in expected if s not in taken]
+    if wanted in open_:
+        return wanted
+    return open_[0] if open_ else None
+
+
 @intakes.post(
     "", response_model=RoutineInstanceRead, status_code=status.HTTP_201_CREATED
 )
@@ -210,7 +245,7 @@ async def log_intake(
     payload: DoseLogCreate,
     session: AsyncSession = Depends(get_session),
 ) -> RoutineInstance:
-    """Log an intake — always inserts a new ``ad_hoc`` event.
+    """Log an intake — a new event, filling the day's open scheduled slot if any.
 
     ``medication_id`` is required (what was taken); ``routine_id`` is optional. When a
     routine is given it pre-fills any omitted amount/unit/medication, and links the
@@ -232,11 +267,19 @@ async def log_intake(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="medication_id is required (or a routine that names one)",
         )
+    day = payload.scheduled_date or date.today()
+    # A dose logged against a schedule fulfils that day's open slot, if it has
+    # one — backdated is not the same as extra. Logging yesterday's ezetimibe
+    # after the fact was filed as an unscheduled extra with no slot, so the
+    # adherence grid, the Today checkbox and the lapse detector all read the
+    # day as missed (2026-10-04). Only once the day's scheduled doses are done
+    # is another one an extra.
+    fills = await _open_slot(session, routine, day, payload.slot) if routine else None
     instance = RoutineInstance(
         medication_id=medication_id,
         routine_id=payload.routine_id,
-        scheduled_date=payload.scheduled_date or date.today(),
-        slot=payload.slot,
+        scheduled_date=day,
+        slot=fills if fills is not None else payload.slot,
         status="done",
         completed_at=payload.completed_at or datetime.now(timezone.utc),
         amount=payload.amount
@@ -245,7 +288,7 @@ async def log_intake(
         unit=payload.unit
         if payload.unit is not None
         else (routine.unit if routine else None),
-        ad_hoc=True,
+        ad_hoc=fills is None,
         context=payload.context,
     )
     session.add(instance)

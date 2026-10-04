@@ -93,6 +93,9 @@ def test_intakes(client: TestClient, auth_headers: dict, require_db: None) -> No
 
         # /intakes against a routine pre-fills amount/unit/medication, and always
         # inserts — two per day both stick, and a deviation amount is honoured.
+        # The first fills the day's open slot, because a dose logged after the
+        # fact is still the day's dose; only the second, with the slot already
+        # taken, is an extra (2026-10-04: a backdated dose read as missed).
         _post(
             client,
             h,
@@ -109,12 +112,16 @@ def test_intakes(client: TestClient, auth_headers: dict, require_db: None) -> No
             amount=250,
             scheduled_date="2026-07-17",
         )
-        ad_hoc = _instances(client, h, routine_id__eq=rid, ad_hoc__eq="true")
-        assert len(ad_hoc) == 2, ad_hoc
-        assert {float(d["amount"]) for d in ad_hoc} == {500.0, 250.0}
-        assert all(
-            d["unit"] == "mg" and d["medication_id"] == med["id"] for d in ad_hoc
+        on_17 = _instances(
+            client, h, routine_id__eq=rid, scheduled_date__eq="2026-07-17"
         )
+        assert len(on_17) == 2, on_17
+        filled = [d for d in on_17 if not d["ad_hoc"]]
+        extra = [d for d in on_17 if d["ad_hoc"]]
+        assert len(filled) == 1 and filled[0]["slot"] == "morning", on_17
+        assert float(filled[0]["amount"]) == 500.0
+        assert len(extra) == 1 and float(extra[0]["amount"]) == 250.0
+        assert all(d["unit"] == "mg" and d["medication_id"] == med["id"] for d in on_17)
 
         # An UN-PRESCRIBED intake: no routine, self-contained medication + amount + unit.
         loose = _post(

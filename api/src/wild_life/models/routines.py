@@ -162,8 +162,10 @@ class RoutineInstance(UUIDPrimaryKey, TimestampMixin, Base):
     - ``ad_hoc=False`` — a **scheduled check-off** (the Today checkbox); at most one per
       ``(routine, scheduled_date, slot)`` via the partial unique index below, so a
       re-check is idempotent.
-    - ``ad_hoc=True`` — an **extra / PRN / backdated / un-prescribed** intake,
-      unconstrained. Absorbs the old ``MedicationDose``.
+    - ``ad_hoc=True`` — an **extra / PRN / un-prescribed** intake, unconstrained.
+      Absorbs the old ``MedicationDose``. Not *backdated*: a dose logged after
+      the fact against a schedule fills that day's open slot (`/intakes`), and is
+      an extra only when the day's scheduled doses are already done.
 
     (Table name kept ``routine_instances`` though routine is now optional.)
     """
@@ -194,7 +196,7 @@ class RoutineInstance(UUIDPrimaryKey, TimestampMixin, Base):
     unit: Mapped[str | None] = mapped_column(Text)
     ad_hoc: Mapped[bool] = mapped_column(
         Boolean, server_default="false", nullable=False
-    )  # True = extra/PRN/backdated/un-prescribed intake (not a scheduled check-off)
+    )  # True = extra/PRN/un-prescribed intake (not a scheduled check-off)
     # Why this occurrence went the way it did (skipped, doubled, taken late).
     context: Mapped[str | None] = mapped_column(Text)
 
