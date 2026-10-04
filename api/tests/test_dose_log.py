@@ -271,3 +271,23 @@ class TestFilingADoseKeepsItsAmount:
         finally:
             client.delete(f"/medications/{med['id']}", headers=h)
             client.delete(f"/areas/{area['id']}", headers=h)
+
+
+def test_a_check_off_for_a_past_day_is_dated_that_day(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """Logging last night's walk this morning: stamped "now", it landed on today
+    in the timeline, the streak and the grid (2026-10-04). It takes the day's
+    noon, the convention for anything dated by day alone."""
+    from datetime import date, timedelta
+
+    h = auth_headers
+    routine = _post(
+        client, h, "/routines", name=f"{MARK} walk", kind="activity", interval_days=1
+    )
+    try:
+        yesterday = (date.today() - timedelta(days=1)).isoformat()
+        done = _post(client, h, f"/routines/{routine['id']}/complete?on={yesterday}")
+        assert done["completed_at"].startswith(f"{yesterday}T12:00")
+    finally:
+        client.delete(f"/routines/{routine['id']}", headers=h)

@@ -426,6 +426,7 @@ export function RoutineDetail({ entity }: { entity: Entity }) {
   const routine = entity as Routine
   const instances = useRoutineInstances(routine.id).data ?? []
   const complete = useCompleteRoutine()
+  const [logDay, setLogDay] = useState<string>(todayISO())
   const doneInst = instances.filter((i) => i.status === "done")
   // Consistency counts the scheduled check-off (one per day); ad-hoc/extra doses
   // are shown in Recent but don't inflate the streak or per-day shading.
@@ -466,9 +467,30 @@ export function RoutineDetail({ entity }: { entity: Entity }) {
           <StatTile value={scheduledDone.length} label="Total" />
           <StatTile value={thisWeek} label="This week" />
         </div>
-        <Button onClick={() => complete.mutate({ id: routine.id })}>
-          <Check size={16} /> Log today
-        </Button>
+        {/* Today by default; any earlier day by choosing it, because the walk
+            you took last night gets logged this morning. Not a later day —
+            nothing has happened there yet. */}
+        <div className="flex shrink-0 items-center gap-2">
+          <input
+            type="date"
+            aria-label="Day"
+            value={logDay}
+            max={todayISO()}
+            onChange={(e) => setLogDay(e.target.value || todayISO())}
+            className="rounded-lg border border-slate-300 bg-surface px-2 py-1.5 text-sm text-slate-700"
+          />
+          <Button
+            onClick={() =>
+              complete.mutate({
+                id: routine.id,
+                on: logDay === todayISO() ? undefined : logDay,
+                slot: routine.timing?.[0] ?? undefined,
+              })
+            }
+          >
+            <Check size={16} /> {logDay === todayISO() ? "Log today" : "Log"}
+          </Button>
+        </div>
       </div>
 
       <Section title="Consistency · last 13 weeks">

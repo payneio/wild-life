@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
-from wild_life.record_moments import forget_for, record_routine_instance
+from wild_life.record_moments import forget_for, instant, record_routine_instance
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
 from wild_life.rules import expected_on
@@ -128,7 +128,14 @@ async def complete_routine(
         )
         session.add(instance)
     instance.status = "done"
-    instance.completed_at = datetime.now(timezone.utc)
+    # Now, for today. For a day already gone the time it happened is unknown,
+    # so it takes that day's noon — the convention every day-precision moment
+    # here follows (`record_moments.instant`). Stamping it "now" put yesterday's
+    # walk on today: the timeline, the streak and the grid all date a check-off
+    # by when it was done.
+    instance.completed_at = (
+        datetime.now(timezone.utc) if day >= date.today() else instant(day)
+    )
     await session.flush()
     await session.refresh(instance)
     await record_routine_instance(session, instance, routine)
