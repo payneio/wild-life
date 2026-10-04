@@ -730,14 +730,6 @@ export function useRoutineInstances(routineId: string | null) {
   })
 }
 
-function completeUrl(id: string, on?: string, slot?: string): string {
-  const q = new URLSearchParams()
-  if (on) q.set("on", on)
-  if (slot) q.set("slot", slot)
-  const s = q.toString()
-  return `/routines/${id}/complete${s ? `?${s}` : ""}`
-}
-
 /**
  * Drop a task between two of its siblings, optionally restatusing it.
  *
@@ -759,26 +751,6 @@ export function useMoveTask() {
       status?: Task["status"] | null
     }) => apiClient.post<Task>(`/tasks/${id}/move`, body),
     onSuccess: () => invalidate("tasks"),
-  })
-}
-
-/** Check a routine done for a day (+slot). Idempotent. */
-export function useCompleteRoutine() {
-  const invalidate = useInvalidator()
-  return useMutation({
-    mutationFn: ({ id, on, slot }: { id: string; on?: string; slot?: string }) =>
-      apiClient.post(completeUrl(id, on, slot)),
-    onSuccess: () => invalidate("routines", "routine-instances"),
-  })
-}
-
-/** Un-check a routine for a day (+slot). */
-export function useUncompleteRoutine() {
-  const invalidate = useInvalidator()
-  return useMutation({
-    mutationFn: ({ id, on, slot }: { id: string; on?: string; slot?: string }) =>
-      apiClient.delete(completeUrl(id, on, slot)),
-    onSuccess: () => invalidate("routines", "routine-instances"),
   })
 }
 
@@ -855,7 +827,7 @@ export function useSkipRoutine() {
 }
 
 export interface DoseLog {
-  medication_id?: string | null // required unless routine_id supplies it
+  medication_id?: string | null // required when there is no routine_id
   routine_id?: string | null // optional; pre-fills amount/unit/medication
   amount?: number | null // the dose taken (amount + unit)
   unit?: string | null
@@ -865,8 +837,9 @@ export interface DoseLog {
   context?: string | null // why this one went the way it did
 }
 
-/** Log an intake — always inserts a new event (extra / PRN / backdated / un-prescribed). */
-export function useLogDose() {
+/** Log a routine step or a dose (`POST /intakes`). The server decides whether
+ *  it fills the day's slot or is an extra; undo is deleting the instance. */
+export function useLogStep() {
   const invalidate = useInvalidator()
   return useMutation({
     mutationFn: (body: DoseLog) => apiClient.post<RoutineInstance>("/intakes", body),

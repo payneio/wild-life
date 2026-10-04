@@ -493,14 +493,18 @@ export interface paths {
         put?: never;
         /**
          * Log Intake
-         * @description Log an intake — always inserts a new ``ad_hoc`` event.
+         * @description Log that a routine step was done, or a medication taken — the one way to.
          *
-         *     ``medication_id`` is required (what was taken); ``routine_id`` is optional. When a
-         *     routine is given it pre-fills any omitted amount/unit/medication, and links the
-         *     intake to that prescription (for compliance). Un-prescribed intakes just carry a
-         *     medication + amount/unit. Unlike ``/complete`` this never dedups, so it supports
-         *     multiple intakes per day, deviations, and backdating (``completed_at`` /
-         *     ``scheduled_date``).
+         *     Against a routine, it fills that day's open scheduled slot (the one asked
+         *     for, else the first open one, a skipped one included — taking it after all
+         *     overrides the decision), and is an *extra* only once the day's slots are
+         *     done. Whether it is an extra is decided here, from what is already logged;
+         *     no caller says so. Without a routine it is an un-prescribed intake and must
+         *     name its medication. Undo is `DELETE /routine-instances/{id}`.
+         *
+         *     Replaced `POST/DELETE /routines/{id}/complete` (2026-10-04): the two paths
+         *     disagreed about backdating and about what a second log meant, and the
+         *     checkbox and the dialog are one act at two speeds.
          */
         post: operations["log_intake_intakes_post"];
         delete?: never;
@@ -2190,32 +2194,6 @@ export interface paths {
         patch: operations["routines_update"];
         trace?: never;
     };
-    "/routines/{routine_id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Complete Routine
-         * @description Mark a routine done for a day (+slot). Idempotent: re-check updates in place.
-         *
-         *     ``slot`` is a medication's time-of-day; leave empty for a slotless habit.
-         */
-        post: operations["complete_routine_routines__routine_id__complete_post"];
-        /**
-         * Uncomplete Routine
-         * @description Un-check a routine for a day (+slot) — removes the completion log row.
-         */
-        delete: operations["uncomplete_routine_routines__routine_id__complete_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/routines/{routine_id}/instances": {
         parameters: {
             query?: never;
@@ -3112,10 +3090,11 @@ export interface components {
         };
         /**
          * DoseLogCreate
-         * @description Log an ad-hoc intake (extra / PRN / backdated / un-prescribed) — always inserts.
+         * @description Log a routine step done or a medication taken (`POST /intakes`).
          *
-         *     ``medication_id`` is required (what was taken). ``routine_id`` is optional: when
-         *     given, the routine's amount/unit/medication pre-fill any omitted field.
+         *     Name a ``routine_id``, a ``medication_id``, or both. A routine pre-fills any
+         *     omitted amount/unit/medication; the API decides whether the log fills the
+         *     day's slot or is an extra.
          */
         DoseLogCreate: {
             /** Amount */
@@ -11462,72 +11441,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RoutineRead"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    complete_routine_routines__routine_id__complete_post: {
-        parameters: {
-            query?: {
-                on?: CalendarDay | null;
-                slot?: string;
-            };
-            header?: never;
-            path: {
-                routine_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RoutineInstanceRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    uncomplete_routine_routines__routine_id__complete_delete: {
-        parameters: {
-            query?: {
-                on?: CalendarDay | null;
-                slot?: string;
-            };
-            header?: never;
-            path: {
-                routine_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

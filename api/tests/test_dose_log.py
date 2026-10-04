@@ -1,9 +1,8 @@
 """Intakes: the idempotent check-off vs. the self-contained taking event.
 
-``/routines/{id}/complete`` is the scheduled checkbox — at most one row per
-(routine, day, slot), re-check updates in place, pre-filled from the routine's dose.
-``/intakes`` logs a real taking event — always inserts, carries its own
-``amount``+``unit``, always names a ``medication_id``, and may have **no** routine
+``/intakes`` is the one way to log a step or a dose. Against a routine it fills
+the day's open slot and is an extra only once the day is done; it carries its own
+``amount``+``unit`` (pre-filled from the routine), and may have **no** routine
 (un-prescribed). Needs the castle Postgres.
 """
 
@@ -82,10 +81,11 @@ def test_intakes(client: TestClient, auth_headers: dict, require_db: None) -> No
         rid = routine["id"]
         made["routines"].append(rid)
 
-        # /complete is idempotent per (routine, day, slot) and records the prescribed
-        # dose (amount + unit) and the medication on the intake.
-        _post(client, h, f"/routines/{rid}/complete?on=2026-07-18&slot=morning")
-        _post(client, h, f"/routines/{rid}/complete?on=2026-07-18&slot=morning")
+        # Logging against a routine fills the day's slot with the prescribed dose
+        # (amount + unit) and the medication; a second log that day is an extra,
+        # never a second scheduled check-off.
+        _post(client, h, "/intakes", routine_id=rid, scheduled_date="2026-07-18")
+        _post(client, h, "/intakes", routine_id=rid, scheduled_date="2026-07-18")
         scheduled = _instances(client, h, routine_id__eq=rid, ad_hoc__eq="false")
         assert len(scheduled) == 1, scheduled
         assert scheduled[0]["amount"] == 500 and scheduled[0]["unit"] == "mg"
@@ -138,9 +138,10 @@ def test_intakes(client: TestClient, auth_headers: dict, require_db: None) -> No
         assert loose["amount"] == 200 and loose["unit"] == "mg"
 
         # All of this medication's intakes are queryable directly by medication_id
-        # (prescribed check-off + deviations + un-prescribed) — 4 so far.
+        # (two on the 18th: the check-off and its extra; two on the 17th; one
+        # un-prescribed) — 5 so far.
         by_med = _instances(client, h, medication_id__eq=med["id"])
-        assert len(by_med) == 4, by_med
+        assert len(by_med) == 5, by_med
 
         # An intake with neither routine nor medication is rejected.
         bad = client.post("/intakes", headers=h, json={"amount": 1})
@@ -287,7 +288,9 @@ def test_a_check_off_for_a_past_day_is_dated_that_day(
     )
     try:
         yesterday = (date.today() - timedelta(days=1)).isoformat()
-        done = _post(client, h, f"/routines/{routine['id']}/complete?on={yesterday}")
+        done = _post(
+            client, h, "/intakes", routine_id=routine["id"], scheduled_date=yesterday
+        )
         assert done["completed_at"].startswith(f"{yesterday}T12:00")
     finally:
         client.delete(f"/routines/{routine['id']}", headers=h)

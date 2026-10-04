@@ -1388,7 +1388,7 @@
         "type": "object"
       },
       "DoseLogCreate": {
-        "description": "Log an ad-hoc intake (extra / PRN / backdated / un-prescribed) \u2014 always inserts.\n\n``medication_id`` is required (what was taken). ``routine_id`` is optional: when\ngiven, the routine's amount/unit/medication pre-fill any omitted field.",
+        "description": "Log a routine step done or a medication taken (`POST /intakes`).\n\nName a ``routine_id``, a ``medication_id``, or both. A routine pre-fills any\nomitted amount/unit/medication; the API decides whether the log fills the\nday's slot or is an extra.",
         "properties": {
           "amount": {
             "anyOf": [
@@ -13928,7 +13928,7 @@
     },
     "/intakes": {
       "post": {
-        "description": "Log an intake \u2014 always inserts a new ``ad_hoc`` event.\n\n``medication_id`` is required (what was taken); ``routine_id`` is optional. When a\nroutine is given it pre-fills any omitted amount/unit/medication, and links the\nintake to that prescription (for compliance). Un-prescribed intakes just carry a\nmedication + amount/unit. Unlike ``/complete`` this never dedups, so it supports\nmultiple intakes per day, deviations, and backdating (``completed_at`` /\n``scheduled_date``).",
+        "description": "Log that a routine step was done, or a medication taken \u2014 the one way to.\n\nAgainst a routine, it fills that day's open scheduled slot (the one asked\nfor, else the first open one, a skipped one included \u2014 taking it after all\noverrides the decision), and is an *extra* only once the day's slots are\ndone. Whether it is an extra is decided here, from what is already logged;\nno caller says so. Without a routine it is an un-prescribed intake and must\nname its medication. Undo is `DELETE /routine-instances/{id}`.\n\nReplaced `POST/DELETE /routines/{id}/complete` (2026-10-04): the two paths\ndisagreed about backdating and about what a second log meant, and the\ncheckbox and the dialog are one act at two speeds.",
         "operationId": "log_intake_intakes_post",
         "requestBody": {
           "content": {
@@ -19969,139 +19969,6 @@
           }
         },
         "summary": "Update",
-        "tags": [
-          "routines"
-        ]
-      }
-    },
-    "/routines/{routine_id}/complete": {
-      "delete": {
-        "description": "Un-check a routine for a day (+slot) \u2014 removes the completion log row.",
-        "operationId": "uncomplete_routine_routines__routine_id__complete_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "routine_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Routine Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "on",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "On"
-            }
-          },
-          {
-            "in": "query",
-            "name": "slot",
-            "required": false,
-            "schema": {
-              "default": "",
-              "title": "Slot",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Uncomplete Routine",
-        "tags": [
-          "routines"
-        ]
-      },
-      "post": {
-        "description": "Mark a routine done for a day (+slot). Idempotent: re-check updates in place.\n\n``slot`` is a medication's time-of-day; leave empty for a slotless habit.",
-        "operationId": "complete_routine_routines__routine_id__complete_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "routine_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Routine Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "query",
-            "name": "on",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "On"
-            }
-          },
-          {
-            "in": "query",
-            "name": "slot",
-            "required": false,
-            "schema": {
-              "default": "",
-              "title": "Slot",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoutineInstanceRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Complete Routine",
         "tags": [
           "routines"
         ]

@@ -215,8 +215,8 @@ class TestASkipIsADecision:
         h = auth_headers
         rule = self._routine(client, h, cleanup)
         client.post(
-            f"/routines/{rule['id']}/complete",
-            params={"on": date.today().isoformat()},
+            "/intakes",
+            json={"routine_id": rule["id"], "scheduled_date": date.today().isoformat()},
             headers=h,
         )
         inst = client.post(
@@ -369,8 +369,8 @@ class TestTheProtocolThatChanges:
             unit="mg",
         )
         taken = client.post(
-            f"/routines/{rule['id']}/complete",
-            params={"on": date.today().isoformat()},
+            "/intakes",
+            json={"routine_id": rule["id"], "scheduled_date": date.today().isoformat()},
             headers=h,
         ).json()
         assert float(taken["amount"]) == 10.0

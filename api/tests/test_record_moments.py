@@ -179,7 +179,9 @@ class TestADoseIsOnTheLogWhenYouLogIt:
             routine = _post(
                 client, h, "/routines", protocol_id=proto["id"], timing=["morning"]
             )
-            r = client.post(f"/routines/{routine['id']}/complete", headers=h)
+            # A step with no medication is an activity — logged through the
+            # same endpoint as a dose.
+            r = client.post("/intakes", json={"routine_id": routine["id"]}, headers=h)
             assert r.status_code in (200, 201), r.text
             ref = f"routine_instance:{r.json()['id']}"
             got = _moments(ref)

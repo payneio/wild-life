@@ -3,11 +3,12 @@ import { Link } from "react-router-dom"
 import { ArrowUpToLine, Check, ChevronDown, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/primitives"
 import { QuickCreate } from "@/components/QuickCreate"
+import { LogStepModal } from "@/components/LogStepModal"
 import {
   efforts,
   outcomes,
   tasks,
-  useCompleteRoutine,
+  useLogStep,
   useMetricEntries,
   useOutcomeEvaluation,
   useRoutineInstances,
@@ -425,8 +426,8 @@ export function OutcomeDetail({ entity }: { entity: Entity }) {
 export function RoutineDetail({ entity }: { entity: Entity }) {
   const routine = entity as Routine
   const instances = useRoutineInstances(routine.id).data ?? []
-  const complete = useCompleteRoutine()
-  const [logDay, setLogDay] = useState<string>(todayISO())
+  const logStep = useLogStep()
+  const [logging, setLogging] = useState(false)
   const doneInst = instances.filter((i) => i.status === "done")
   // Consistency counts the scheduled check-off (one per day); ad-hoc/extra doses
   // are shown in Recent but don't inflate the streak or per-day shading.
@@ -467,28 +468,15 @@ export function RoutineDetail({ entity }: { entity: Entity }) {
           <StatTile value={scheduledDone.length} label="Total" />
           <StatTile value={thisWeek} label="This week" />
         </div>
-        {/* Today by default; any earlier day by choosing it, because the walk
-            you took last night gets logged this morning. Not a later day —
-            nothing has happened there yet. */}
+        {/* Two speeds of one act: done now, in one tap, or "Log…" for another
+            day, a time, an amount or how it went — the same dialog a dose uses,
+            because from here a walk and a dose are the same thing. */}
         <div className="flex shrink-0 items-center gap-2">
-          <input
-            type="date"
-            aria-label="Day"
-            value={logDay}
-            max={todayISO()}
-            onChange={(e) => setLogDay(e.target.value || todayISO())}
-            className="rounded-lg border border-slate-300 bg-surface px-2 py-1.5 text-sm text-slate-700"
-          />
-          <Button
-            onClick={() =>
-              complete.mutate({
-                id: routine.id,
-                on: logDay === todayISO() ? undefined : logDay,
-                slot: routine.timing?.[0] ?? undefined,
-              })
-            }
-          >
-            <Check size={16} /> {logDay === todayISO() ? "Log today" : "Log"}
+          <Button variant="secondary" onClick={() => setLogging(true)}>
+            Log…
+          </Button>
+          <Button onClick={() => logStep.mutate({ routine_id: routine.id })}>
+            <Check size={16} /> Done
           </Button>
         </div>
       </div>
@@ -514,6 +502,18 @@ export function RoutineDetail({ entity }: { entity: Entity }) {
             }))}
           />
         </Section>
+      )}
+
+      {logging && (
+        <LogStepModal
+          medicationId={routine.medication_id}
+          routineId={routine.id}
+          label={routine.name ?? "Routine"}
+          defaultAmount={routine.amount}
+          defaultUnit={routine.unit}
+          defaultSlot={routine.timing?.[0] ?? ""}
+          onClose={() => setLogging(false)}
+        />
       )}
     </div>
   )

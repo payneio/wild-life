@@ -165,17 +165,18 @@ class RoutineInstanceRead(Entity):
 
 
 class DoseLogCreate(BaseModel):
-    """Log an ad-hoc intake (extra / PRN / backdated / un-prescribed) — always inserts.
+    """Log a routine step done or a medication taken (`POST /intakes`).
 
-    ``medication_id`` is required (what was taken). ``routine_id`` is optional: when
-    given, the routine's amount/unit/medication pre-fill any omitted field.
+    Name a ``routine_id``, a ``medication_id``, or both. A routine pre-fills any
+    omitted amount/unit/medication; the API decides whether the log fills the
+    day's slot or is an extra.
     """
 
-    medication_id: uuid.UUID | None = None  # required unless routine_id supplies it
+    medication_id: uuid.UUID | None = None  # required when no routine_id
     routine_id: uuid.UUID | None = None
     amount: float | None = None  # defaults to the routine's amount when omitted
     unit: str | None = None  # defaults to the routine's unit when omitted
     slot: str = ""
     scheduled_date: date | None = None  # LOCAL day of the intake (client sends dayOf)
-    completed_at: datetime | None = None  # actual time taken; defaults to now
+    completed_at: datetime | None = None  # when; defaults to now, or the day's noon
     context: str | None = None

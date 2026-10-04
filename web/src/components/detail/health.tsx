@@ -8,7 +8,7 @@ import type {
   Medication,
 } from "@/services/api/types"
 import { Heatmap, Section, Timeline, type TimelineItem } from "@/components/detail/kit"
-import { LogDoseModal } from "@/components/LogDoseModal"
+import { LogStepModal } from "@/components/LogStepModal"
 import { cn } from "@/lib/utils"
 import { dayLabel, formatInstant, localDay } from "@/lib/format"
 import type { CalendarDay } from "@/lib/date"
@@ -141,7 +141,7 @@ export function MedicationDetail({ entity }: { entity: Entity }) {
       )}
 
       {logging && (
-        <LogDoseModal
+        <LogStepModal
           medicationId={m.id}
           routineId={primaryDose?.id ?? null}
           label={m.name}

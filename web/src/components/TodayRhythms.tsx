@@ -2,13 +2,12 @@ import { useState } from "react"
 import { Check, Plus, SkipForward } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Card } from "@/components/ui/primitives"
-import { LogDoseModalFor, type DoseTarget } from "@/components/LogDoseModal"
+import { LogStepModalFor, type StepTarget } from "@/components/LogStepModal"
 import {
   routineInstances,
-  useCompleteRoutine,
   useSkipRoutine,
+  useLogStep,
   useRegimen,
-  useUncompleteRoutine,
 } from "@/services/api/hooks"
 import { cn } from "@/lib/utils"
 import { ymd } from "@/lib/format"
@@ -31,7 +30,7 @@ function CheckRow({
   done,
   to,
   onToggle,
-  onLogDose,
+  onLog,
   onSkip,
   skipped,
 }: {
@@ -40,12 +39,13 @@ function CheckRow({
   done: boolean
   to: string
   onToggle: () => void
-  onLogDose?: () => void
+  onLog?: () => void
   onSkip?: () => void
   skipped?: boolean
 }) {
   // The checkbox toggles the scheduled completion; the label opens the routine's
-  // detail; the trailing "+" logs an extra/ad-hoc dose (see LogDoseModal).
+  // detail; the trailing "+" opens the full log — a time, an amount for a dose,
+  // how it went (see LogStepModal).
   return (
     <div className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-100">
       <button
@@ -89,10 +89,10 @@ function CheckRow({
         {label}
         {sub && <span className="ml-1.5 text-xs text-slate-400">{sub}</span>}
       </Link>
-      {onLogDose && (
+      {onLog && (
         <button
-          onClick={onLogDose}
-          title="Log an extra dose"
+          onClick={onLog}
+          title="Log with a time, amount or note"
           // The only control that records a dose other than the prescribed one.
           // Hover-gated, it did not exist on the device S26 is written for.
           className="shrink-0 rounded-md p-1 text-slate-400 opacity-100 transition hover:bg-slate-200 hover:text-slate-700 focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
@@ -122,27 +122,30 @@ export function TodayRhythms() {
     ad_hoc__eq: "false", // only scheduled check-offs flip the checkbox
     limit: "300",
   })
-  const complete = useCompleteRoutine()
-  const uncomplete = useUncompleteRoutine()
+  const logStep = useLogStep()
+  const removeInstance = routineInstances.useRemove()
   const skip = useSkipRoutine()
-  const [doseTarget, setDoseTarget] = useState<DoseTarget | null>(null)
+  const [logTarget, setLogTarget] = useState<StepTarget | null>(null)
 
   // The server derives what's due today (cadence + protocol/med liveness), so
   // there's nothing to filter here — just render and toggle.
-  const doneByKey = new Set((instQ.data ?? []).map((x) => `${x.routine_id}:${x.slot}`))
+  // The check-off behind each ticked box, so un-ticking deletes exactly it.
+  const doneByKey = new Map((instQ.data ?? []).map((x) => [`${x.routine_id}:${x.slot}`, x.id]))
   const skippedByKey = new Set((skipQ.data ?? []).map((x) => `${x.routine_id}:${x.slot}`))
   const entries = [...(regimenQ.data ?? [])].sort((a, b) => slotRank(a.slot) - slotRank(b.slot))
   if (entries.length === 0) return null
 
+  // Ticking logs the step now, through the same endpoint as the dialog; the box
+  // shows checked once it lands, so a second tap un-ticks rather than logging
+  // twice. Un-ticking deletes the check-off it created.
   const toggle = (e: RegimenEntry) => {
-    const vars = { id: e.routine_id, on: d, slot: e.slot }
-    if (doneByKey.has(`${e.routine_id}:${e.slot}`)) uncomplete.mutate(vars)
-    else complete.mutate(vars)
+    const existing = doneByKey.get(`${e.routine_id}:${e.slot}`)
+    if (existing) removeInstance.mutate(existing)
+    else logStep.mutate({ routine_id: e.routine_id, slot: e.slot, scheduled_date: d })
   }
 
-  const openDose = (e: RegimenEntry) => {
-    if (!e.medication_id) return
-    setDoseTarget({
+  const openLog = (e: RegimenEntry) => {
+    setLogTarget({
       medicationId: e.medication_id,
       routineId: e.routine_id,
       label: e.label,
@@ -152,7 +155,7 @@ export function TodayRhythms() {
     })
   }
 
-  const section = (title: string, items: RegimenEntry[], canLog: boolean) =>
+  const section = (title: string, items: RegimenEntry[]) =>
     items.length > 0 ? (
       <div className="mb-3 last:mb-0">
         <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
@@ -166,7 +169,7 @@ export function TodayRhythms() {
             done={doneByKey.has(`${e.routine_id}:${e.slot}`)}
             to={e.medication_id ? `/medications/${e.medication_id}` : `/routines/${e.routine_id}`}
             onToggle={() => toggle(e)}
-            onLogDose={canLog && e.medication_id ? () => openDose(e) : undefined}
+            onLog={() => openLog(e)}
             skipped={skippedByKey.has(`${e.routine_id}:${e.slot}`)}
             onSkip={() => {
               const reason = window.prompt(`Skipping ${e.label} — why?`)
@@ -189,9 +192,9 @@ export function TodayRhythms() {
   return (
     <Card className="p-4">
       <div className="mb-2 text-sm font-semibold text-slate-700">Today's rhythms</div>
-      {section("Medications", meds, true)}
-      {section("Routines", rest, false)}
-      <LogDoseModalFor target={doseTarget} onClose={() => setDoseTarget(null)} />
+      {section("Medications", meds)}
+      {section("Routines", rest)}
+      <LogStepModalFor target={logTarget} onClose={() => setLogTarget(null)} />
     </Card>
   )
 }
