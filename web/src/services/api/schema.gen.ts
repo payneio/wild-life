@@ -804,6 +804,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/merge/not-duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Not Duplicates
+         * @description Say these records are distinct, so the finder stops proposing them.
+         *
+         *     Every pair among `ids` is recorded, so dismissing a group of three clears all
+         *     of it. Idempotent.
+         */
+        post: operations["merge_not_duplicates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/merge/preview": {
         parameters: {
             query?: never;
@@ -4408,6 +4431,16 @@ export interface components {
             /** Withdrawn At */
             withdrawn_at?: Instant | null;
         };
+        /** NotDuplicates */
+        NotDuplicates: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy";
+        };
         /** NotificationList */
         NotificationList: {
             /** Items */
@@ -7990,6 +8023,37 @@ export interface operations {
                         [key: string]: unknown;
                     }[];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_not_duplicates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotDuplicates"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -424,3 +424,36 @@ def test_a_series_in_pieces_is_not_a_duplicate(
     finally:
         for rid in made:
             client.delete(f"/routines/{rid}", headers=h)
+
+
+def test_a_pair_you_say_is_distinct_stops_being_proposed(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S24: the real duplicate has to stay findable, which a list of answered
+    non-duplicates buries. A third record joining later reopens only its pairs."""
+    h = auth_headers
+    made: list[str] = []
+
+    def area() -> str:
+        r = client.post("/areas", headers=h, json={"name": "ZZ-notdup Same Name"})
+        assert r.status_code == 201, r.text
+        made.append(r.json()["id"])
+        return r.json()["id"]
+
+    def groups() -> list[set[str]]:
+        r = client.get("/merge/duplicates", headers=h, params={"type": "area"})
+        return [{m["id"] for m in g["members"]} & set(made) for g in r.json()]
+
+    try:
+        a, b = area(), area()
+        assert {a, b} in groups()
+        r = client.post(
+            "/merge/not-duplicates", headers=h, json={"type": "area", "ids": [a, b]}
+        )
+        assert r.status_code == 204, r.text
+        assert not [g for g in groups() if g]
+        c = area()
+        assert {a, b, c} in groups()
+    finally:
+        for rid in made:
+            client.delete(f"/areas/{rid}", headers=h)

@@ -18,6 +18,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy import UniqueConstraint, delete, func, select, tuple_, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.base import Base
@@ -31,6 +32,7 @@ from wild_life.models import (
     Metric,
     MetricGroup,
     Moment,
+    NotDuplicate,
     Organization,
     Outcome,
     Person,
@@ -497,6 +499,67 @@ async def _same_series_only(
     return out
 
 
+def _without_answered(
+    groups: dict[str, list], answered: set[tuple[str, str]]
+) -> dict[str, list]:
+    """Split each group along the pairs you said are not duplicates.
+
+    What is left is the connected pieces of "not yet answered" — so dismissing a
+    group removes it, and a third record that later joins it brings back only
+    the pairs that are still open.
+    """
+    if not answered:
+        return groups
+    out: dict[str, list] = {}
+    for key, members in groups.items():
+        parent = {m["id"]: m["id"] for m in members}
+
+        def find(x: str) -> str:
+            while parent[x] != x:
+                x = parent[x]
+            return x
+
+        for i, a in enumerate(members):
+            for b in members[i + 1 :]:
+                pair = tuple(sorted((a["id"], b["id"])))
+                if a["id"] != b["id"] and pair not in answered:
+                    parent[find(a["id"])] = find(b["id"])
+        pieces: dict[str, list] = {}
+        for m in members:
+            pieces.setdefault(find(m["id"]), []).append(m)
+        for root, piece in pieces.items():
+            if len({m["id"] for m in piece}) > 1:
+                out[f"{key}:{root}"] = piece
+    return out
+
+
+class NotDuplicates(BaseModel):
+    type: MergeableType
+    ids: list[UUID]
+
+
+@router.post("/not-duplicates", status_code=204, operation_id="merge_not_duplicates")
+async def not_duplicates(
+    req: NotDuplicates, session: AsyncSession = Depends(get_session)
+) -> None:
+    """Say these records are distinct, so the finder stops proposing them.
+
+    Every pair among `ids` is recorded, so dismissing a group of three clears all
+    of it. Idempotent.
+    """
+    ids = sorted({str(i) for i in req.ids})
+    if len(ids) < 2:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY, detail="name two or more"
+        )
+    rows = [
+        {"entity_type": req.type, "a_id": UUID(a), "b_id": UUID(b)}
+        for i, a in enumerate(ids)
+        for b in ids[i + 1 :]
+    ]
+    await session.execute(pg_insert(NotDuplicate).values(rows).on_conflict_do_nothing())
+
+
 @router.get("/duplicates", operation_id="merge_duplicates")
 async def duplicates(
     type: EntityType | None = None, session: AsyncSession = Depends(get_session)
@@ -507,6 +570,9 @@ async def duplicates(
         return "".join(ch for ch in (s or "").lower() if ch.isalnum())
 
     types = [type] if type else list(NAME_COL.keys())
+    answered: dict[str, set[tuple[str, str]]] = {}
+    for nd in (await session.execute(select(NotDuplicate))).scalars():
+        answered.setdefault(nd.entity_type, set()).add((str(nd.a_id), str(nd.b_id)))
     out = []
     for t in types:
         model = TYPE_TO_MODEL.get(t)
@@ -552,6 +618,7 @@ async def duplicates(
 
         if t == "routine":
             groups = await _same_series_only(session, groups)
+        groups = _without_answered(groups, answered.get(t, set()))
 
         seen_groups: set[tuple[str, ...]] = set()
         for members in groups.values():

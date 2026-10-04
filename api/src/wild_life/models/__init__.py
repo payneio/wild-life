@@ -10,6 +10,7 @@ from wild_life.models.health import (
 )
 from wild_life.models.protocols import Protocol
 from wild_life.models.history import ChangeLog
+from wild_life.models.duplicates import NotDuplicate
 from wild_life.models.knowledge import Resource
 from wild_life.models.links import EntityLink
 from wild_life.models.metric_groups import GroupMember, GroupReading, MetricGroup
@@ -83,6 +84,7 @@ __all__ = [
     "PlaceCandidate",
     "GeocodeCache",
     "Review",
+    "NotDuplicate",
     "Resource",
     "EntityLink",
     "Moment",

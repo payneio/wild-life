@@ -1,5 +1,7 @@
 import { useState } from "react"
-import { GitMerge } from "lucide-react"
+import { GitMerge, X } from "lucide-react"
+import { useQueryClient } from "@tanstack/react-query"
+import { apiClient } from "@/services/api/client"
 import { MergeDialog } from "@/components/MergeDialog"
 import { isMergeable } from "@/services/api/mergeable"
 import { EntityRef } from "@/components/graph/EntityRef"
@@ -10,13 +12,24 @@ import { typeLabel } from "@/services/api/mentions"
 export function DuplicatesPage() {
   const { data, isLoading } = useDuplicates()
   const [active, setActive] = useState<DuplicateGroup | null>(null)
+  const qc = useQueryClient()
+  // Two real things that happen to share a name. Recorded, so the finder stops
+  // proposing them; a record that later joins the group brings it back.
+  const dismiss = async (g: DuplicateGroup) => {
+    await apiClient.post("/merge/not-duplicates", {
+      type: g.type,
+      ids: g.members.map((m) => m.id),
+    })
+    void qc.invalidateQueries({ queryKey: ["duplicates"] })
+  }
   const groups = data ?? []
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div>
         <h1 className="text-lg font-semibold text-slate-900">Duplicates</h1>
         <p className="text-sm text-slate-500">
-          Entities that share a name — merge to combine them into one.
+          Entities that share a name — merge to combine them into one, or say
+          they are not duplicates to stop seeing them here.
         </p>
       </div>
 
@@ -41,9 +54,14 @@ export function DuplicatesPage() {
                   <span className="text-xs text-slate-400">({g.members.length})</span>
                 </div>
               </div>
-              <Button variant="secondary" onClick={() => setActive(g)}>
-                <GitMerge size={14} /> Merge
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                <Button variant="secondary" onClick={() => dismiss(g)}>
+                  <X size={14} /> Not duplicates
+                </Button>
+                <Button variant="secondary" onClick={() => setActive(g)}>
+                  <GitMerge size={14} /> Merge
+                </Button>
+              </div>
             </Card>
           ))}
         </div>

@@ -5928,6 +5928,45 @@
         "title": "MomentUpdate",
         "type": "object"
       },
+      "NotDuplicates": {
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "type": {
+            "enum": [
+              "person",
+              "organization",
+              "location",
+              "area",
+              "effort",
+              "task",
+              "routine",
+              "outcome",
+              "metric",
+              "review",
+              "resource",
+              "medication",
+              "protocol",
+              "insurance_plan",
+              "allergy"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "ids"
+        ],
+        "title": "NotDuplicates",
+        "type": "object"
+      },
       "NotificationList": {
         "properties": {
           "items": {
@@ -14819,6 +14858,41 @@
           }
         },
         "summary": "Duplicates",
+        "tags": [
+          "merge"
+        ]
+      }
+    },
+    "/merge/not-duplicates": {
+      "post": {
+        "description": "Say these records are distinct, so the finder stops proposing them.\n\nEvery pair among `ids` is recorded, so dismissing a group of three clears all\nof it. Idempotent.",
+        "operationId": "merge_not_duplicates",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotDuplicates"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Not Duplicates",
         "tags": [
           "merge"
         ]
