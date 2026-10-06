@@ -39,7 +39,6 @@ from wild_life.models import (
     Dependency,
     Effort,
     Protocol,
-    Resource,
     Review,
     Routine,
     Task,
@@ -67,7 +66,6 @@ MergeableType = Literal[
     "outcome",
     "metric",
     "review",
-    "resource",
     "medication",
     "protocol",
     "insurance_plan",
@@ -85,7 +83,6 @@ TYPE_TO_MODEL: dict[str, type[Any]] = {
     "outcome": Outcome,
     "metric": Metric,
     "review": Review,
-    "resource": Resource,
     "medication": Medication,
     "protocol": Protocol,
     "insurance_plan": InsurancePlan,
@@ -125,7 +122,6 @@ SOFT_POLY = [
     # generates — so a merge that skipped it left the deleted row named by the
     # rule *and propagated that name forward* into moments created afterwards.
     (Base.metadata.tables["wild_life.rule_links"], "entity_type", "entity_id"),
-    (Resource.__table__, "entity_type", "entity_id"),
     # An outcome's root is soft-poly like the rest, so a merge has to carry it —
     # otherwise combining two rows silently drops what they claimed must be true.
     (Outcome.__table__, "entity_type", "entity_id"),

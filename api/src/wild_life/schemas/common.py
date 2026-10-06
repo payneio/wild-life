@@ -173,7 +173,6 @@ EntityType = Literal[
     "organization",
     "location",
     "review",
-    "resource",
     "medication",
     "protocol",
     "insurance_plan",

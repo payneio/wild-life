@@ -23,7 +23,7 @@ import { WhiteboardPage } from "@/pages/WhiteboardPage"
 import { DuplicatesPage } from "@/pages/DuplicatesPage"
 import { AgentsPage } from "@/pages/AgentsPage"
 import { SettingsPage } from "@/pages/SettingsPage"
-import { MetricGroupsPage, ResourcesPage } from "@/pages/simple"
+import { MetricGroupsPage } from "@/pages/simple"
 import {
   AllergiesPage,
   InsurancePage,
@@ -112,8 +112,6 @@ export const router = createBrowserRouter([
       // links (Today, Coming-up, push notifications, bookmarks) alive.
       { path: "events", element: <EventsRedirect /> },
       { path: "events/:id", element: <EventsRedirect /> },
-      { path: "resources", element: <ResourcesPage /> },
-      { path: "resources/:id", element: <RecordPage entityKey="resource" backTo="/resources" backLabel="Resources" /> },
       { path: "history", element: <HistoryPage /> },
       { path: "duplicates", element: <DuplicatesPage /> },
       { path: "settings", element: <SettingsPage /> },

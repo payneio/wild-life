@@ -29,7 +29,6 @@ const TABLE_TO_TYPE: Record<string, EntityType> = {
   people: "person",
   organizations: "organization",
   locations: "location",
-  resources: "resource",
   medications: "medication",
   protocols: "protocol",
   insurance_plans: "insurance_plan",

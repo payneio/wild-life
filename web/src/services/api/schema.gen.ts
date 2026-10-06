@@ -2026,43 +2026,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/resources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List All */
-        get: operations["resources_list"];
-        put?: never;
-        /** Create */
-        post: operations["resources_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/resources/{item_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get One */
-        get: operations["resources_get"];
-        put?: never;
-        post?: never;
-        /** Delete */
-        delete: operations["resources_delete"];
-        options?: never;
-        head?: never;
-        /** Update */
-        patch: operations["resources_update"];
-        trace?: never;
-    };
     "/review-dashboard": {
         parameters: {
             query?: never;
@@ -3131,7 +3094,7 @@ export interface components {
              * Involves
              * @default []
              */
-            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
             /** Name */
             name: string;
             /** Parent Id */
@@ -3180,7 +3143,7 @@ export interface components {
              */
             id: string;
             /** Involves */
-            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
+            involves: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[];
             /** Last Activity At */
             last_activity_at: Instant | null;
             /** Last Activity Date */
@@ -3230,7 +3193,7 @@ export interface components {
             /** Ended Date */
             ended_date?: CalendarDay | null;
             /** Involves */
-            involves?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[] | null;
+            involves?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment")[] | null;
             /** Name */
             name?: string | null;
             /** Parent Id */
@@ -3960,7 +3923,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy";
+            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy";
         };
         /** MetricCreate */
         MetricCreate: {
@@ -3979,7 +3942,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4072,7 +4035,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /** Name */
             name: string;
         };
@@ -4094,7 +4057,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4115,7 +4078,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Name */
             name?: string | null;
         };
@@ -4141,7 +4104,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4183,7 +4146,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4296,7 +4259,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Role
              * @enum {string}
@@ -4321,7 +4284,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Role
              * @enum {string}
@@ -4418,7 +4381,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy";
+            type: "person" | "organization" | "location" | "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy";
         };
         /** NotificationList */
         NotificationList: {
@@ -4689,7 +4652,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Kind
              * @enum {string}
@@ -4787,7 +4750,7 @@ export interface components {
              * Entity Type
              * @enum {string}
              */
-            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
             /**
              * Id
              * Format: uuid
@@ -4838,7 +4801,7 @@ export interface components {
             /** Entity Id */
             entity_id?: string | null;
             /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Kind */
             kind?: ("standard" | "target") | null;
             /** Metric Id */
@@ -5287,66 +5250,6 @@ export interface components {
             pushes_sent: number;
             /** Subscriptions */
             subscriptions: number;
-        };
-        /** ResourceCreate */
-        ResourceCreate: {
-            /** Description */
-            description?: string | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Resource Type */
-            resource_type?: string | null;
-            /** Title */
-            title: string;
-            /** Url */
-            url?: string | null;
-        };
-        /** ResourceRead */
-        ResourceRead: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: Instant;
-            /** Description */
-            description: string | null;
-            /** Entity Id */
-            entity_id: string | null;
-            /** Entity Type */
-            entity_type: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Resource Type */
-            resource_type: string | null;
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: Instant;
-            /** Url */
-            url: string | null;
-        };
-        /** ResourceUpdate */
-        ResourceUpdate: {
-            /** Description */
-            description?: string | null;
-            /** Entity Id */
-            entity_id?: string | null;
-            /** Entity Type */
-            entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
-            /** Resource Type */
-            resource_type?: string | null;
-            /** Title */
-            title?: string | null;
-            /** Url */
-            url?: string | null;
         };
         /** ReviewCreate */
         ReviewCreate: {
@@ -7984,7 +7887,7 @@ export interface operations {
     merge_duplicates: {
         parameters: {
             query?: {
-                type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             };
             header?: never;
             path?: never;
@@ -8751,7 +8654,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
-                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
                 since?: Instant | null;
@@ -8821,7 +8724,7 @@ export interface operations {
         parameters: {
             query?: {
                 kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
-                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
                 beneath?: boolean;
@@ -8890,7 +8793,7 @@ export interface operations {
     moments_density: {
         parameters: {
             query?: {
-                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "resource" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+                linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
             };
             header?: never;
@@ -10828,154 +10731,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RegimenEntry"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resources_list: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourceRead"][];
-                };
-            };
-        };
-    };
-    resources_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResourceCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourceRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resources_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourceRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resources_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resources_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                item_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResourceUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ResourceRead"];
                 };
             };
             /** @description Validation Error */

@@ -53,7 +53,6 @@ export type MomentImage = S["MomentImageRead"]
  *  type serves both. */
 export type MomentLink = S["MomentLinkRead"]
 export type Review = S["ReviewRead"]
-export type Resource = S["ResourceRead"]
 export type Medication = S["MedicationRead"]
 export type Protocol = S["ProtocolRead"]
 export type InsurancePlan = S["InsurancePlanRead"]

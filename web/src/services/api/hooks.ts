@@ -39,7 +39,6 @@ import type {
   Effort,
   Protocol,
   RegimenEntry,
-  Resource,
   Review,
   JobStanding,
   NotificationList,
@@ -85,7 +84,6 @@ export function useCreateMomentWithImages() {
   }
 }
 export const reviews = createCrud<Review>("reviews")
-export const resources = createCrud<Resource>("resources")
 
 // --- health domain ---
 export const medications = createCrud<Medication>("medications")

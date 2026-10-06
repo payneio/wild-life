@@ -33,7 +33,6 @@ from wild_life.routers import (
     export,
     history,
     ingest,
-    knowledge,
     locations,
     merge,
     metric_groups,
@@ -208,7 +207,6 @@ app.include_router(moments.router)
 app.include_router(moments.images_router)
 app.include_router(occurrences.router)
 app.include_router(reviews.router)
-app.include_router(knowledge.router)
 app.include_router(health_routes.router)
 app.include_router(protocols.router)
 app.include_router(history.router)

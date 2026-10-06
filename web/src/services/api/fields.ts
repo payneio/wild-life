@@ -53,13 +53,6 @@ export const MOMENT_FIELDS: FieldSpec[] = [
   { name: "body", label: "Body", type: "textarea", full: true },
 ]
 
-export const RESOURCE_FIELDS: FieldSpec[] = [
-  { name: "title", label: "Title", full: true },
-  { name: "resource_type", label: "Type", type: "select", options: ["link", "document", "book", "template", "tool", "account", "location", "reference"] },
-  { name: "url", label: "URL", full: true },
-  { name: "description", label: "Description", type: "textarea" },
-]
-
 export const TAG_FIELDS: FieldSpec[] = [
   { name: "name", label: "Name" },
   { name: "color", label: "Color (hex)", placeholder: "#4f46e5" },

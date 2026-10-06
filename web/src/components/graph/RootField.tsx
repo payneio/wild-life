@@ -11,7 +11,7 @@ import type { EntityType } from "@/services/api/types"
  * Polymorphic: pick a type, then pick a row, writing both columns at once.
  *
  * Used by the eight objects that carry the pair — commitment, decision,
- * delegation, metric, metric group, outcome, request, resource. It was named
+ * delegation, metric, metric group, outcome, request. It was named
  * `NoteRootField` and documented as being for the note detail; notes have been
  * moments for a while and a moment files itself through `links`, so the name was
  * pointing at the one surface that no longer uses it.
@@ -23,7 +23,6 @@ const ROOTABLE_TYPES: EntityType[] = [
   "task",
   "person",
   "review",
-  "resource",
   "organization",
   "location",
   "metric",

@@ -1,7 +1,6 @@
 import type { ComponentType } from "react"
 import type { FieldSpec } from "@/services/api/fieldSpec"
 import { TaskDetail as TaskRecord } from "@/entities/task/Detail"
-import { ResourceDetail as ResourceRecord } from "@/entities/resource/Detail"
 import { LocationDetail as LocationRecord } from "@/entities/location/Detail"
 import { AreaDetail as AreaRecord } from "@/entities/area/Detail"
 import { EffortDetail as EffortRecord } from "@/entities/effort/Detail"
@@ -31,7 +30,6 @@ import {
   organizations,
   efforts,
   protocols,
-  resources,
   reviews,
   routines,
   tasks,
@@ -242,7 +240,6 @@ import {
   ORGANIZATION_FIELDS,
   EFFORT_FIELDS,
   PROTOCOL_FIELDS,
-  RESOURCE_FIELDS,
   REVIEW_FIELDS,
   ROUTINE_FIELDS,
   TASK_FIELDS,
@@ -299,7 +296,6 @@ export const REGISTRY: Record<string, EntityDef> = {
     { mode: "soft-backref", label: "Panels", type: "metric_group", hideWhenEmpty: true },
     { mode: "fk-children", label: "Medications", type: "medication", fkField: "effort_id", hideWhenEmpty: true },
     { mode: "fk-children", label: "Protocols", type: "protocol", fkField: "effort_id", hideWhenEmpty: true },
-    { mode: "soft-backref", label: "Resources", type: "resource" },
   ] },
   // Tightest first, though the API now guarantees only one is ever set.
   task: { key: "task", label: "Task", crud: tasks, fields: TASK_FIELDS, title: (e) => e.title, parent: (e) => scopeOf(e), entityType: "task", titleField: "title", quickCreate: true, detail: TaskRecord, relations: [
@@ -316,7 +312,6 @@ export const REGISTRY: Record<string, EntityDef> = {
   // read off a privileged column — which is what lets one moment concern the
   // effort and the medication both.
   moment: { key: "moment", label: "Moment", crud: moments, fields: MOMENT_FIELDS, title: (e) => e.title || "(untitled)", entityType: "moment", titleField: "title", detail: MomentRecord },
-  resource: { key: "resource", label: "Resource", crud: resources, fields: RESOURCE_FIELDS, title: (e) => e.title, context: (e) => e.resource_type ?? undefined, entityType: "resource", titleField: "title", quickCreate: true, detail: ResourceRecord },
   // Brand beats effort in the picker — two rows named "ibuprofen" are told
   // apart by the box they came in — so it keeps a `context` of its own.
   medication: { key: "medication", label: "Medication", crud: medications, fields: MEDICATION_FIELDS, title: (e) => e.name, context: (e) => e.brand ?? undefined, parent: (e) => refOf(e, ["effort_id", "effort"]), entityType: "medication", titleField: "name", quickCreate: true, detail: MedicationRecord },

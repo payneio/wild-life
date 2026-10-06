@@ -17,7 +17,7 @@
   constraint in `wild_life`.
 - **Dashed lines** (`||..o{`) are **soft polymorphic edges** — an
   `entity_type`/`entity_id` pair with no constraint behind it, because the target
-  may be any of eighteen tables. The permitted sets are tabulated in
+  may be any of sixteen tables. The permitted sets are tabulated in
   [Soft polymorphic edges](#soft-polymorphic-edges).
 
 ---
@@ -222,11 +222,14 @@ erDiagram
     api_tokens ||--o{ moments : "wrote (actor_token_id)"
 ```
 
-**`MomentKind` permits eleven**, and every one is written by the surface that
+**`MomentKind` permits ten**, and every one is written by the surface that
 creates the moment — no surface asks the user:
 
 `reflection` · `observation` · `occasion` · `exchange` · `visit` ·
-`measurement` · `dose` · `activity` · `completion` · `withdrawal` · `decision`
+`measurement` · `dose` · `activity` · `completion` · `withdrawal`
+
+`decision` went with decision records (`714697f10390`); the eight became
+observations.
 
 `work` was removed (`c1d2e3f4a5b6`) — the window belonged to the intention, so a
 shadow moment said the same thing twice. `capture` was removed with the inbox
@@ -918,14 +921,10 @@ erDiagram
         uuid target_id PK
         text relation PK "part of the key, so a pair may carry several"
     }
-    resources {
-        uuid id PK
-        text title
-        text resource_type
-        text url
-        text description
-        text entity_type "soft"
-        uuid entity_id "soft"
+    not_duplicates {
+        text entity_type PK "soft — which kind of record the pair is"
+        uuid a_id PK "soft; a_id < b_id — ck_not_duplicates_ordered"
+        uuid b_id PK "soft"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -1012,10 +1011,10 @@ may be any of the types in `EntityType`. This is the price of one moments table
 rather than many, and it is paid knowingly — but it means **referential integrity
 here is the application's job, not Postgres's**.
 
-`EntityType` (`schemas/common.py`) has eighteen members: `area`, `effort`,
+`EntityType` (`schemas/common.py`) has sixteen members: `area`, `effort`,
 `task`, `routine`, `outcome`, `metric`, `metric_group`, `person`,
-`organization`, `location`, `review`, `resource`, `decision`, `medication`,
-`protocol`, `insurance_plan`, `allergy`, `moment`.
+`organization`, `location`, `review`, `medication`, `protocol`,
+`insurance_plan`, `allergy`, `moment`.
 
 | table | columns | permitted target | nullable |
 |---|---|---|---|
@@ -1027,17 +1026,19 @@ here is the application's job, not Postgres's**.
 | `metric_groups` | `entity_type` / `entity_id` | all of `EntityType` | no |
 | `intention_moments` | `intention_type` / `intention_id` | task, outcome (by convention; no `Literal`) | no |
 | `dependencies` | `dependent_*` / `blocker_*` | task → task, task → person (API-written only) | no |
-| `resources` | `entity_type` / `entity_id` | all of `EntityType` | **yes** |
+| `not_duplicates` | `entity_type` / `a_id`, `b_id` | any mergeable type | no |
 | `entity_links` | `source_*` / `target_*` | unvalidated — only `merge` writes it | no |
 | `sent_reminders` | `subject_type` / `subject_id` | moment, routine | no |
 | `reviews` | `entities_reviewed` (array of `type:id` text) | area, effort | no (may be empty) |
 | `change_log` | `entity_type` / `entity_id` | *(a different vocabulary — see below)* | `entity_id` **yes** |
 
 **A nullable soft reference is two defects, not one.** It cannot be checked by
-Postgres *and* it need not be present, so `resources` can hold
-rows that belong to nothing — with no constraint, no default, and nothing that
-would ever notice. `tasks` is nullable on purpose: an unfiled task is a designed
-state, since capture takes a title and nothing else.
+Postgres *and* it need not be present, so a row can belong to nothing — with no
+constraint, no default, and nothing that would ever notice. `resources` was the
+case in point until it was retired (`0b4df920a61d`): thirty of its seventy rows
+were filed nowhere, and four more on an effort that had been deleted. `tasks` is
+nullable on purpose: an unfiled task is a designed state, since capture takes a
+title and nothing else.
 
 **`reviews.entities_reviewed` is a soft reference packed into a string.** It uses
 the same `type:id` form as everything else (`attention.scope_ref`), but as array
@@ -1073,7 +1074,7 @@ metrics or moments that name the effort, and those would be left pointing at
 nothing.
 
 **2. Soft references outnumber the constraints that could police them.** Thirteen
-places carry a type-plus-id reference Postgres cannot check, three of them
+places carry a type-plus-id reference Postgres cannot check, two of them
 nullable. That is the price of one moments table rather than many, and it is the
 reason a referential bug here surfaces as a 404 in the UI rather than an error at
 write.

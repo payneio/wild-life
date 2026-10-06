@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react"
 import { NavLink, Outlet, useLocation } from "react-router-dom"
 import {
-  Bookmark,
   CalendarDays,
   Building2,
   ClipboardCheck,
@@ -95,7 +94,6 @@ const REFERENCE: Item[] = [
   { to: "/organizations", label: "Organizations", icon: Building2 },
   { to: "/locations", label: "Locations", icon: MapPin },
   { to: "/places", label: "Places", icon: MapPinned },
-  { to: "/resources", label: "Resources", icon: Bookmark },
   { to: "/history", label: "History", icon: History },
   { to: "/duplicates", label: "Duplicates", icon: GitMerge },
   { to: "/settings", label: "Settings", icon: SettingsIcon },

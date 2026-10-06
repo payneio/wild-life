@@ -15,7 +15,6 @@ export const ROUTE_BY_TYPE: Partial<Record<EntityType, string>> = {
   metric: "metrics",
   metric_group: "metric-groups",
   moment: "moments",
-  resource: "resources",
   person: "people",
   organization: "organizations",
   location: "locations",

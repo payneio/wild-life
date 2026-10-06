@@ -1554,7 +1554,6 @@
                 "organization",
                 "location",
                 "review",
-                "resource",
                 "medication",
                 "protocol",
                 "insurance_plan",
@@ -1754,7 +1753,6 @@
                 "organization",
                 "location",
                 "review",
-                "resource",
                 "medication",
                 "protocol",
                 "insurance_plan",
@@ -2009,7 +2007,6 @@
                     "organization",
                     "location",
                     "review",
-                    "resource",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -4370,7 +4367,6 @@
               "outcome",
               "metric",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -4448,7 +4444,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -4716,7 +4711,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -4775,7 +4769,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -4852,7 +4845,6 @@
                   "organization",
                   "location",
                   "review",
-                  "resource",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -4947,7 +4939,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5144,7 +5135,6 @@
                   "organization",
                   "location",
                   "review",
-                  "resource",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -5479,7 +5469,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5551,7 +5540,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -5950,7 +5938,6 @@
               "outcome",
               "metric",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -6967,7 +6954,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -7257,7 +7243,6 @@
               "organization",
               "location",
               "review",
-              "resource",
               "medication",
               "protocol",
               "insurance_plan",
@@ -7479,7 +7464,6 @@
                   "organization",
                   "location",
                   "review",
-                  "resource",
                   "medication",
                   "protocol",
                   "insurance_plan",
@@ -9000,297 +8984,6 @@
           "pruned"
         ],
         "title": "ReminderTickResult",
-        "type": "object"
-      },
-      "ResourceCreate": {
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "effort",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "resource_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resource Type"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "title"
-        ],
-        "title": "ResourceCreate",
-        "type": "object"
-      },
-      "ResourceRead": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "effort",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "resource_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resource Type"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "title",
-          "resource_type",
-          "url",
-          "description",
-          "entity_type",
-          "entity_id"
-        ],
-        "title": "ResourceRead",
-        "type": "object"
-      },
-      "ResourceUpdate": {
-        "properties": {
-          "description": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Description"
-          },
-          "entity_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Id"
-          },
-          "entity_type": {
-            "anyOf": [
-              {
-                "enum": [
-                  "area",
-                  "effort",
-                  "task",
-                  "routine",
-                  "outcome",
-                  "metric",
-                  "metric_group",
-                  "person",
-                  "organization",
-                  "location",
-                  "review",
-                  "resource",
-                  "medication",
-                  "protocol",
-                  "insurance_plan",
-                  "allergy",
-                  "moment"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Entity Type"
-          },
-          "resource_type": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Resource Type"
-          },
-          "title": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Title"
-          },
-          "url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Url"
-          }
-        },
-        "title": "ResourceUpdate",
         "type": "object"
       },
       "ReviewCreate": {
@@ -14813,7 +14506,6 @@
                     "organization",
                     "location",
                     "review",
-                    "resource",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -15898,7 +15590,6 @@
                     "organization",
                     "location",
                     "review",
-                    "resource",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -16124,7 +15815,6 @@
                     "organization",
                     "location",
                     "review",
-                    "resource",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -16324,7 +16014,6 @@
                     "organization",
                     "location",
                     "review",
-                    "resource",
                     "medication",
                     "protocol",
                     "insurance_plan",
@@ -19181,198 +18870,6 @@
         "summary": "Get Regimen",
         "tags": [
           "health"
-        ]
-      }
-    },
-    "/resources": {
-      "get": {
-        "operationId": "resources_list",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ResourceRead"
-                  },
-                  "title": "Response Resources List",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "summary": "List All",
-        "tags": [
-          "resources"
-        ]
-      },
-      "post": {
-        "operationId": "resources_create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResourceCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Create",
-        "tags": [
-          "resources"
-        ]
-      }
-    },
-    "/resources/{item_id}": {
-      "delete": {
-        "operationId": "resources_delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete",
-        "tags": [
-          "resources"
-        ]
-      },
-      "get": {
-        "operationId": "resources_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Get One",
-        "tags": [
-          "resources"
-        ]
-      },
-      "patch": {
-        "operationId": "resources_update",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "item_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Item Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResourceUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ResourceRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Update",
-        "tags": [
-          "resources"
         ]
       }
     },

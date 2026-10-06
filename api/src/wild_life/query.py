@@ -46,7 +46,6 @@ from wild_life.models import (
     Person,
     Effort,
     Protocol,
-    Resource,
     Review,
     Routine,
     Task,
@@ -66,7 +65,6 @@ TYPE_TO_MODEL: dict[str, type[Any]] = {
     "metric_group": MetricGroup,
     "moment": Moment,
     "review": Review,
-    "resource": Resource,
     "medication": Medication,
     "protocol": Protocol,
     "insurance_plan": InsurancePlan,
@@ -110,7 +108,6 @@ SEARCH_FIELDS: dict[str, tuple[str, list[str]]] = {
     "protocol": ("name", ["name", "category", "purpose", "adjustments"]),
     "insurance_plan": ("name", ["name", "network", "member_id"]),
     "allergy": ("substance", ["substance", "reaction"]),
-    "resource": ("title", ["title", "resource_type", "url", "description"]),
     "review": (
         "review_type",
         ["observations", "decisions", "risks", "follow_up_actions"],

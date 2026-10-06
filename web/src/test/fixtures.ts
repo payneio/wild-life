@@ -13,7 +13,6 @@ import type {
   Organization,
   Effort,
   Protocol,
-  Resource,
   Review,
   Routine,
   Task,
@@ -59,16 +58,6 @@ export const TASK: Task = {
   scope_id: "33333333-3333-3333-3333-333333333333",
 }
 
-
-export const RESOURCE: Resource = {
-  ...BASE,
-  title: "Passport renewal form DS-82",
-  url: "https://travel.state.gov/ds82",
-  resource_type: "document",
-  description: "Mail-in renewal, needs a 2x2 photo",
-  entity_type: null,
-  entity_id: null,
-}
 
 export const LOCATION: Location = {
   ...BASE,
@@ -398,7 +387,6 @@ export const FIXTURES: Record<string, Entity> = {
   metric: METRIC,
   metricGroup: METRIC_GROUP,
   task: TASK,
-  resource: RESOURCE,
   location: LOCATION,
   area: AREA,
   review: REVIEW,
