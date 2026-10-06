@@ -98,10 +98,14 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
 
       <RecordSection title="Placement & ownership">
         {/* One home: an area for an effort at the top, another effort for one
-            inside it. Choosing either moves it there — the API clears the
-            other, so a move never leaves two homes behind. */}
-        <F.Ref field="area_id" label="Area" lookup="area" />
-        <F.Ref field="parent_id" label="Within" lookup="effort" />
+            inside it — one field, because it is one fact. Its area when it is
+            nested is in the breadcrumb above, read up the tree. */}
+        <F.Home
+          homes={[
+            { type: "effort", field: "parent_id" },
+            { type: "area", field: "area_id" },
+          ]}
+        />
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
         <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" />
       </RecordSection>

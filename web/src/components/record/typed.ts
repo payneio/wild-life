@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import type { EntityType } from "@/services/api/types"
 import {
   RecordCheckbox,
   RecordDate,
@@ -8,6 +9,7 @@ import {
   RecordPhone,
   RecordRecurrence,
   RecordRef,
+  RecordHome,
   RecordRoot,
   RecordAttendees,
   RecordMultiSelect,
@@ -82,5 +84,10 @@ export function recordFields<T>() {
     Attendees: RecordAttendees as (p: { field: K; label?: string }) => ReactNode,
     /** Owns the entity_type/entity_id pair, so it takes no `field`. */
     Root: RecordRoot,
+    /** One home across exclusive FK columns (`area_id` / `parent_id`). */
+    Home: RecordHome as (p: {
+      label?: string
+      homes: readonly { type: EntityType; field: K }[]
+    }) => ReactNode,
   }
 }

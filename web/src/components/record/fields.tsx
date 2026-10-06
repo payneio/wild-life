@@ -525,6 +525,45 @@ export function RecordRoot({
 }
 
 /**
+ * One home held in two mutually exclusive FK columns — an effort sits in an
+ * area *or* in another effort, never both and never neither.
+ *
+ * Two pickers for one fact read wrong both ways: the Area box stood empty on
+ * every nested effort, which looks like "no area" when the area is one hop up,
+ * and choosing an area silently moved the effort out of its parent. This shows
+ * the one home there is and moves it in one choice; the column not chosen is
+ * cleared in the same write. Required, so there is no "none".
+ */
+export function RecordHome({
+  label = "Within",
+  homes,
+}: {
+  label?: string
+  /** Each kind of home and the column that holds it, in display order. */
+  homes: readonly { type: EntityType; field: string }[]
+}) {
+  const { row, save } = useFields(homes.map((h) => h.field))
+  const current = homes.find((h) => row[h.field] != null)
+  return (
+    <Wrap label={label} full>
+      <RootField
+        entityType={current?.type ?? null}
+        entityId={current ? ((row[current.field] as string | null) ?? null) : null}
+        types={homes.map((h) => h.type)}
+        required
+        onSave={(body) =>
+          save(
+            Object.fromEntries(
+              homes.map((h) => [h.field, h.type === body.entity_type ? body.entity_id : null]),
+            ),
+          )
+        }
+      />
+    </Wrap>
+  )
+}
+
+/**
  * A chip-toggle set over a string[] column.
  *
  * The generic editor had no `multiselect` case at all, so `timing` and
