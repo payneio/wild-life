@@ -66,8 +66,12 @@ expected, so an active effort with nothing available is *stalled*;
 `monitoring` says it is held without expecting work — a condition you carry, a
 relationship you keep — and is never stalled; `someday` is not committed to at
 all (GTD's Someday/Maybe), kept and reviewed but out of every reading of what you
-could do now. Moving between them is how one effort changes character and keeps
-one history: a lipids effort is monitored, then pushed on, then monitored again.
+could do now. **A pause nests**: an effort paused, put off or ended expects
+nothing it holds — no step of its protocols, no routine filed on it — and
+neither does anything inside it, because pausing an effort, a protocol and a
+single routine are one decision at three scopes. A declared pause therefore
+never reads, later, as the silence of a lapse. Moving between them is how one
+effort changes character and keeps one history: a lipids effort is monitored, then pushed on, then monitored again.
 The push itself — a statin trial, a twelve-week exercise block — is a protocol
 or a handful of tasks filed on the effort, not an effort of its own: an effort
 is a unit of attention, and splitting one concern into an effort per attempt

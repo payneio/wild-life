@@ -296,6 +296,9 @@ export const REGISTRY: Record<string, EntityDef> = {
     { mode: "soft-backref", label: "Panels", type: "metric_group", hideWhenEmpty: true },
     { mode: "fk-children", label: "Medications", type: "medication", fkField: "effort_id", hideWhenEmpty: true },
     { mode: "fk-children", label: "Protocols", type: "protocol", fkField: "effort_id", hideWhenEmpty: true },
+    // A routine filed on the effort itself, outside any protocol — a weekly
+    // review, a walk. Areas had this list and efforts did not.
+    { mode: "fk-children", label: "Routines", type: "routine", fkField: "effort_id" },
   ] },
   // Tightest first, though the API now guarantees only one is ever set.
   task: { key: "task", label: "Task", crud: tasks, fields: TASK_FIELDS, title: (e) => e.title, parent: (e) => scopeOf(e), entityType: "task", titleField: "title", quickCreate: true, detail: TaskRecord, relations: [

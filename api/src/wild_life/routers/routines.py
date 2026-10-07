@@ -11,7 +11,7 @@ from wild_life.db.session import get_session
 from wild_life.record_moments import instant, record_routine_instance
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
-from wild_life.rules import expected_on
+from wild_life.rules import dormant_efforts, expected_on
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.routines import (
     DoseLogCreate,
@@ -164,7 +164,7 @@ async def _open_slot(
         if routine.protocol_id
         else None
     )
-    expected = expected_on(routine, protocol, day)
+    expected = expected_on(routine, protocol, day, await dormant_efforts(session))
     if not expected:
         return None
     # A skipped slot is open: taking it after all overwrites the decision.

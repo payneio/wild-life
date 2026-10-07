@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { Plus, X } from "lucide-react"
 import { StatusBadge } from "@/components/cells"
 import { Section } from "@/components/detail/kit"
@@ -22,6 +22,9 @@ export function RelatedPanel({
   spec,
   targetDef,
   compact = false,
+  hideEmpty = false,
+  startAdding = false,
+  rowExtra,
 }: {
   parent: Entity
   parentType: EntityType
@@ -32,6 +35,12 @@ export function RelatedPanel({
    * the panel is read for what is there, not for each row of it.
    */
   compact?: boolean
+  /** Draw nothing while there is nothing — the list is offered elsewhere. */
+  hideEmpty?: boolean
+  /** Open the picker on arrival: the panel was summoned to add to it. */
+  startAdding?: boolean
+  /** What the row says beyond its name — a routine's standing, say. */
+  rowExtra?: (row: Entity) => ReactNode
 }) {
   const parentRow = parent as unknown as Record<string, unknown>
   const params =
@@ -46,7 +55,7 @@ export function RelatedPanel({
   // still asking reads as data that is missing (CSTF's 14 resources showed as 0).
   const loading = listed.isLoading
   const update = targetDef.crud.useUpdate()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(startAdding)
   const [shown, setShown] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
 
@@ -62,6 +71,7 @@ export function RelatedPanel({
     : []
   const offered = !spec.hideWhenEmpty || involves.includes(spec.type)
   if (items.length === 0 && !offered) return null
+  if (hideEmpty && !startAdding && !loading && items.length === 0) return null
 
   // A panel that lists rows it doesn't own the link to shows them and stops —
   // no Add, no unlink. An empty one would be a control with nothing behind it.
@@ -159,7 +169,10 @@ export function RelatedPanel({
                 >
                   {String(targetDef.title(row))}
                 </EntityRef>
-                {status && <StatusBadge status={status} />}
+                {rowExtra?.(row)}
+                {/* The default says nothing on every row; a status shows when
+                    it is something other than live. */}
+                {status && status !== "active" && <StatusBadge status={status} />}
                 {!readOnly && !linkRequired && (
                   <button
                     type="button"

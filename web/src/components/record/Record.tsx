@@ -382,6 +382,13 @@ export function Record({
                 )}
                 {def.entityType && <Backlinks type={def.entityType} id={entity.id} />}
               </div>
+              {/* With no panel, the timestamps close the column. */}
+              {aside === undefined && (
+                <div className="border-t border-slate-100 pt-3 text-xs text-slate-400">
+                  Created {formatInstant(entity.created_at)} · Updated{" "}
+                  {formatInstant(entity.updated_at)}
+                </div>
+              )}
             </div>
             )}
           </div>

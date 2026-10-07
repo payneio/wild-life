@@ -1,0 +1,27 @@
+import { useQuery } from "@tanstack/react-query"
+import { apiClient } from "@/services/api/client"
+import type { components } from "@/services/api/schema.gen"
+
+export type ScopeAttention = components["schemas"]["ScopeAttention"]
+export type RoutineStanding = components["schemas"]["RoutineStanding"]
+
+/** How far back the API counts silence (`routers/standing.LOOKBACK_DAYS`). */
+export const LOOKBACK_DAYS = 60
+
+/** How often a scope expects examining, when it last was, and whether overdue. */
+export function useScopeAttention(type: "area" | "effort", id: string) {
+  return useQuery({
+    // Under "reviews", so finishing a review refreshes it.
+    queryKey: ["reviews", "attention", type, id],
+    queryFn: () => apiClient.get<ScopeAttention>(`/standing/scope/${type}/${id}`),
+  })
+}
+
+/** Every routine a scope holds — directly or through a protocol — and how it stands. */
+export function useRoutineStanding(type: "area" | "effort", id: string) {
+  return useQuery({
+    // Under "routines" so logging a step refreshes it.
+    queryKey: ["routines", "standing", type, id],
+    queryFn: () => apiClient.get<RoutineStanding[]>(`/standing/routines?${type}_id=${id}`),
+  })
+}

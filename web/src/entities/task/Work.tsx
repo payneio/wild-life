@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query"
 import {
   Check,
   Clock,
-  MoreHorizontal,
   Pause,
   Play,
   Repeat,
@@ -11,6 +10,7 @@ import {
   CalendarDays,
 } from "lucide-react"
 import { AssignmentBar } from "@/components/AssignmentBar"
+import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
 import { Sheet } from "@/components/Sheet"
@@ -23,7 +23,6 @@ import { useTaskAct } from "@/services/api/hooks"
 import { STATUS_MOVE } from "@/entities/task/status"
 import { useSelfPersonId } from "@/services/api/identity"
 import { dayLabel, formatTime, isOverdue, type CalendarDay, type WallTime } from "@/lib/date"
-import { cn } from "@/lib/utils"
 import type { DropCause, Priority, Task } from "@/services/api/types"
 
 const F = recordFields<Task>()
@@ -83,7 +82,6 @@ type Entry = { is_open: boolean; state: string }
  */
 export function TaskWork({ task }: { task: Task }) {
   const [open, setOpen] = useState<Act | null>(null)
-  const [menu, setMenu] = useState(false)
   const close = () => setOpen(null)
   const act = useTaskAct()
   const self = useSelfPersonId()
@@ -116,50 +114,79 @@ export function TaskWork({ task }: { task: Task }) {
   const accountable = row.accountable_owner_id as string
   const entry = assignment?.entry ?? null
 
-  const facts: ReactNode[] = []
-  const fact = (key: string, to: Act | null, body: ReactNode, tone = "") =>
-    facts.push(
-      to ? (
-        <button
-          key={key}
-          type="button"
-          onClick={() => setOpen(to)}
-          className={cn("rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-200", tone)}
-        >
-          {body}
-        </button>
-      ) : (
-        <span key={key} className={cn("rounded-full bg-slate-100 px-2.5 py-1 text-xs text-slate-700", tone)}>
-          {body}
-        </span>
-      ),
-    )
-  if (!ended && status === "in_progress") fact("status", null, "In progress", "bg-indigo-50 text-indigo-700")
-  if (sched) fact("sched", "schedule", <>For {dayLabel(sched)}{time ? `, ${formatTime(time)}` : ""}</>)
-  if (notBefore) fact("nb", "window", <>Not before {dayLabel(notBefore)}</>)
-  if (due)
-    fact("due", "window", <>Due {dayLabel(due)}</>, !ended && isOverdue(due) ? "bg-red-50 text-red-700" : "")
-  if (!ended && task.unavailable_because === "blocked") fact("waits", "waits", "Waiting", "bg-amber-50 text-amber-800")
-  if (entry?.is_open) fact("offer", "handoff", <>Offer {entry.state}</>, "bg-amber-50 text-amber-800")
-  if (self && responsible && responsible !== self)
-    fact("held", "handoff", <>Held by <RefName kind="people" id={responsible} /></>)
-  if (self && accountable && accountable !== self)
-    fact("acc", "handoff", <>Accountable: <RefName kind="people" id={accountable} /></>)
-  if (row.acceptance_required) fact("accept", "handoff", "Needs acceptance")
-  if (row.recurrence)
-    fact("rep", "repeat", <><Repeat size={11} className="mr-1 inline" />Repeats {String(row.recurrence)}</>)
-  if (row.estimated_minutes)
-    fact("est", "estimate", <><Clock size={11} className="mr-1 inline" />~{String(row.estimated_minutes)} min</>)
-  if (row.priority && row.priority !== "medium")
-    fact("pri", "priority", <>{String(row.priority)} priority</>, row.priority === "urgent" || row.priority === "high" ? "bg-amber-50 text-amber-800" : "")
+  const go = (a: Act) => () => setOpen(a)
+  const facts: ReactNode[] = [
+    !ended && status === "in_progress" && (
+      <Fact key="status" tone="accent">
+        In progress
+      </Fact>
+    ),
+    sched && (
+      <Fact key="sched" onOpen={go("schedule")}>
+        For {dayLabel(sched)}
+        {time ? `, ${formatTime(time)}` : ""}
+      </Fact>
+    ),
+    notBefore && (
+      <Fact key="nb" onOpen={go("window")}>
+        Not before {dayLabel(notBefore)}
+      </Fact>
+    ),
+    due && (
+      <Fact key="due" tone={!ended && isOverdue(due) ? "late" : "plain"} onOpen={go("window")}>
+        Due {dayLabel(due)}
+      </Fact>
+    ),
+    !ended && task.unavailable_because === "blocked" && (
+      <Fact key="waits" tone="warn" onOpen={go("waits")}>
+        Waiting
+      </Fact>
+    ),
+    entry?.is_open && (
+      <Fact key="offer" tone="warn" onOpen={go("handoff")}>
+        Offer {entry.state}
+      </Fact>
+    ),
+    self && responsible && responsible !== self && (
+      <Fact key="held" onOpen={go("handoff")}>
+        Held by <RefName kind="people" id={responsible} />
+      </Fact>
+    ),
+    self && accountable && accountable !== self && (
+      <Fact key="acc" onOpen={go("handoff")}>
+        Accountable: <RefName kind="people" id={accountable} />
+      </Fact>
+    ),
+    !!row.acceptance_required && (
+      <Fact key="accept" onOpen={go("handoff")}>
+        Needs acceptance
+      </Fact>
+    ),
+    !!row.recurrence && (
+      <Fact key="rep" onOpen={go("repeat")}>
+        <Repeat size={11} className="mr-1 inline" />
+        Repeats {String(row.recurrence)}
+      </Fact>
+    ),
+    !!row.estimated_minutes && (
+      <Fact key="est" onOpen={go("estimate")}>
+        <Clock size={11} className="mr-1 inline" />~{String(row.estimated_minutes)} min
+      </Fact>
+    ),
+    !!row.priority && row.priority !== "medium" && (
+      <Fact
+        key="pri"
+        tone={row.priority === "urgent" || row.priority === "high" ? "warn" : "plain"}
+        onOpen={go("priority")}
+      >
+        {String(row.priority)} priority
+      </Fact>
+    ),
+  ]
 
   return (
     <div className="space-y-3">
-      {facts.length > 0 && (
-        <div data-testid="task-facts" className="flex flex-wrap gap-1.5">
-          {facts}
-        </div>
-      )}
+      <Facts testId="task-facts">{facts}</Facts>
 
       <div className="flex flex-wrap items-center gap-1.5">
         {ended ? (
@@ -193,31 +220,11 @@ export function TaskWork({ task }: { task: Task }) {
             </Button>
           </>
         )}
-        <div className="relative">
-          <Button variant="ghost" size="sm" aria-label="More actions" onClick={() => setMenu((v) => !v)}>
-            <MoreHorizontal size={16} />
-          </Button>
-          {menu && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenu(false)} />
-              <div className="absolute right-0 z-20 mt-1 w-52 rounded-xl border border-slate-200 bg-surface p-1 shadow-lg">
-                {MORE.filter(([a]) => !(ended && a === "drop")).map(([a, label]) => (
-                  <button
-                    key={a}
-                    type="button"
-                    onClick={() => {
-                      setMenu(false)
-                      setOpen(a)
-                    }}
-                    className="block w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            </>
+        <MoreActs
+          items={MORE.filter(([a]) => !(ended && a === "drop")).map(
+            ([a, label]) => [label, go(a)] as [string, () => void],
           )}
-        </div>
+        />
       </div>
 
       {/* The sheets. Mounted always, shown one at a time — see `Sheet`. */}

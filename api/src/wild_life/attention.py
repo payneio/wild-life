@@ -140,6 +140,14 @@ class Attention:
             cur = self._parent.get(cur)
         return None
 
+    def knows(self, ref: str) -> bool:
+        """Whether this scope exists in the loaded tree."""
+        return ref in self._parent
+
+    def declares_cadence(self, ref: str) -> bool:
+        """Whether the scope sets its own cadence rather than inheriting one."""
+        return bool(self._own.get(ref))
+
     def last_examined(self, ref: str) -> date | None:
         return self._examined.get(ref)
 

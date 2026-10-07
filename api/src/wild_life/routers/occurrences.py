@@ -40,7 +40,7 @@ from wild_life.models.moments import CalendarRecord, Moment, MomentLink
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RuleLink
 from wild_life.recurrence import expand
-from wild_life.rules import project
+from wild_life.rules import dormant_efforts, project
 from wild_life.routers.moments import _reconcile_links as reconcile_links
 from wild_life.schemas.common import MomentKind
 from wild_life.schemas.moments import CalendarRecordRead, MomentLinkRef, Occurrence
@@ -254,12 +254,13 @@ async def collect(
                 )
             )
 
+    dormant = await dormant_efforts(session)
     for rule, protocol in rule_rows:
         if scoped is not None and not any(
             link.entity_id == linked_id for link in rule_links[rule.id]
         ):
             continue
-        for occ in project(rule, protocol, since.date(), until.date()):
+        for occ in project(rule, protocol, since.date(), until.date(), dormant):
             if (rule.id, occ.start) in claimed:
                 continue  # a stored row already speaks for this slot
             if not (since <= occ.start <= until):

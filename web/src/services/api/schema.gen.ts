@@ -2221,6 +2221,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/standing/routines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Routine Standing
+         * @description Every routine the scope holds directly, or through a protocol it holds.
+         */
+        get: operations["standing_routines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/standing/scope/{scope_type}/{scope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scope Attention */
+        get: operations["standing_scope"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stream": {
         parameters: {
             query?: never;
@@ -3307,8 +3344,17 @@ export interface components {
             baseline: number | null;
             /** Days Remaining */
             days_remaining: number | null;
+            /**
+             * Inert
+             * @default false
+             */
+            inert: boolean;
             /** Is Stale */
             is_stale: boolean;
+            /** Last Holds */
+            last_holds?: boolean | null;
+            /** Last Judged At */
+            last_judged_at?: Instant | null;
             /** Latest At */
             latest_at: Instant | null;
             /** Latest Value */
@@ -5723,6 +5769,24 @@ export interface components {
             /** Week Of Month */
             week_of_month: number | null;
         };
+        /** RoutineStanding */
+        RoutineStanding: {
+            /** Last Done */
+            last_done: CalendarDay | null;
+            /** Live */
+            live: boolean;
+            /** Medication Id */
+            medication_id: string | null;
+            /** Missed In A Row */
+            missed_in_a_row: number;
+            /** Protocol Id */
+            protocol_id: string | null;
+            /**
+             * Routine Id
+             * Format: uuid
+             */
+            routine_id: string;
+        };
         /** RoutineUpdate */
         RoutineUpdate: {
             /** Amount */
@@ -5785,6 +5849,17 @@ export interface components {
         RsvpBody: {
             /** Status */
             status: string;
+        };
+        /** ScopeAttention */
+        ScopeAttention: {
+            /** Cadence */
+            cadence: string | null;
+            /** Inherited */
+            inherited: boolean;
+            /** Last Examined */
+            last_examined: CalendarDay | null;
+            /** Overdue By */
+            overdue_by: number | null;
         };
         /**
          * SendInvitesResult
@@ -11400,6 +11475,70 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    standing_routines: {
+        parameters: {
+            query?: {
+                effort_id?: string | null;
+                area_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineStanding"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    standing_scope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_type: "area" | "effort";
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeAttention"];
                 };
             };
             /** @description Validation Error */

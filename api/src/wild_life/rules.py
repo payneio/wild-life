@@ -27,6 +27,11 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
+
+from wild_life.models.core import Effort
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 
@@ -39,13 +44,47 @@ _WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 _DORMANT = frozenset({"paused", "archived", "completed", "cancelled"})
 
 
+# Effort statuses under which nothing it holds is expected: paused, not
+# committed to, or over. `monitoring` is not here — a condition you carry still
+# takes its doses — and neither is `waiting`, which is about work, not regimen.
+EFFORT_DORMANT = frozenset({"paused", "someday", "completed", "cancelled"})
+
+
+async def dormant_efforts(session: AsyncSession) -> frozenset:
+    """Efforts that expect nothing: dormant themselves, or inside one that is.
+
+    Pause nests the way efforts do. Pausing an effort, a protocol or a single
+    routine are three scopes of one decision, and a pause declared at the top
+    must not read, a week later, as silence at the bottom (S9).
+    """
+    base = (
+        select(Effort.id).where(Effort.status.in_(EFFORT_DORMANT)).cte(recursive=True)
+    )
+    child = aliased(Effort)
+    tree = base.union(select(child.id).join(base, child.parent_id == base.c.id))
+    return frozenset((await session.execute(select(tree.c.id))).scalars().all())
+
+
 def in_window(start: date | None, end: date | None, day: date) -> bool:
     return (start is None or start <= day) and (end is None or end >= day)
 
 
-def is_live(rule: Routine, protocol: Protocol | None, day: date) -> bool:
-    """Whether the rule is in force on ``day``, before asking about cadence."""
+def is_live(
+    rule: Routine,
+    protocol: Protocol | None,
+    day: date,
+    dormant: frozenset = frozenset(),
+) -> bool:
+    """Whether the rule is in force on ``day``, before asking about cadence.
+
+    ``dormant`` is `dormant_efforts`: a rule filed under a paused effort, or in a
+    protocol that is, expects nothing however live it is itself.
+    """
     if rule.status in _DORMANT:
+        return False
+    if rule.effort_id in dormant or (
+        protocol is not None and protocol.effort_id in dormant
+    ):
         return False
     if not in_window(rule.start_date, rule.end_date, day):
         return False
@@ -118,7 +157,12 @@ def is_due(rule: Routine, anchor: date | None, day: date) -> bool:
     return True
 
 
-def expected_on(rule: Routine, protocol: Protocol | None, day: date) -> list[str]:
+def expected_on(
+    rule: Routine,
+    protocol: Protocol | None,
+    day: date,
+    dormant: frozenset = frozenset(),
+) -> list[str]:
     """The slots this rule expects on ``day`` — empty when it expects nothing.
 
     Slots are first-class: a twice-daily medication expects two occurrences, and
@@ -126,7 +170,7 @@ def expected_on(rule: Routine, protocol: Protocol | None, day: date) -> list[str
     occurrence, because a habit you either did or didn't is not a rule that
     expects nothing.
     """
-    if not is_live(rule, protocol, day):
+    if not is_live(rule, protocol, day, dormant):
         return []
     if not is_due(rule, anchor_for(rule, protocol), day):
         return []
@@ -193,7 +237,11 @@ def _slot_time(slot: str) -> time | None:
 
 
 def project(
-    rule: Routine, protocol: Protocol | None, start: date, end: date
+    rule: Routine,
+    protocol: Protocol | None,
+    start: date,
+    end: date,
+    dormant: frozenset = frozenset(),
 ) -> list[Occurrence]:
     """Every occurrence this rule expects in [start, end], as instants.
 
@@ -207,7 +255,7 @@ def project(
     out: list[Occurrence] = []
     day = start
     while day <= end:
-        for slot in expected_on(rule, protocol, day):
+        for slot in expected_on(rule, protocol, day, dormant):
             if slot == "":
                 begins = datetime.combine(day, time(0, 0), tzinfo=zone)
                 out.append(

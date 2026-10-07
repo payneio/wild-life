@@ -22,7 +22,7 @@ from wild_life.models.health import Medication
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 from wild_life.rules import expected_days as _rule_expected_days
-from wild_life.rules import expected_on, is_due
+from wild_life.rules import dormant_efforts, expected_on, is_due
 from wild_life.schemas.health import RegimenEntry
 
 __all__ = ["compute_regimen", "expected_days", "is_due"]
@@ -58,13 +58,14 @@ async def compute_regimen(session: AsyncSession, day: date) -> list[RegimenEntry
         )
     ).all()
 
+    dormant = await dormant_efforts(session)
     seen: dict[tuple, RegimenEntry] = {}
     for routine, med, proto in rows:
         if routine.kind not in REGIMEN_KINDS:
             continue
         # Liveness, cadence and slots in one call — including the slotless habit,
         # which still expects one checkable occurrence.
-        slots = expected_on(routine, proto, day)
+        slots = expected_on(routine, proto, day, dormant)
         if not slots:
             continue
         label = med.name if med is not None else routine.name

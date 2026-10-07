@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wild_life.attention import Attention, scope_ref
 from wild_life.db.session import get_session
 from wild_life.derivations import series_for
 from wild_life.models.intentions import TaskObjective
@@ -129,7 +130,27 @@ async def evaluate_outcome(
     if outcome.by_when is not None:
         result["days_remaining"] = (outcome.by_when - today).days
 
+    # The judgement history's newest entry: what S18 answers in one click, and
+    # what a claim with no metric has instead of a reading.
+    last = (
+        await session.execute(
+            select(OutcomeEvaluation)
+            .where(OutcomeEvaluation.outcome_id == outcome_id)
+            .order_by(OutcomeEvaluation.evaluated_at.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if last is not None:
+        result["last_judged_at"] = last.evaluated_at
+        result["last_holds"] = last.holds
+
     if outcome.metric_id is None:
+        # S19: with no metric, only a review can change its truth — and with
+        # no cadence on its scope or above, nothing will ever ask.
+        att = await Attention.load(session)
+        result["inert"] = (
+            att.cadence(scope_ref(outcome.entity_type, outcome.entity_id)) is None
+        )
         return result
 
     metric = await session.get(Metric, outcome.metric_id)

@@ -1,28 +1,38 @@
-import { Record, RecordSection } from "@/components/record/Record"
-import { ReviewThisScope } from "@/components/ReviewThisScope"
+import { useState } from "react"
+import { Fact, Facts, MoreActs } from "@/components/acts"
+import { RefName } from "@/components/cells"
 import { EffortBoard } from "@/components/detail/planning"
 import { EffortOutcomesAround } from "@/components/EffortOutcomesAround"
+import { OutcomesHere } from "@/components/OutcomesHere"
+import { Record, RecordSection } from "@/components/record/Record"
+import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
+import { ScopeContents } from "@/components/ScopeContents"
+import { ReviewFact, ReviewNow, ReviewSummary } from "@/components/ScopeReview"
+import { Sheet } from "@/components/Sheet"
+import { dayLabel, type CalendarDay } from "@/lib/date"
 import { EFFORT_STATUS, HEALTH_CATEGORY, PRIORITIES } from "@/services/api/enums"
+import { useSelfPersonId } from "@/services/api/identity"
 import { REGISTRY } from "@/services/api/registry"
 import type { Effort, Entity } from "@/services/api/types"
 
 const F = recordFields<Effort>()
 
+type Act = "status" | "move" | "handoff" | "dates" | "review" | "priority" | "clinical"
 
 /**
  * An effort is anything you have decided to give attention to — a campaign you
- * are mounting, a concern you keep, a condition you carry — at any depth. One
- * layout serves all of them, because the differences between the two rungs it
- * replaced were finishability, a facet one side carried, or an accident
+ * are mounting, a concern you keep, a condition you carry — at any depth
  * (`api/docs/domain.md` → Effort).
  *
- * The board leads, because this is a container you operate: everything at or
- * beneath it is worked from here, which is what S51 asks for. Whether it can
- * finish is its status, so there is no kind to choose; the progress ring and
- * the target countdown appear only once there is a target to be counted down
- * to. The clinical parts appear because the effort has them (`involves`),
- * never because something checked which area you are in.
+ * The page is for working it, so the work leads: the board, with everything at
+ * or beneath it (S51), and what the effort holds — routines, protocols,
+ * medications, metrics — in view with how each stands (S9). Above both, what it
+ * means (purpose) and what must become true (outcomes, S18/S19). Its properties
+ * are read far more than changed — status, owners and its place in the tree
+ * changed a few times a year across all efforts — so they are a line of facts,
+ * shown only when they say something, and acts behind "⋯". Review is the one
+ * act in view: examining the scope is its own act (S20).
  */
 export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () => void }) {
   const effort = entity as Effort
@@ -56,70 +66,146 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
             <F.Title field="name" placeholder="Effort name" />
           </RecordSection>
           {/* Under the name, because it says what the name means — and since
-              resources retired, where its things live. What must be *true* is
-              the Outcomes count at the side. */}
+              resources retired, where its things live. */}
           <RecordSection>
             <F.Textarea field="purpose" label="Purpose" minRows={2} />
           </RecordSection>
-        </>
-      }
-      // Read on most visits, changed on few: at the side, where they can be
-      // seen without being scrolled past on the way to the work.
-      aside={
-        <>
-          <RecordSection>
-            <F.Select field="status" label="Status" options={EFFORT_STATUS} />
-            <F.Select field="priority" label="Priority" options={PRIORITIES} />
-            {/* One home: an area for an effort at the top, another effort for
-                one inside it — one field, because it is one fact. Its area when
-                it is nested is in the breadcrumb above, read up the tree. */}
-            <F.Home
-              homes={[
-                { type: "effort", field: "parent_id" },
-                { type: "area", field: "area_id" },
-              ]}
-            />
-          </RecordSection>
-
-          <RecordSection title="Ownership">
-            <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
-            <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" required />
-          </RecordSection>
-
-          <RecordSection title="Dates">
-            <F.Date field="start_date" label="Started" />
-            <F.Date field="ended_date" label="Ended" />
-          </RecordSection>
-
-          {/* How often this expects to be *examined* — a different question
-              from whether work happened inside it — and beside it, how you
-              satisfy it. Recording the examination is what clears the scope
-              from the neglect detector. Usually blank: the cadence inherits
-              from the nearest effort or area above that declares one. */}
-          <RecordSection title="Review">
-            <F.Text field="review_frequency" label="Frequency" placeholder="inherits" />
-            <ReviewThisScope type="effort" id={entity.id} />
-          </RecordSection>
-
-          {/* The health facet, offered once an effort says it's clinical —
-              it has a category, or it involves medications. Not any `involves`:
-              a protocol is a regimen of steps, and a work effort that runs one
-              is not thereby a condition. */}
-          {(effort.category || effort.involves.includes("medication")) && (
-            <RecordSection title="Clinical">
-              <F.Select field="category" label="Category" options={HEALTH_CATEGORY} />
-            </RecordSection>
-          )}
+          <OutcomesHere type="effort" id={entity.id} kind="target" />
+          <EffortActs effort={effort} />
         </>
       }
     >
-      {/* The board leads the Work tab, because this is a container you
-          operate: everything at or beneath it is worked from here (S51). */}
       <EffortBoard entity={entity} />
-
-      {/* The claims filed above and beneath this one. Its own are the Outcomes
-          count at the side. */}
+      {/* The claims filed above and beneath this one. */}
       <EffortOutcomesAround effort={effort} />
+      <ScopeContents def={REGISTRY.effort} entity={entity} type="effort" />
     </Record>
+  )
+}
+
+const STATUS_TONE: Record<string, "plain" | "accent" | "warn"> = {
+  monitoring: "accent",
+  paused: "warn",
+  waiting: "warn",
+}
+
+function EffortActs({ effort }: { effort: Effort }) {
+  const [open, setOpen] = useState<Act | null>(null)
+  const close = () => setOpen(null)
+  const go = (a: Act) => () => setOpen(a)
+  const self = useSelfPersonId()
+  const { row } = useFields([
+    "status",
+    "priority",
+    "start_date",
+    "ended_date",
+    "accountable_owner_id",
+    "responsible_lead_id",
+    "category",
+  ])
+  const status = row.status as Effort["status"]
+  const started = row.start_date as CalendarDay | null
+  const ended = row.ended_date as CalendarDay | null
+  const accountable = row.accountable_owner_id as string
+  const lead = row.responsible_lead_id as string
+  // The health facet, offered once an effort says it's clinical.
+  const clinical = !!row.category || effort.involves.includes("medication")
+
+  return (
+    <div className="space-y-3">
+      <Facts>
+        {[
+          status !== "active" && (
+            <Fact key="status" tone={STATUS_TONE[status] ?? "plain"} onOpen={go("status")}>
+              {status}
+            </Fact>
+          ),
+          <ReviewFact key="review" type="effort" id={effort.id} onOpen={go("review")} />,
+          started && (
+            <Fact key="start" onOpen={go("dates")}>
+              Started {dayLabel(started)}
+            </Fact>
+          ),
+          ended && (
+            <Fact key="end" onOpen={go("dates")}>
+              Ended {dayLabel(ended)}
+            </Fact>
+          ),
+          self && accountable !== self && (
+            <Fact key="acc" onOpen={go("handoff")}>
+              Accountable: <RefName kind="people" id={accountable} />
+            </Fact>
+          ),
+          self && lead !== self && (
+            <Fact key="lead" onOpen={go("handoff")}>
+              Led by <RefName kind="people" id={lead} />
+            </Fact>
+          ),
+          !!row.priority && row.priority !== "medium" && (
+            <Fact key="pri" onOpen={go("priority")}>
+              {String(row.priority)} priority
+            </Fact>
+          ),
+          !!row.category && (
+            <Fact key="cat" onOpen={go("clinical")}>
+              {String(row.category).replace(/_/g, " ")}
+            </Fact>
+          ),
+        ]}
+      </Facts>
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <ReviewNow type="effort" id={effort.id} />
+        <MoreActs
+          items={[
+            ["Status", go("status")],
+            ["Move to…", go("move")],
+            ["Hand off…", go("handoff")],
+            ["Dates", go("dates")],
+            ["Review cadence", go("review")],
+            ["Priority", go("priority")],
+            ...(clinical ? ([["Clinical category", go("clinical")]] as [string, () => void][]) : []),
+          ]}
+        />
+      </div>
+
+      <Sheet open={open === "status"} title="Status" onClose={close}>
+        {/* What is expected of you now: work (active), held without work
+            (monitoring), not committed to (someday). */}
+        <F.Select field="status" label="Status" options={EFFORT_STATUS} />
+      </Sheet>
+      <Sheet open={open === "move"} title="Move to…" onClose={close}>
+        {/* One home: an area at the top, another effort inside it — one field,
+            because it is one fact. */}
+        <F.Home
+          homes={[
+            { type: "effort", field: "parent_id" },
+            { type: "area", field: "area_id" },
+          ]}
+        />
+      </Sheet>
+      <Sheet open={open === "handoff"} title="Hand off" onClose={close}>
+        <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
+        <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" required />
+      </Sheet>
+      <Sheet open={open === "dates"} title="Dates" onClose={close}>
+        <F.Date field="start_date" label="Started" />
+        <F.Date field="ended_date" label="Ended" />
+      </Sheet>
+      <Sheet open={open === "review"} title="Review" onClose={close}>
+        <ReviewSummary type="effort" id={effort.id} />
+        {/* How often this expects to be *examined* — a different question from
+            whether work happened inside it. Usually blank: the cadence
+            inherits from the nearest effort or area above that declares one. */}
+        <F.Text field="review_frequency" label="Cadence" placeholder="inherits" />
+        <ReviewNow type="effort" id={effort.id} />
+      </Sheet>
+      <Sheet open={open === "priority"} title="Priority" onClose={close}>
+        <F.Select field="priority" label="Priority" options={PRIORITIES} />
+      </Sheet>
+      <Sheet open={open === "clinical"} title="Clinical category" onClose={close}>
+        <F.Select field="category" label="Category" options={HEALTH_CATEGORY} />
+      </Sheet>
+    </div>
   )
 }

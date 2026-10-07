@@ -2145,9 +2145,37 @@
             ],
             "title": "Days Remaining"
           },
+          "inert": {
+            "default": false,
+            "title": "Inert",
+            "type": "boolean"
+          },
           "is_stale": {
             "title": "Is Stale",
             "type": "boolean"
+          },
+          "last_holds": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Holds"
+          },
+          "last_judged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Judged At"
           },
           "latest_at": {
             "anyOf": [
@@ -10437,6 +10465,69 @@
         "title": "RoutineRead",
         "type": "object"
       },
+      "RoutineStanding": {
+        "properties": {
+          "last_done": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Done"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "medication_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Medication Id"
+          },
+          "missed_in_a_row": {
+            "title": "Missed In A Row",
+            "type": "integer"
+          },
+          "protocol_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Id"
+          },
+          "routine_id": {
+            "format": "uuid",
+            "title": "Routine Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "routine_id",
+          "protocol_id",
+          "medication_id",
+          "live",
+          "last_done",
+          "missed_in_a_row"
+        ],
+        "title": "RoutineStanding",
+        "type": "object"
+      },
       "RoutineUpdate": {
         "properties": {
           "amount": {
@@ -10786,6 +10877,56 @@
           "status"
         ],
         "title": "RsvpBody",
+        "type": "object"
+      },
+      "ScopeAttention": {
+        "properties": {
+          "cadence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cadence"
+          },
+          "inherited": {
+            "title": "Inherited",
+            "type": "boolean"
+          },
+          "last_examined": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Examined"
+          },
+          "overdue_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue By"
+          }
+        },
+        "required": [
+          "cadence",
+          "inherited",
+          "last_examined",
+          "overdue_by"
+        ],
+        "title": "ScopeAttention",
         "type": "object"
       },
       "SendInvitesResult": {
@@ -19625,6 +19766,134 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/standing/routines": {
+      "get": {
+        "description": "Every routine the scope holds directly, or through a protocol it holds.",
+        "operationId": "standing_routines",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "effort_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Effort Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "area_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Area Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoutineStanding"
+                  },
+                  "title": "Response Standing Routines",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Routine Standing",
+        "tags": [
+          "standing"
+        ]
+      }
+    },
+    "/standing/scope/{scope_type}/{scope_id}": {
+      "get": {
+        "operationId": "standing_scope",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "area",
+                "effort"
+              ],
+              "title": "Scope Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scope_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scope Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScopeAttention"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scope Attention",
+        "tags": [
+          "standing"
         ]
       }
     },

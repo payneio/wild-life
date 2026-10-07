@@ -51,6 +51,7 @@ from wild_life.routers import (
     push,
     reminders,
     reviews,
+    standing,
     routines,
     search,
     stream,
@@ -207,6 +208,7 @@ app.include_router(moments.router)
 app.include_router(moments.images_router)
 app.include_router(occurrences.router)
 app.include_router(reviews.router)
+app.include_router(standing.router)
 app.include_router(health_routes.router)
 app.include_router(protocols.router)
 app.include_router(history.router)

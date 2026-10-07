@@ -82,6 +82,13 @@ class Evaluation(BaseModel):
     """
 
     state: str
+    #: Nothing can ever change this claim's truth: no metric, and no review
+    #: cadence on its scope or above it. Permitted and reported (S19).
+    inert: bool = False
+    #: Your latest judgement of it, for claims judged at review (S18): whether it
+    #: held — null for "looked, couldn't tell" — and when. Both null if never.
+    last_judged_at: datetime | None = None
+    last_holds: bool | None = None
     # The reading the verdict rests on.
     latest_value: float | None
     latest_at: datetime | None

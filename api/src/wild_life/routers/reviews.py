@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import regimen
+from wild_life import rules, regimen
 from wild_life.attention import CADENCE_DAYS, Attention, scope_ref
 from wild_life import docket
 from wild_life.db.session import get_session
@@ -416,6 +416,7 @@ async def review_dashboard(
 
     # Low medication adherence over the trailing window (done vs expected doses).
     adh_start = today - timedelta(days=ADHERENCE_DAYS)
+    dormant = await rules.dormant_efforts(session)
     low_adherence = []
     for r in await _rows(
         session,
@@ -423,13 +424,11 @@ async def review_dashboard(
     ):
         med = await session.get(Medication, r.medication_id)
         proto = await session.get(Protocol, r.protocol_id)
-        # Only judge adherence for a med whose protocol is currently live.
-        if med is None or proto is None or proto.paused:
-            continue
-        if not (
-            (proto.start_date is None or proto.start_date <= today)
-            and (proto.end_date is None or proto.end_date >= today)
-        ):
+        # Only judge adherence for a step that is live today — the same reading
+        # Today and the calendar make. This checked the protocol's pause alone,
+        # so a paused routine, or one under a paused effort, was reported as
+        # missed doses: a declared pause read as silence (S9).
+        if med is None or proto is None or not rules.is_live(r, proto, today, dormant):
             continue
         anchor = proto.start_date or r.created_at.date()
         expected = regimen.expected_days(r, anchor, max(adh_start, anchor), today)

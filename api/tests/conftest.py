@@ -360,9 +360,20 @@ def temp_data_dir(tmp_path: Path) -> Generator[Path, None, None]:
 
 @pytest.fixture
 def client(temp_data_dir: Path) -> Generator[TestClient, None, None]:
-    """Create a test client with isolated data directory."""
+    """Create a test client with isolated data directory.
+
+    Each TestClient runs its own event loop, and asyncpg connections belong to
+    the loop that opened them: left in the shared pool, they can be neither
+    reused by the next test nor closed by anything but the garbage collector,
+    so a run held up to a hundred open — the server's limit — and failed
+    whichever test asked for the hundred-and-first. Disposing the pool on this
+    loop, before it closes, hands them back.
+    """
+    from wild_life.db.session import engine
+
     with TestClient(app) as client:
         yield client
+        client.portal.call(engine.dispose)
 
 
 @pytest.fixture
