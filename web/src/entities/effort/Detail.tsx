@@ -49,67 +49,75 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
         // nothing without the list beside it (S13).
         "position",
       ]}
+      mainLabel="Work"
+      head={
+        <>
+          <RecordSection>
+            <F.Title field="name" placeholder="Effort name" />
+          </RecordSection>
+          {/* Under the name, because it says what the name means — and since
+              resources retired, where its things live. What must be *true* is
+              the Outcomes count at the side. */}
+          <RecordSection>
+            <F.Textarea field="purpose" label="Purpose" minRows={2} />
+          </RecordSection>
+        </>
+      }
+      // Read on most visits, changed on few: at the side, where they can be
+      // seen without being scrolled past on the way to the work.
+      aside={
+        <>
+          <RecordSection>
+            <F.Select field="status" label="Status" options={EFFORT_STATUS} />
+            <F.Select field="priority" label="Priority" options={PRIORITIES} />
+            {/* One home: an area for an effort at the top, another effort for
+                one inside it — one field, because it is one fact. Its area when
+                it is nested is in the breadcrumb above, read up the tree. */}
+            <F.Home
+              homes={[
+                { type: "effort", field: "parent_id" },
+                { type: "area", field: "area_id" },
+              ]}
+            />
+          </RecordSection>
+
+          <RecordSection title="Ownership">
+            <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
+            <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" />
+          </RecordSection>
+
+          <RecordSection title="Dates">
+            <F.Date field="start_date" label="Started" />
+            <F.Date field="ended_date" label="Ended" />
+          </RecordSection>
+
+          {/* How often this expects to be *examined* — a different question
+              from whether work happened inside it — and beside it, how you
+              satisfy it. Recording the examination is what clears the scope
+              from the neglect detector. Usually blank: the cadence inherits
+              from the nearest effort or area above that declares one. */}
+          <RecordSection title="Review">
+            <F.Text field="review_frequency" label="Frequency" placeholder="inherits" />
+            <ReviewThisScope type="effort" id={entity.id} />
+          </RecordSection>
+
+          {/* The health facet, offered once an effort says it's clinical.
+              `category` is the one field that only means something for those. */}
+          {(effort.category || effort.involves.length > 0) && (
+            <RecordSection title="Clinical">
+              <F.Select field="category" label="Category" options={HEALTH_CATEGORY} />
+            </RecordSection>
+          )}
+        </>
+      }
     >
-      <RecordSection>
-        <F.Title field="name" placeholder="Effort name" />
-      </RecordSection>
-
-      {/* Under the name, because it says what the name means — and since
-          resources retired, where its things live. What must be *true* is the
-          Outcomes panel below. */}
-      <RecordSection>
-        <F.Textarea field="purpose" label="Purpose" minRows={3} />
-      </RecordSection>
-
-      {/* Above the board, so "whether it can finish" stays where you left it as
-          the subtree beneath it grows (S51). */}
-      <RecordSection>
-        <F.Select field="status" label="Status" options={EFFORT_STATUS} />
-        <F.Select field="priority" label="Priority" options={PRIORITIES} />
-      </RecordSection>
-
+      {/* The board leads the Work tab, because this is a container you
+          operate: everything at or beneath it is worked from here (S51). */}
       <EffortBoard entity={entity} />
 
       {/* The claims filed above and beneath this one. Its own are the Outcomes
-          panel further down. */}
+          count at the side. */}
       <EffortOutcomesAround effort={effort} />
-
-      <RecordSection title="Dates">
-        <F.Date field="start_date" label="Started" />
-        <F.Date field="ended_date" label="Ended" />
-        {/* How often this expects to be *examined* — a different question from
-            whether work happened inside it. Usually left blank: the cadence
-            inherits from the nearest effort or area above that declares one. */}
-        <F.Text field="review_frequency" label="Review frequency" placeholder="inherits" />
-      </RecordSection>
-
-      {/* The cadence above says how often; this is how you satisfy it. Recording
-          the examination is what clears the scope from the neglect detector. */}
-      <RecordSection columns={false}>
-        <ReviewThisScope type="effort" id={entity.id} />
-      </RecordSection>
-
-      {/* The health facet, offered once an effort says it's clinical. `category`
-          is the one field that only means something for those. */}
-      {(effort.category || effort.involves.length > 0) && (
-        <RecordSection title="Clinical">
-          <F.Select field="category" label="Category" options={HEALTH_CATEGORY} />
-        </RecordSection>
-      )}
-
-      <RecordSection title="Placement & ownership">
-        {/* One home: an area for an effort at the top, another effort for one
-            inside it — one field, because it is one fact. Its area when it is
-            nested is in the breadcrumb above, read up the tree. */}
-        <F.Home
-          homes={[
-            { type: "effort", field: "parent_id" },
-            { type: "area", field: "area_id" },
-          ]}
-        />
-        <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
-        <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" />
-      </RecordSection>
     </Record>
   )
 }

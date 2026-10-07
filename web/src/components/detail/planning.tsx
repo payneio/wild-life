@@ -34,7 +34,7 @@ import { formatBand, formatInstant, localDay, todayISO, ymd } from "@/lib/format
 import { agoLabel, asDay, formatDate, type CalendarDay } from "@/lib/date"
 import { StatusBadge } from "@/components/cells"
 import { routeFor } from "@/services/api/routes"
-import { byLifecycle } from "@/services/api/lifecycle"
+import { byLifecycle, isTerminal } from "@/services/api/lifecycle"
 
 // Task's detail surface moved to `entities/task/Detail.tsx` — it composes the
 // `Record` primitives directly instead of inserting a fragment below the generic
@@ -151,15 +151,7 @@ export function EffortBoard({ entity }: { entity: Entity }) {
           rows={byScope.get(effort.id) ?? []}
           nextId={effort.next_action_task_id}
         />
-        {(children.get(effort.id) ?? []).map((child) => (
-          <ChildGroup
-            key={child.id}
-            effort={child}
-            siblings={children.get(effort.id) ?? []}
-            byScope={byScope}
-            children={children}
-          />
-        ))}
+        <ChildGroups parentId={effort.id} byScope={byScope} children={children} />
         {/* An effort inside this one is made here, beside the others, rather
             than in a panel further down that listed the same children a second
             time in a different order (S51). */}
@@ -244,6 +236,59 @@ function ScopeTasks({
 }
 
 /**
+ * An effort's children on its board: the unfinished ones as groups, the
+ * finished ones folded behind one line. A completed child is part of the record
+ * and none of the work, and drawn among the live ones it pushed them down.
+ */
+function ChildGroups({
+  parentId,
+  byScope,
+  children,
+}: {
+  parentId: string
+  byScope: Map<string, Task[]>
+  children: Map<string, Effort[]>
+}) {
+  const [showFinished, setShowFinished] = useState(false)
+  const all = children.get(parentId) ?? []
+  const finished = all.filter((c) => isTerminal("effort", c.status))
+  const going = all.filter((c) => !isTerminal("effort", c.status))
+  return (
+    <>
+      {going.map((child) => (
+        <ChildGroup
+          key={child.id}
+          effort={child}
+          siblings={going}
+          byScope={byScope}
+          children={children}
+        />
+      ))}
+      {finished.length > 0 &&
+        (showFinished ? (
+          finished.map((child) => (
+            <ChildGroup
+              key={child.id}
+              effort={child}
+              siblings={finished}
+              byScope={byScope}
+              children={children}
+            />
+          ))
+        ) : (
+          <button
+            type="button"
+            onClick={() => setShowFinished(true)}
+            className="text-xs font-medium text-slate-400 hover:text-slate-600"
+          >
+            {finished.length} finished ›
+          </button>
+        ))}
+    </>
+  )
+}
+
+/**
  * A child effort, as a group on its parent's board. Open while it is live,
  * folded once it is paused, waiting or over — its work is still one click away,
  * but a parent's page should lead with what can move.
@@ -259,8 +304,12 @@ function ChildGroup({
   byScope: Map<string, Task[]>
   children: Map<string, Effort[]>
 }) {
+  // Open only where you are working: live, and something happened in it in
+  // the last fortnight (S49's horizon). A quiet child is one line until asked.
   const live = effort.status === "active" || effort.status === "monitoring"
-  const [open, setOpen] = useState(live)
+  const recent =
+    !!effort.last_activity_date && (daysFromToday(asDay(effort.last_activity_date)) ?? -99) >= -14
+  const [open, setOpen] = useState(live && recent)
   const update = efforts.useUpdate()
   const first = siblings[0]
   const href = routeFor("effort", effort.id)
@@ -320,15 +369,7 @@ function ChildGroup({
             rows={byScope.get(effort.id) ?? []}
             nextId={effort.next_action_task_id}
           />
-          {(children.get(effort.id) ?? []).map((child) => (
-            <ChildGroup
-              key={child.id}
-              effort={child}
-              siblings={children.get(effort.id) ?? []}
-              byScope={byScope}
-              children={children}
-            />
-          ))}
+          <ChildGroups parentId={effort.id} byScope={byScope} children={children} />
         </div>
       )}
     </div>

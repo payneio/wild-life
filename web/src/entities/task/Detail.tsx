@@ -95,11 +95,50 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         // is expressed by dragging on the board and nowhere else.
         "position",
       ]}
+      head={
+        <>
+          <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+            <F.Title field="title" placeholder="What needs doing?" />
+          </div>
+          <RecordSection>
+            <F.Textarea field="description" label="Description" />
+          </RecordSection>
+        </>
+      }
+      // Where it lives, who holds it, and why it ended: each read on a visit,
+      // set once. The tab keeps what you come here to change.
+      aside={
+        <>
+          <RecordSection title="Where it lives">
+            {/* One scope, at whatever altitude — usually a project, sometimes an
+                area for a single action that has no project and should not have one
+                invented for it. Three separate pickers implied a task could sit in
+                three places, which is how the copies drifted apart. */}
+            <F.Root label="Scope" typeField="scope_type" idField="scope_id" types={TASK_SCOPES} />
+          </RecordSection>
+          <RecordSection title="Ownership">
+            {/* The four moves, above the fields they move. A picker alone sets who
+                is holding it while saying nothing about whether they agreed —
+                which is why a decline was unrecordable and three weeks of silence
+                looked like three weeks of work. */}
+            <div>
+              <AssignmentBar task={entity as unknown as Task} />
+            </div>
+            <F.Ref field="responsible_id" label="Responsible" lookup="people" />
+            <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
+            <F.Checkbox field="acceptance_required" label="Requires acceptance" />
+          </RecordSection>
+          {/* Why this ended, when it has. `discharged` is written by completing;
+              `abandoned` and `voided` look identical in a status and are the
+              distinction valence attaches to — dropping something you should never
+              have committed to is good judgement, letting it rot is not. */}
+          <RecordSection title="Ending">
+            <F.Text field="ending_cause" label="Cause" placeholder="open" />
+            <F.Textarea field="ending_note" label="Why" />
+          </RecordSection>
+        </>
+      }
     >
-      <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-        <F.Title field="title" placeholder="What needs doing?" />
-      </div>
-
       {/* The command surface sits directly under the title: status, priority and
           dates are what you come here to change, so they lead rather than
           trailing fifteen reference fields. */}
@@ -138,49 +177,15 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         <F.Recurrence field="recurrence" label="Recurrence" />
       </RecordSection>
 
-      <RecordSection title="Detail">
-        <F.Textarea field="description" label="Description" />
-      </RecordSection>
-
-      <RecordSection title="Where it lives">
-        {/* One scope, at whatever altitude — usually a project, sometimes an
-            area for a single action that has no project and should not have one
-            invented for it. Three separate pickers implied a task could sit in
-            three places, which is how the copies drifted apart. */}
-        <F.Root label="Scope" typeField="scope_type" idField="scope_id" types={TASK_SCOPES} />
-      </RecordSection>
-
       <RecordSection title="Waits on" columns={false}>
         <TaskBlockers task={entity as unknown as Task} />
       </RecordSection>
 
-      {/* Why this ended, when it has. `discharged` is written by completing;
-          `abandoned` and `voided` look identical in a status and are the
-          distinction valence attaches to — dropping something you should never
-          have committed to is good judgement, letting it rot is not. */}
       {/* What this is for. Optional, and deliberately says nothing about
           whether the objective holds — completing every contributing task does
           not make a claim true. */}
       <RecordSection title="Serves" columns={false}>
         <TaskObjectives taskId={entity.id} />
-      </RecordSection>
-
-      <RecordSection title="Ending">
-        <F.Text field="ending_cause" label="Cause" placeholder="open" />
-        <F.Textarea field="ending_note" label="Why" />
-      </RecordSection>
-
-      <RecordSection title="Ownership">
-        {/* The four moves, above the fields they move. A picker alone sets who
-            is holding it while saying nothing about whether they agreed —
-            which is why a decline was unrecordable and three weeks of silence
-            looked like three weeks of work. */}
-        <div className="sm:col-span-2">
-          <AssignmentBar task={entity as unknown as Task} />
-        </div>
-        <F.Ref field="responsible_id" label="Responsible" lookup="people" />
-        <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
-        <F.Checkbox field="acceptance_required" label="Requires acceptance" />
       </RecordSection>
     </Record>
   )

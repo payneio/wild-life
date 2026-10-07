@@ -1,9 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react"
 import { Check, GitMerge, NotebookPen, RotateCcw, Trash2 } from "lucide-react"
 import { Backlinks } from "@/components/Backlinks"
 import { Log } from "@/components/Log"
 import { Section } from "@/components/detail/kit"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
 import { MergeDialog } from "@/components/MergeDialog"
 import { isMergeable } from "@/services/api/mergeable"
 import { routeFor } from "@/services/api/routes"
@@ -41,6 +50,9 @@ export function Record({
   omit = [],
   ownsLog = false,
   onCoverage,
+  head,
+  aside,
+  mainLabel = "Details",
   children,
 }: {
   def: EntityDef
@@ -68,6 +80,20 @@ export function Record({
   ownsLog?: boolean
   /** Test seam: receives the unrendered, unexcused keys. */
   onCoverage?: (missing: string[]) => void
+  /**
+   * What the record *is* — its name and the sentence that says what the name
+   * means. Passing it opts into the frame built for frequency of use: this
+   * always on top; `children` and the Log as two tabs beneath it; and `aside`,
+   * the properties read on most visits and changed on few, in a panel to the
+   * right (a "Details" row under the head on a phone). The pattern is Linear's
+   * and GitHub's: the work in the column, the metadata at its side. Not
+   * dialogs — a status you read every visit should not cost a click to see.
+   */
+  head?: ReactNode
+  /** The properties panel. Fields placed here lay out in one column. */
+  aside?: ReactNode
+  /** The first tab's name — "Work" on an effort. */
+  mainLabel?: string
   children: ReactNode
 }) {
   const update = def.crud.useUpdate()
@@ -81,10 +107,41 @@ export function Record({
   // they are two different things: where the page is, and where you are typing.
   const logRef = useRef<HTMLDivElement>(null)
   const [focusLog, setFocusLog] = useState(0)
+  // Which tab, in the URL: a link or the back button lands where you were.
+  const [params, setParams] = useSearchParams()
+  const tab = params.get("tab") === "log" ? "log" : "main"
+  const setTab = useCallback(
+    (t: "main" | "log") =>
+      setParams(
+        (prev) => {
+          const next = new URLSearchParams(prev)
+          if (t === "log") next.set("tab", "log")
+          else next.delete("tab")
+          return next
+        },
+        { replace: true },
+      ),
+    [setParams],
+  )
+  const [asideOpen, setAsideOpen] = useState(false)
+  const tabbed = head !== undefined
+  // A hidden composer cannot take focus, and the tab change is a navigation
+  // that commits after this handler — so the focus waits for the tab to show.
+  const focusWhenShown = useRef(false)
   const writeInLog = useCallback(() => {
+    if (tabbed && tab !== "log") {
+      focusWhenShown.current = true
+      setTab("log")
+      return
+    }
     logRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })
     setFocusLog((n) => n + 1)
-  }, [])
+  }, [tabbed, tab, setTab])
+  useEffect(() => {
+    if (tab !== "log" || !focusWhenShown.current) return
+    focusWhenShown.current = false
+    setFocusLog((n) => n + 1)
+  }, [tab])
 
   const save = useCallback(
     (field: string, value: unknown) =>
@@ -188,6 +245,97 @@ export function Record({
         </div>
       </div>
 
+      {tabbed ? (
+        <RecordContext.Provider value={ctx}>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+            <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">{head}</div>
+
+            {aside !== undefined && (
+              <button
+                type="button"
+                onClick={() => setAsideOpen((v) => !v)}
+                aria-expanded={asideOpen}
+                className="text-left text-xs font-medium text-slate-500 hover:text-slate-800 lg:hidden"
+              >
+                Details {asideOpen ? "▴" : "▾"}
+              </button>
+            )}
+
+            {/* Both mounted: hidden on a phone until asked for, always shown at
+                the side on a wide screen. */}
+            <aside
+              className={`${asideOpen ? "" : "hidden"} space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:self-start lg:border-l lg:border-slate-100 lg:pl-6`}
+            >
+              <AsideContext.Provider value={true}>
+                {aside}
+                {def.entityType &&
+                  def.relations?.map((spec, i) => {
+                    const targetDef = REGISTRY_BY_TYPE[spec.type]
+                    if (!targetDef) return null
+                    return (
+                      <RelatedPanel
+                        key={`${spec.mode}:${spec.label}:${i}`}
+                        parent={entity}
+                        parentType={def.entityType!}
+                        spec={spec}
+                        targetDef={targetDef}
+                        compact
+                      />
+                    )
+                  })}
+                <div className="border-t border-slate-100 pt-3 text-[11px] text-slate-400">
+                  Created {formatInstant(entity.created_at)}
+                  <br />
+                  Updated {formatInstant(entity.updated_at)}
+                </div>
+              </AsideContext.Provider>
+            </aside>
+
+            <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
+              <div role="tablist" className="flex gap-4 border-b border-slate-200">
+                {(
+                  [
+                    ["main", mainLabel],
+                    ["log", "Log"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    role="tab"
+                    type="button"
+                    aria-selected={tab === key}
+                    onClick={() => setTab(key)}
+                    className={`-mb-px border-b-2 px-0.5 pb-2 text-sm font-medium transition ${
+                      tab === key
+                        ? "border-indigo-600 text-slate-900"
+                        : "border-transparent text-slate-500 hover:text-slate-800"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {/* Both panels stay mounted and the other is hidden, so a draft
+                  in the composer survives switching, and the Log is there to
+                  be written into whichever tab is showing. */}
+              <div role="tabpanel" hidden={tab !== "main"} className="space-y-5">
+                {children}
+              </div>
+              <div role="tabpanel" hidden={tab !== "log"} ref={logRef} className="space-y-5">
+                {def.entityType && (
+                  <Log
+                    subject={{ type: def.entityType, id: entity.id }}
+                    base="/moments"
+                    focusSignal={focusLog}
+                  />
+                )}
+                {def.entityType && <Backlinks type={def.entityType} id={entity.id} />}
+              </div>
+            </div>
+          </div>
+        </RecordContext.Provider>
+      ) : (
+        <>
       {/* The entity's own layout */}
       <RecordContext.Provider value={ctx}>{children}</RecordContext.Provider>
 
@@ -251,6 +399,8 @@ export function Record({
       <div className="border-t border-slate-100 pt-3 text-xs text-slate-400">
         Created {formatInstant(entity.created_at)} · Updated {formatInstant(entity.updated_at)}
       </div>
+        </>
+      )}
 
       {merging && def.entityType && isMergeable(def.entityType) && (
         <MergeDialog
@@ -295,6 +445,9 @@ export function RecordLog({
   )
 }
 
+/** True inside a record's properties panel. */
+const AsideContext = createContext(false)
+
 /** A titled group of fields inside a record layout. */
 export function RecordSection({
   title,
@@ -308,6 +461,8 @@ export function RecordSection({
   /** Lay children out in the two-column field grid (the default). */
   columns?: boolean
 }) {
+  // One column in the properties panel, whatever was asked for: it is 17rem.
+  const inAside = useContext(AsideContext)
   return (
     <section className="space-y-2">
       {(title || action) && (
@@ -320,7 +475,11 @@ export function RecordSection({
           {action}
         </div>
       )}
-      <div className={columns ? "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2" : undefined}>
+      <div
+        className={
+          columns && !inAside ? "grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2" : inAside ? "space-y-3" : undefined
+        }
+      >
         {children}
       </div>
     </section>

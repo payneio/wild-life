@@ -12,17 +12,21 @@ import type { CalendarDay, Instant } from "@/lib/date"
 // --- section ----------------------------------------------------------------
 export function Section({
   title,
+  heading,
   action,
   children,
 }: {
   title?: string
+  /** Rendered in place of `title` when the heading is itself a control. */
+  heading?: ReactNode
   action?: ReactNode
   children: ReactNode
 }) {
   return (
     <section className="space-y-2">
-      {(title || action) && (
+      {(title || heading || action) && (
         <div className="flex items-center justify-between gap-2">
+          {heading}
           {title && (
             <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
               {title}

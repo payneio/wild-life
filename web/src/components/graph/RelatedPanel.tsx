@@ -21,11 +21,17 @@ export function RelatedPanel({
   parentType,
   spec,
   targetDef,
+  compact = false,
 }: {
   parent: Entity
   parentType: EntityType
   spec: RelationSpec
   targetDef: EntityDef
+  /**
+   * In a record's properties panel: the heading is a count you open, because
+   * the panel is read for what is there, not for each row of it.
+   */
+  compact?: boolean
 }) {
   const parentRow = parent as unknown as Record<string, unknown>
   const params =
@@ -41,6 +47,7 @@ export function RelatedPanel({
   const loading = listed.isLoading
   const update = targetDef.crud.useUpdate()
   const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
 
   // Whether an *empty* panel is offered at all.
@@ -94,7 +101,23 @@ export function RelatedPanel({
 
   return (
     <Section
-      title={loading ? spec.label : `${spec.label} · ${items.length}`}
+      title={
+        compact ? undefined : loading ? spec.label : `${spec.label} · ${items.length}`
+      }
+      heading={
+        compact && (
+          <button
+            type="button"
+            onClick={() => setShown((v) => !v)}
+            aria-expanded={shown}
+            disabled={items.length === 0}
+            className="text-[11px] font-semibold uppercase tracking-wide text-slate-400 hover:text-slate-700 disabled:hover:text-slate-400"
+          >
+            {loading ? spec.label : `${spec.label} · ${items.length}`}
+            {items.length > 0 && (shown ? " ▴" : " ▾")}
+          </button>
+        )
+      }
       action={
         !readOnly && (
           <button
@@ -111,11 +134,11 @@ export function RelatedPanel({
       {/* Some objects can't be made from a title alone — an event needs a when.
           Those bring their own capture surface; the picker above still links an
           existing one. */}
-      {targetDef.capture && spec.mode === "soft-backref" && (
+      {(!compact || shown) && targetDef.capture && spec.mode === "soft-backref" && (
         <targetDef.capture root={{ type: parentType, id: parent.id }} />
       )}
 
-      {loading ? (
+      {compact && !shown ? null : loading ? (
         <p className="text-sm text-slate-400">Loading…</p>
       ) : items.length === 0 ? (
         <p className="text-sm text-slate-400">None yet.</p>

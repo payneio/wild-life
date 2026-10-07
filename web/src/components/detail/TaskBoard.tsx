@@ -207,6 +207,7 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
   const move = useMoveTask()
   const [pending, setPending] = useState<Pending>({})
   const [dragging, setDragging] = useState<Task | null>(null)
+  const [showDone, setShowDone] = useState(false)
 
   // A guess applies only while the server still disagrees with it — derived at
   // render rather than cleared in an effect, so there's no window where the row
@@ -379,9 +380,24 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
       <div className="space-y-3">
         {SECTIONS.map((s) => {
           const list = bySection[s.key]
-          // A status nobody on this project is in doesn't need a heading — but
-          // the two drop targets always show, or there'd be nowhere to drop.
-          if (list.length === 0 && !s.drop) return null
+          // An empty section is not drawn — until a drag is under way, when the
+          // two drop targets appear so there is somewhere to drop. A heading per
+          // empty status was most of a child group's height on a busy effort.
+          if (list.length === 0 && !(s.drop && dragging)) return null
+          // Finished work folds to one line: it is the record, not the work.
+          // 169 done tasks drew a scrolling box on every visit (2026-10-07).
+          if (s.key === "done" && !showDone) {
+            return (
+              <button
+                key={s.key}
+                type="button"
+                onClick={() => setShowDone(true)}
+                className="text-xs font-medium text-slate-400 hover:text-slate-600"
+              >
+                {list.length} done ›
+              </button>
+            )
+          }
           return (
             <SectionShell
               key={s.key}

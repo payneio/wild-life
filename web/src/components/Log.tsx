@@ -7,6 +7,7 @@ import { MentionChip } from "@/components/MentionChip"
 import { MentionText } from "@/components/MentionText"
 import { MomentComposer } from "@/components/MomentComposer"
 import { Card, EmptyState } from "@/components/ui/primitives"
+import { Clamp } from "@/components/Clamp"
 import { useListFilter, type FilterDef, type ListConfig } from "@/lib/listFilter"
 import type { Body } from "@/services/api/crud"
 import {
@@ -167,7 +168,9 @@ const ProseEntry = memo(function ProseEntry({
 
       {moment.title && <h3 className="text-sm font-semibold text-slate-900">{moment.title}</h3>}
 
-      <MentionText>{moment.body || "_Empty entry._"}</MentionText>
+      <Clamp open={focused}>
+        <MentionText>{moment.body || "_Empty entry._"}</MentionText>
+      </Clamp>
 
       <Involves moment={moment} scope={scope} />
 
