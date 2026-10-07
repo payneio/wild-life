@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { ChevronDown } from "lucide-react"
+import { ArrowLeftRight, Check, ChevronDown, X, type LucideIcon } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
 import { MentionText } from "@/components/MentionText"
 import { apiClient } from "@/services/api/client"
@@ -140,6 +140,15 @@ function SmallCluster({ moments, edge }: { moments: Moment[]; edge: Edge }) {
   )
 }
 
+/** The act a closing line records, as its mark. One square for all three said
+ *  only "something closed" — a completed task read the same as a note about
+ *  it, since both carry the task's name. Colour still keys the legend. */
+const MEDIUM_MARK: Partial<Record<MomentKind, LucideIcon>> = {
+  completion: Check,
+  withdrawal: X,
+  exchange: ArrowLeftRight,
+}
+
 /** Something that closed. A line — it has an outcome, not content. */
 function MediumRow({ moment, edge }: { moment: Moment; edge: Edge }) {
   const resolve = useEntityResolver()
@@ -149,14 +158,26 @@ function MediumRow({ moment, edge }: { moment: Moment; edge: Edge }) {
       className={`group flex items-center gap-2.5 rounded-r-lg border-l-2 py-1 pl-2 transition hover:bg-slate-100/60 ${edge.dim}`}
       style={{ borderColor: edge.color }}
     >
-      <span
-        className="h-2 w-2 shrink-0 rounded-[2px]"
-        style={{ background: colorOf(moment.kind) }}
-      />
+      <MediumMark kind={moment.kind} />
       <span className="min-w-0 flex-1 truncate text-sm text-slate-600 group-hover:text-slate-900">
         {describeMoment(moment, resolve)}
       </span>
     </Link>
+  )
+}
+
+function MediumMark({ kind }: { kind: MomentKind }) {
+  const Mark = MEDIUM_MARK[kind]
+  if (!Mark)
+    return <span className="h-2 w-2 shrink-0 rounded-[2px]" style={{ background: colorOf(kind) }} />
+  return (
+    <Mark
+      size={14}
+      strokeWidth={2.5}
+      aria-label={KIND_LABEL[kind]}
+      className="-mx-0.5 shrink-0"
+      style={{ color: colorOf(kind) }}
+    />
   )
 }
 
