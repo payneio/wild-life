@@ -54,6 +54,13 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
         <F.Title field="name" placeholder="Effort name" />
       </RecordSection>
 
+      {/* Under the name, because it says what the name means — and since
+          resources retired, where its things live. What must be *true* is the
+          Outcomes panel below. */}
+      <RecordSection>
+        <F.Textarea field="purpose" label="Purpose" minRows={3} />
+      </RecordSection>
+
       {/* Above the board, so "whether it can finish" stays where you left it as
           the subtree beneath it grows (S51). */}
       <RecordSection>
@@ -66,12 +73,6 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
       {/* The claims filed above and beneath this one. Its own are the Outcomes
           panel further down. */}
       <EffortOutcomesAround effort={effort} />
-
-      <RecordSection>
-        {/* What this is and what it is for, in one statement. What must be
-            *true* is the Outcomes panel below. */}
-        <F.Textarea field="purpose" label="Purpose" minRows={3} />
-      </RecordSection>
 
       <RecordSection title="Dates">
         <F.Date field="start_date" label="Started" />
