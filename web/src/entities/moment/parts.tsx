@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import { Bot, ChevronRight } from "lucide-react"
 import { RecordSection } from "@/components/record/Record"
 import { useField, useFields } from "@/components/record/context"
@@ -132,36 +132,6 @@ export function Description({ defaultOpen = false }: { defaultOpen?: boolean }) 
       </button>
       {open && <F.Markdown field="body" label="" minRows={4} />}
     </RecordSection>
-  )
-}
-
-/**
- * The machinery, folded.
- *
- * The raw instants, the intention window and the withdrawal are how you *change*
- * a moment; `When` above is how you read one. Once the answer is stated in words
- * at the top, three date inputs and an empty "no earlier than" are the second
- * most prominent thing on a drawer you opened to check a time.
- *
- * Hidden with a class rather than unmounted: the coverage suite asserts every
- * key the row carries renders somewhere, and a field that exists only after a
- * click is a field that can be quietly dropped.
- */
-export function Fold({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  return (
-    <div className="border-t border-slate-100 pt-2">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="flex items-center gap-1.5 text-xs text-slate-400 transition hover:text-slate-600"
-      >
-        <ChevronRight size={13} className={open ? "rotate-90 transition" : "transition"} />
-        {label}
-      </button>
-      <div className={open ? "mt-2 space-y-4" : "hidden"}>{children}</div>
-    </div>
   )
 }
 

@@ -53,6 +53,7 @@ export function Record({
   head,
   aside,
   mainLabel = "Details",
+  tabs = true,
   children,
 }: {
   def: EntityDef
@@ -94,6 +95,12 @@ export function Record({
   aside?: ReactNode
   /** The first tab's name — "Work" on an effort. */
   mainLabel?: string
+  /**
+   * Whether the layout and the Log are tabs, or one column. Tabs where they are
+   * separate activities — an effort's board and its Log. One column where they
+   * are one: working a task is reading its brief and writing beneath it.
+   */
+  tabs?: boolean
   children: ReactNode
 }) {
   const update = def.crud.useUpdate()
@@ -129,14 +136,14 @@ export function Record({
   // that commits after this handler — so the focus waits for the tab to show.
   const focusWhenShown = useRef(false)
   const writeInLog = useCallback(() => {
-    if (tabbed && tab !== "log") {
+    if (tabbed && tabs && tab !== "log") {
       focusWhenShown.current = true
       setTab("log")
       return
     }
     logRef.current?.scrollIntoView({ block: "start", behavior: "smooth" })
     setFocusLog((n) => n + 1)
-  }, [tabbed, tab, setTab])
+  }, [tabbed, tabs, tab, setTab])
   useEffect(() => {
     if (tab !== "log" || !focusWhenShown.current) return
     focusWhenShown.current = false
@@ -294,6 +301,23 @@ export function Record({
               </AsideContext.Provider>
             </aside>
 
+            {!tabs ? (
+              <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
+                {children}
+                {def.entityType && (
+                  <div ref={logRef}>
+                    <Section title="Log">
+                      <Log
+                        subject={{ type: def.entityType, id: entity.id }}
+                        base="/moments"
+                        focusSignal={focusLog}
+                      />
+                    </Section>
+                  </div>
+                )}
+                {def.entityType && <Backlinks type={def.entityType} id={entity.id} />}
+              </div>
+            ) : (
             <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
               <div role="tablist" className="flex gap-4 border-b border-slate-200">
                 {(
@@ -335,6 +359,7 @@ export function Record({
                 {def.entityType && <Backlinks type={def.entityType} id={entity.id} />}
               </div>
             </div>
+            )}
           </div>
         </RecordContext.Provider>
       ) : (

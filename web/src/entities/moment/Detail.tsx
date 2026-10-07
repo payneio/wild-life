@@ -11,7 +11,8 @@ import { KIND_LABEL } from "@/lib/moments"
 import { REGISTRY } from "@/services/api/registry"
 import { useEntityResolver } from "@/services/api/mentions"
 import { OccasionDetail } from "@/entities/moment/Occasion"
-import { Description, Fold, Provenance, When, WrittenBy } from "@/entities/moment/parts"
+import { Description, Provenance, When, WrittenBy } from "@/entities/moment/parts"
+import { Fold } from "@/components/record/Fold"
 import type { Entity, EntityType, Moment, MomentLink, MomentRole } from "@/services/api/types"
 
 const F = recordFields<Moment>()

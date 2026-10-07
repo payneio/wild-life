@@ -21,7 +21,8 @@ import {
 import { useEntityResolver, type MentionResult } from "@/services/api/mentions"
 import { REGISTRY } from "@/services/api/registry"
 import { showActionToast } from "@/lib/toast"
-import { Description, Fold, Provenance, When, WrittenBy } from "@/entities/moment/parts"
+import { Description, Provenance, When, WrittenBy } from "@/entities/moment/parts"
+import { Fold } from "@/components/record/Fold"
 import type { CalendarRecord, Entity, Moment, MomentLink } from "@/services/api/types"
 
 const F = recordFields<Moment>()
