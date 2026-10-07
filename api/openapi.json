@@ -11118,9 +11118,8 @@
             "title": "Scope Type"
           },
           "status": {
-            "default": "inbox",
+            "default": "planned",
             "enum": [
-              "inbox",
               "planned",
               "in_progress",
               "completed",
@@ -11171,7 +11170,6 @@
             "anyOf": [
               {
                 "enum": [
-                  "inbox",
                   "planned",
                   "in_progress",
                   "completed",
@@ -11392,7 +11390,6 @@
           },
           "status": {
             "enum": [
-              "inbox",
               "planned",
               "in_progress",
               "completed",
@@ -11683,7 +11680,6 @@
             "anyOf": [
               {
                 "enum": [
-                  "inbox",
                   "planned",
                   "in_progress",
                   "completed",
@@ -19720,7 +19716,7 @@
     },
     "/tasks": {
       "get": {
-        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of task statuses\n(`inbox`, `planned`, `in_progress`, `completed`, `cancelled`)\nand/or the convenience tokens `open` (everything not done/cancelled) and\n`closed`. `status_filter=open` is the intended way to list live work;\nan unrecognised token is rejected rather than silently ignored.",
+        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of task statuses\n(`planned`, `in_progress`, `completed`, `cancelled`)\nand/or the convenience tokens `open` (everything not done/cancelled) and\n`closed`. `status_filter=open` is the intended way to list live work;\nan unrecognised token is rejected rather than silently ignored.",
         "operationId": "tasks_list",
         "parameters": [
           {

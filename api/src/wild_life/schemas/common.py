@@ -44,8 +44,13 @@ HealthCategory = Literal[
 Unavailable = Literal["not_yet", "blocked", "held"]
 # No `waiting`: whether a task is waiting is read off what it waits on — a date,
 # an open task it depends on, a person holding it — never set by hand.
+#
+# No `inbox`: which create box a task came from changed nothing anywhere — the
+# board drew it in To do beside `planned`, nothing filtered or counted it — and a
+# status that must be cleared by hand is the queue nobody empties
+# (`api/docs/domain.md` → Occurrence). A task never looked at since capture
+# (S17) is a reading of its history, not a value set at birth.
 TaskStatus = Literal[
-    "inbox",
     "planned",
     "in_progress",
     "completed",

@@ -2253,7 +2253,7 @@ export interface paths {
          * @description List tasks.
          *
          *     `status_filter` accepts a comma-separated set of task statuses
-         *     (`inbox`, `planned`, `in_progress`, `completed`, `cancelled`)
+         *     (`planned`, `in_progress`, `completed`, `cancelled`)
          *     and/or the convenience tokens `open` (everything not done/cancelled) and
          *     `closed`. `status_filter=open` is the intended way to list live work;
          *     an unrecognised token is rejected rather than silently ignored.
@@ -5793,10 +5793,10 @@ export interface components {
             scope_type?: ("area" | "effort") | null;
             /**
              * Status
-             * @default inbox
+             * @default planned
              * @enum {string}
              */
-            status: "inbox" | "planned" | "in_progress" | "completed" | "cancelled";
+            status: "planned" | "in_progress" | "completed" | "cancelled";
             /** Title */
             title: string;
         };
@@ -5818,7 +5818,7 @@ export interface components {
             /** Before Id */
             before_id?: string | null;
             /** Status */
-            status?: ("inbox" | "planned" | "in_progress" | "completed" | "cancelled") | null;
+            status?: ("planned" | "in_progress" | "completed" | "cancelled") | null;
         };
         /** TaskRead */
         TaskRead: {
@@ -5873,7 +5873,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "inbox" | "planned" | "in_progress" | "completed" | "cancelled";
+            status: "planned" | "in_progress" | "completed" | "cancelled";
             /** Title */
             title: string;
             /** Unavailable Because */
@@ -5923,7 +5923,7 @@ export interface components {
             /** Scope Type */
             scope_type?: ("area" | "effort") | null;
             /** Status */
-            status?: ("inbox" | "planned" | "in_progress" | "completed" | "cancelled") | null;
+            status?: ("planned" | "in_progress" | "completed" | "cancelled") | null;
             /** Title */
             title?: string | null;
         };

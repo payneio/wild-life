@@ -31,7 +31,7 @@ from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 
 
 # A task hangs off exactly one scope — an area or an effort at any depth — or off
-# none at all while it is still in the inbox. Not "exactly one": capture takes a title
+# none at all while it is still unfiled. Not "exactly one": capture takes a title
 # and nothing else, so unfiled is a designed state, not a defect.
 class Task(UUIDPrimaryKey, TimestampMixin, Base):
     __tablename__ = "tasks"
@@ -39,8 +39,8 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(
-        Text, server_default="inbox", nullable=False
-    )  # inbox/planned/in_progress/waiting/delegated/delivered/completed/cancelled
+        Text, server_default="planned", nullable=False
+    )  # TaskStatus: planned/in_progress/completed/cancelled
     # The one scope this task sits in, at whatever altitude — `area` or
     # `effort`. One reference, not a nullable one per rung: with three, a task
     # carrying a project *and* a cached area let the copies rot (17 disagreed

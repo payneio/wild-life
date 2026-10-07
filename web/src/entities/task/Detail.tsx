@@ -4,7 +4,7 @@ import { Record, RecordSection } from "@/components/record/Record"
 import { useField } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
-import { OFF_LANE, STEPS } from "@/entities/task/status"
+import { STEPS } from "@/entities/task/status"
 import { TaskBlockers } from "@/components/TaskBlockers"
 import { TaskObjectives } from "@/components/TaskObjectives"
 import { REGISTRY } from "@/services/api/registry"
@@ -26,40 +26,12 @@ const PRIORITIES: { value: Priority; label: string }[] = [
   { value: "urgent", label: "Urgent" },
 ]
 
-/**
- * Status as a lane plus an escape hatch. The lane covers the four states a task
- * actually moves through; the select carries the other four so every value the
- * column accepts is still reachable — the old segmented control silently made
- * `cancelled` and `delegated` unsettable from the detail page.
- */
+/** Status as one lane holding every value — see `status.ts`. */
 function StatusField() {
   const { value, save } = useField("status")
-  const status = value as TaskStatus
-  const offLane = OFF_LANE.includes(status)
   return (
-    <RecordSection
-      title="Status"
-      columns={false}
-      action={
-        <select
-          value={offLane ? status : ""}
-          onChange={(e) => e.target.value && save(e.target.value)}
-          className="rounded-md border border-slate-200 bg-transparent px-1.5 py-0.5 text-xs text-slate-500 transition hover:border-slate-300 focus:outline-none"
-        >
-          <option value="">More…</option>
-          {OFF_LANE.map((s) => (
-            <option key={s} value={s}>
-              {s.replace(/_/g, " ")}
-            </option>
-          ))}
-        </select>
-      }
-    >
-      <Segmented
-        options={STEPS}
-        value={offLane ? undefined : status}
-        onChange={(v) => save(v)}
-      />
+    <RecordSection title="Status" columns={false}>
+      <Segmented options={STEPS} value={value as TaskStatus} onChange={(v) => save(v)} />
     </RecordSection>
   )
 }

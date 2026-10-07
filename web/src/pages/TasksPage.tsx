@@ -156,12 +156,12 @@ export function TasksPage() {
     <div className="mx-auto max-w-3xl space-y-3">
         <h1 className="text-lg font-semibold text-slate-900">Tasks</h1>
 
-        {/* Capture: a task is almost always just a sentence. It lands in the
-            inbox — an untriaged task is a designed state here, not a stray row —
+        {/* Capture: a task is almost always just a sentence. It lands unfiled —
+            a task with no scope yet is a designed state here, not a stray row —
             and the field keeps focus so a run of them can be typed straight in. */}
         <QuickCreate
           placeholder="Add a task…"
-          onCreate={(title) => create.mutate({ title, status: "inbox" })}
+          onCreate={(title) => create.mutate({ title })}
         />
 
         <div className="flex flex-wrap items-center gap-2">

@@ -6,7 +6,7 @@ import { Record } from "@/components/record/Record"
 import { recordFields } from "@/components/record/typed"
 import { REGISTRY } from "@/services/api/registry"
 import { TaskDetail } from "@/entities/task/Detail"
-import { OFF_LANE, STEPS } from "@/entities/task/status"
+import { STEPS } from "@/entities/task/status"
 import { TASK_STATUS } from "@/services/api/enums"
 import { TASK } from "@/test/fixtures"
 import type { Task } from "@/services/api/types"
@@ -31,17 +31,14 @@ describe("TaskDetail", () => {
     // Driven by the enum, so adding a status on the backend fails here instead
     // of quietly becoming unsettable. The old lane offered four of the eight,
     // which is how `cancelled` and `delegated` ended up unreachable.
-    const offered = new Set<string>([...STEPS.map((s) => s.value), ...OFF_LANE])
+    const offered = new Set<string>(STEPS.map((s) => s.value))
     for (const status of TASK_STATUS) {
       expect(offered.has(status), `status "${status}" is offered by no control`).toBe(true)
     }
   })
 
-  it("renders the off-lane statuses as an overflow", () => {
+  it("renders every status on the lane", () => {
     mount(<TaskDetail entity={TASK} onClose={() => {}} />)
-    for (const status of OFF_LANE) {
-      expect(screen.getByRole("option", { name: status })).toBeInTheDocument()
-    }
     for (const step of STEPS) {
       expect(screen.getByRole("button", { name: step.label })).toBeInTheDocument()
     }

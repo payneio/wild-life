@@ -42,7 +42,6 @@
     "cancelled": "cancelled",
     "completed": "done",
     "in_progress": "active",
-    "inbox": "backlog",
     "planned": "backlog"
   }
 }

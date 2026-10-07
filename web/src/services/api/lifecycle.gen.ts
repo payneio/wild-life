@@ -50,7 +50,6 @@ export const LIFECYCLE = {
     "cancelled": "cancelled",
     "completed": "done",
     "in_progress": "active",
-    "inbox": "backlog",
     "planned": "backlog",
   },
 } as const satisfies Record<string, Record<string, LifecyclePhase>>

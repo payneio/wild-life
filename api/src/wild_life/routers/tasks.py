@@ -295,7 +295,7 @@ async def list_tasks(
     """List tasks.
 
     `status_filter` accepts a comma-separated set of task statuses
-    (`inbox`, `planned`, `in_progress`, `completed`, `cancelled`)
+    (`planned`, `in_progress`, `completed`, `cancelled`)
     and/or the convenience tokens `open` (everything not done/cancelled) and
     `closed`. `status_filter=open` is the intended way to list live work;
     an unrecognised token is rejected rather than silently ignored.

@@ -54,7 +54,7 @@ const SECTIONS: {
   capped?: boolean
 }[] = [
   { key: "in_progress", title: "In progress", statuses: ["in_progress"], drop: true },
-  { key: "todo", title: "To do", statuses: ["inbox", "planned"], drop: true },
+  { key: "todo", title: "To do", statuses: ["planned"], drop: true },
   // Read, not set: an open task that is not yet, blocked, or held by someone
   // else. Not a drop target — you make a task wait by saying what it waits on.
   { key: "waiting", title: "Waiting", statuses: [] },

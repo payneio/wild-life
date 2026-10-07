@@ -518,8 +518,8 @@ through `POST /tasks/{id}/assignment`, an `exchange` moment about the task. The
 endpoint moves `responsible_id` only on `accept`/`redirect` (set) and
 `decline`/`withdraw` (cleared) — an offer does not move responsibility.
 
-`TaskStatus` is now `inbox | planned | in_progress | completed | cancelled` —
-no `waiting` (`54f99a27944b`). `acceptance_required` survives on `tasks`, though nothing in this
+`TaskStatus` is now `planned | in_progress | completed | cancelled` —
+no `waiting` (`54f99a27944b`), no `inbox`. `acceptance_required` survives on `tasks`, though nothing in this
 schema records an acceptance.
 
 **Blocking is said one way.** `dependencies` is the edge: task → task ("after

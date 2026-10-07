@@ -71,7 +71,6 @@ export const EFFORT_STATUS = [
 ] as const satisfies readonly EffortStatus[]
 
 export const TASK_STATUS = [
-  "inbox",
   "planned",
   "in_progress",
   "completed",

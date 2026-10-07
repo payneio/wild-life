@@ -25,7 +25,7 @@ class TaskCreate(BaseModel):
     generated_by_moment_id: uuid.UUID | None = None
     title: str
     description: str | None = None
-    status: TaskStatus = "inbox"
+    status: TaskStatus = "planned"
     # Stored as one scope reference; accepted either way. A client saying
     # `effort_id` is saying the natural thing, and `_file_under_one_parent`
     # folds it into the pair below.

@@ -21,7 +21,6 @@ from wild_life.schemas.common import LifecyclePhase
 # entity_type -> {status: phase}
 LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
     "task": {
-        "inbox": "backlog",
         "planned": "backlog",
         "in_progress": "active",
         "completed": "done",

@@ -256,7 +256,7 @@ export function Record({
         <RecordContext.Provider value={ctx}>
           <div
             data-record-wide
-            className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-12"
+            className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:gap-x-12"
           >
             <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">{head}</div>
 
@@ -489,7 +489,7 @@ export function RecordSection({
   /** Lay children out in the two-column field grid (the default). */
   columns?: boolean
 }) {
-  // One column in the properties panel, whatever was asked for: it is 17rem.
+  // One column in the properties panel, whatever was asked for: it is 20rem.
   const inAside = useContext(AsideContext)
   return (
     <section className="space-y-2">
