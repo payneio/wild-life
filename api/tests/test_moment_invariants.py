@@ -17,7 +17,7 @@ from sqlalchemy import create_engine, text
 
 from wild_life.config import settings
 from wild_life.record_moments import instant
-from wild_life.schemas.common import MomentKind, MomentRole
+from wild_life.schemas.common import EntityType, MomentKind, MomentRole
 
 
 @pytest.fixture
@@ -210,6 +210,18 @@ class TestTheVocabularyIsClosed:
             text("SELECT DISTINCT role FROM wild_life.moment_links")
         ).scalars()
         assert set(rows) <= set(get_args(MomentRole))
+
+    @pytest.mark.parametrize(
+        "table", ["moment_links", "rule_links"], ids=["moment", "rule"]
+    )
+    def test_every_linked_type_is_one_the_api_has(self, conn, table: str) -> None:  # noqa: ANN001
+        """A link to a type the API no longer has cannot be read, and one such
+        row fails every list that includes it: a `request` link outlived
+        `requests` by seven weeks and 500'd `GET /moments?kind=completion`."""
+        rows = conn.execute(
+            text(f"SELECT DISTINCT entity_type FROM wild_life.{table}")
+        ).scalars()
+        assert set(rows) <= set(get_args(EntityType))
 
 
 class TestDayPrecision:
