@@ -41,7 +41,9 @@ export function RecordPage({
   }, [type, id, title])
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
+    // A reading column for a single-column record; the full width for one with
+    // a properties panel beside its work, which is what that frame is for.
+    <div className="mx-auto max-w-3xl space-y-4 has-[[data-record-wide]]:max-w-7xl">
       <button
         onClick={close}
         className="inline-flex items-center gap-1 text-sm text-slate-500 transition hover:text-slate-800"

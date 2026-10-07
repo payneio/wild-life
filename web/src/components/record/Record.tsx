@@ -247,7 +247,10 @@ export function Record({
 
       {tabbed ? (
         <RecordContext.Provider value={ctx}>
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+          <div
+            data-record-wide
+            className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-x-12"
+          >
             <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">{head}</div>
 
             {aside !== undefined && (

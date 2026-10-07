@@ -101,9 +101,11 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
             <ReviewThisScope type="effort" id={entity.id} />
           </RecordSection>
 
-          {/* The health facet, offered once an effort says it's clinical.
-              `category` is the one field that only means something for those. */}
-          {(effort.category || effort.involves.length > 0) && (
+          {/* The health facet, offered once an effort says it's clinical —
+              it has a category, or it involves medications. Not any `involves`:
+              a protocol is a regimen of steps, and a work effort that runs one
+              is not thereby a condition. */}
+          {(effort.category || effort.involves.includes("medication")) && (
             <RecordSection title="Clinical">
               <F.Select field="category" label="Category" options={HEALTH_CATEGORY} />
             </RecordSection>
