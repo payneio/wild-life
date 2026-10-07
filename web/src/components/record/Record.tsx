@@ -18,14 +18,13 @@ import { isMergeable } from "@/services/api/mergeable"
 import { routeFor } from "@/services/api/routes"
 import { Ancestry } from "@/components/record/Ancestry"
 import { InvolvesControl } from "@/components/record/InvolvesControl"
-import { TaskEndActions } from "@/components/TaskEnding"
 import { RelatedPanel } from "@/components/graph/RelatedPanel"
 import { RecordContext, useCoverage } from "@/components/record/context"
 import { Button } from "@/components/ui/primitives"
 import { formatInstant } from "@/lib/date"
 import type { Body } from "@/services/api/crud"
 import { optionalPanels, REGISTRY_BY_TYPE, type EntityDef } from "@/services/api/registry"
-import type { Entity, EntityType, Task } from "@/services/api/types"
+import type { Entity, EntityType } from "@/services/api/types"
 
 /**
  * The record surface: chrome around a layout the entity owns.
@@ -190,9 +189,6 @@ export function Record({
 
         {/* Action bar */}
         <div className="flex items-center gap-1">
-        {/* A task ends by an act — Complete, or Drop with its cause — and an
-            ended one reopens. Never a status (`TaskEnding.tsx`). */}
-        {isTask && <TaskEndActions task={entity as unknown as Task} />}
         {/* Not a second composer — the one in the Log band below, brought to
             you. A record that opened a pop-out offered two ways to write the
             same observation about the same thing, one of them a 380px window
@@ -252,8 +248,14 @@ export function Record({
       {tabbed ? (
         <RecordContext.Provider value={ctx}>
           <div
-            data-record-wide
-            className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:gap-x-12"
+            // The full width is for a record with a panel beside its work; one
+            // without keeps the reading column.
+            data-record-wide={aside !== undefined ? "" : undefined}
+            className={
+              aside !== undefined
+                ? "grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:grid-rows-[auto_1fr] lg:gap-x-8 xl:gap-x-12"
+                : "space-y-5"
+            }
           >
             <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-1">{head}</div>
 
@@ -270,6 +272,7 @@ export function Record({
 
             {/* Both mounted: hidden on a phone until asked for, always shown at
                 the side on a wide screen. */}
+            {aside !== undefined && (
             <aside
               className={`${asideOpen ? "" : "hidden"} space-y-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:self-start lg:border-l lg:border-slate-100 lg:pl-6`}
             >
@@ -297,6 +300,7 @@ export function Record({
                 </div>
               </AsideContext.Provider>
             </aside>
+            )}
 
             {!tabs ? (
               <div className="min-w-0 space-y-5 lg:col-start-1 lg:row-start-2">
@@ -313,6 +317,29 @@ export function Record({
                   </div>
                 )}
                 {def.entityType && <Backlinks type={def.entityType} id={entity.id} />}
+                {/* With no panel, what it would have held closes the column. */}
+                {aside === undefined && (
+                  <>
+                    {def.entityType &&
+                      def.relations?.map((spec, i) => {
+                        const targetDef = REGISTRY_BY_TYPE[spec.type]
+                        if (!targetDef) return null
+                        return (
+                          <RelatedPanel
+                            key={`${spec.mode}:${spec.label}:${i}`}
+                            parent={entity}
+                            parentType={def.entityType!}
+                            spec={spec}
+                            targetDef={targetDef}
+                          />
+                        )
+                      })}
+                    <div className="border-t border-slate-100 pt-3 text-xs text-slate-400">
+                      Created {formatInstant(entity.created_at)} · Updated{" "}
+                      {formatInstant(entity.updated_at)}
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
             <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">

@@ -6,8 +6,7 @@ import { Record } from "@/components/record/Record"
 import { recordFields } from "@/components/record/typed"
 import { REGISTRY } from "@/services/api/registry"
 import { TaskDetail } from "@/entities/task/Detail"
-import { STEPS } from "@/entities/task/status"
-import { TASK_STATUS } from "@/services/api/enums"
+import { STATUS_MOVE } from "@/entities/task/status"
 import { TASK } from "@/test/fixtures"
 import type { Task } from "@/services/api/types"
 
@@ -27,21 +26,23 @@ describe("TaskDetail", () => {
     expect(screen.getByDisplayValue("Photos, form DS-82, cheque")).toBeInTheDocument()
   })
 
-  it("offers every status the column accepts", () => {
-    // Driven by the enum, so adding a status on the backend fails here instead
-    // of quietly becoming unsettable. The old lane offered four of the eight,
-    // which is how `cancelled` and `delegated` ended up unreachable.
-    const offered = new Set<string>(STEPS.map((s) => s.value))
-    for (const status of TASK_STATUS) {
-      expect(offered.has(status), `status "${status}" is offered by no control`).toBe(true)
+  it("offers a move out of every status", () => {
+    // `STATUS_MOVE` is total over the type; this checks each move is drawn.
+    for (const [status, move] of Object.entries(STATUS_MOVE)) {
+      const { unmount } = mount(
+        <TaskDetail entity={{ ...TASK, status } as typeof TASK} onClose={() => {}} />,
+      )
+      expect(screen.getByRole("button", { name: move.label })).toBeInTheDocument()
+      unmount()
     }
   })
 
-  it("renders every status on the lane", () => {
-    mount(<TaskDetail entity={TASK} onClose={() => {}} />)
-    for (const step of STEPS) {
-      expect(screen.getByRole("button", { name: step.label })).toBeInTheDocument()
-    }
+  it("draws only the facts that are set", () => {
+    mount(<TaskDetail entity={{ ...TASK, recurrence: null, estimated_minutes: null } as typeof TASK} onClose={() => {}} />)
+    // Scoped to the facts line: the sheets are mounted, hidden, and carry the
+    // same words as their labels.
+    const facts = screen.queryByTestId("task-facts")
+    expect(facts?.textContent ?? "").not.toMatch(/Repeats|~\d+ min/)
   })
 })
 

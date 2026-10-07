@@ -1,64 +1,23 @@
-import { AssignmentBar } from "@/components/AssignmentBar"
-import { Fold } from "@/components/record/Fold"
 import { Record, RecordSection } from "@/components/record/Record"
-import { useField } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
-import { ScheduleChips, Segmented } from "@/components/detail/kit"
-import { STEPS } from "@/entities/task/status"
-import { TaskBlockers } from "@/components/TaskBlockers"
 import { TaskEndingLine } from "@/components/TaskEnding"
 import { TaskObjectives } from "@/components/TaskObjectives"
+import { TaskWork } from "@/entities/task/Work"
 import { REGISTRY } from "@/services/api/registry"
-import type { Entity, Priority, Task, TaskStatus } from "@/services/api/types"
-import type { CalendarDay } from "@/lib/date"
+import type { Entity, Task } from "@/services/api/types"
 
 const F = recordFields<Task>()
 
-/** What a task can be filed under — the API's `ScopeType`, and nothing wider.
- *  Offering every rootable type here put outcomes and people in a picker the
- *  API answers with a 422. */
-const TASK_SCOPES = ["area", "effort"] as const satisfies readonly NonNullable<Task["scope_type"]>[]
-
-
-const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: "low", label: "Low" },
-  { value: "medium", label: "Med" },
-  { value: "high", label: "High" },
-  { value: "urgent", label: "Urgent" },
-]
-
-/** Status as one lane holding every value — see `status.ts`. */
-function StatusField() {
-  const { value, save } = useField("status")
-  return (
-    <RecordSection title="Status" columns={false}>
-      <Segmented options={STEPS} value={value as TaskStatus} onChange={(v) => save(v)} />
-    </RecordSection>
-  )
-}
-
-function PriorityField() {
-  const { value, save } = useField("priority")
-  return (
-    <RecordSection title="Priority" columns={false}>
-      <Segmented options={PRIORITIES} value={value as Priority} onChange={(v) => save(v)} />
-    </RecordSection>
-  )
-}
-
-/** Quick-set chips over a date column. */
-function DateChips({ field }: { field: "scheduled_date" | "due_date" | "not_before" }) {
-  const { value, save } = useField(field)
-  return <ScheduleChips value={value as CalendarDay | null} onSet={(d) => save(d)} />
-}
-
 /**
  * A task's page is where you work on it: read the brief, write as you go,
- * finish it. So the column is the title, what it serves, the description and
- * the Log, in one scroll — tabs would put the brief and the notes on different
- * screens. Everything else describes the task while you work and sits at the
- * side: status and priority first, then its window and what it waits on, which
- * are what change mid-work; the fields set about once are folded.
+ * finish it. One column, the same on a phone and a desk — the name, how it
+ * ended if it has, what is true of it and the acts that change it
+ * (`entities/task/Work.tsx`), what it serves, the description and the Log.
+ *
+ * No properties panel. It held fifteen fields behind two folds on a phone, and
+ * on any visit you are doing one thing — finishing, deferring, handing off —
+ * which touches two or three of them. So each change is an act you name, and a
+ * field appears only once it says something.
  */
 export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () => void }) {
   const task = entity as unknown as Task
@@ -81,79 +40,13 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
           </RecordSection>
           {/* How it ended, once it has — the act, linked. */}
           <TaskEndingLine />
+          <TaskWork task={task} />
           {/* What this is for, under what it is. Optional, and deliberately
               says nothing about whether the objective holds — completing every
               contributing task does not make a claim true. */}
           <RecordSection title="Serves" columns={false}>
             <TaskObjectives taskId={entity.id} />
           </RecordSection>
-        </>
-      }
-      aside={
-        <>
-          <StatusField />
-          <PriorityField />
-
-          <RecordSection title="When">
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Scheduled
-              </div>
-              <div className="mt-0.5 space-y-1.5">
-                <DateChips field="scheduled_date" />
-                <F.Time field="scheduled_time" />
-              </div>
-            </div>
-            {/* The two ends of the commitment, not two ways of saying "when". A
-                deadline alone made "sometime this summer" report overdue on
-                September 1, and made a task that waits on something else — the
-                K-1, the permit — indistinguishable from one you simply had not
-                started. */}
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Not before
-              </div>
-              <div className="mt-0.5">
-                <DateChips field="not_before" />
-              </div>
-            </div>
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                Due
-              </div>
-              <div className="mt-0.5">
-                <DateChips field="due_date" />
-              </div>
-            </div>
-          </RecordSection>
-
-          <RecordSection title="Waits on" columns={false}>
-            <TaskBlockers task={task} />
-          </RecordSection>
-
-
-          <Fold label="More">
-            <RecordSection>
-              <F.Number field="estimated_minutes" label="Estimate (min)" placeholder="—" />
-              <F.Recurrence field="recurrence" label="Recurrence" />
-            </RecordSection>
-            <RecordSection title="Where it lives">
-              {/* One scope, at whatever altitude — usually an effort, sometimes
-                  an area for a single action that has no effort and should not
-                  have one invented for it. */}
-              <F.Root label="Scope" typeField="scope_type" idField="scope_id" types={TASK_SCOPES} />
-            </RecordSection>
-            <RecordSection title="Ownership">
-              {/* The four moves, above the fields they move. A picker alone sets
-                  who is holding it while saying nothing about whether they
-                  agreed — which is why a decline was unrecordable and three
-                  weeks of silence looked like three weeks of work. */}
-              <AssignmentBar task={task} />
-              <F.Ref field="responsible_id" label="Responsible" lookup="people" required />
-              <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
-              <F.Checkbox field="acceptance_required" label="Requires acceptance" />
-            </RecordSection>
-          </Fold>
         </>
       }
     >
