@@ -24,8 +24,6 @@ interface AdminToken {
   revoked_at: string | null
 }
 
-const CLOSED = new Set(["completed", "cancelled"])
-
 /** Live control tower for the autonomous agent fleet: each agent's active work,
  * what they've claimed, and the Requests they've raised. Updates over SSE. */
 export function AgentsPage() {
@@ -61,7 +59,7 @@ export function AgentsPage() {
   const byAgent = [...agentIds].map((pid) => {
     const active = (allTasks ?? []).filter(
       (t: Task) =>
-        !CLOSED.has(t.status) && t.responsible_id === pid,
+        t.ending == null && t.responsible_id === pid,
     )
     const raised = (docketInbox?.entries ?? []).filter(
       (e) => e.requester === `wild-life:person:${pid}`,

@@ -6,6 +6,7 @@ import { recordFields } from "@/components/record/typed"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
 import { STEPS } from "@/entities/task/status"
 import { TaskBlockers } from "@/components/TaskBlockers"
+import { TaskEndingLine } from "@/components/TaskEnding"
 import { TaskObjectives } from "@/components/TaskObjectives"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Priority, Task, TaskStatus } from "@/services/api/types"
@@ -61,25 +62,12 @@ function DateChips({ field }: { field: "scheduled_date" | "due_date" | "not_befo
  */
 export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () => void }) {
   const task = entity as unknown as Task
-  // Why it ended means nothing until it has.
-  const ended = task.ending_cause != null
-  const ending = (
-    <RecordSection title="Ending">
-      <F.Text field="ending_cause" label="Cause" placeholder="open" />
-      <F.Textarea field="ending_note" label="Why" />
-    </RecordSection>
-  )
   return (
     <Record
       def={REGISTRY.task}
       entity={entity}
       onClose={onClose}
       omit={[
-        // Derived from `status` by the backend's _sync_completion.
-        "completed_at",
-        // Set by the worker-token claim flow, never edited by hand.
-        "claimed_by_id",
-        "claimed_at",
         // Rank among siblings. It has no meaning on its own — a number you
         // could type here would say nothing without the list beside it — so it
         // is expressed by dragging on the board and nowhere else.
@@ -91,6 +79,8 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
           <RecordSection>
             <F.Title field="title" placeholder="What needs doing?" />
           </RecordSection>
+          {/* How it ended, once it has — the act, linked. */}
+          <TaskEndingLine />
           {/* What this is for, under what it is. Optional, and deliberately
               says nothing about whether the objective holds — completing every
               contributing task does not make a claim true. */}
@@ -141,12 +131,6 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
             <TaskBlockers task={task} />
           </RecordSection>
 
-          {/* Why this ended, once it has. `discharged` is written by
-              completing; `abandoned` and `voided` look identical in a status
-              and are the distinction valence attaches to — dropping something
-              you should never have committed to is good judgement, letting it
-              rot is not. */}
-          {ended && ending}
 
           <Fold label="More">
             <RecordSection>
@@ -169,7 +153,6 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
               <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
               <F.Checkbox field="acceptance_required" label="Requires acceptance" />
             </RecordSection>
-            {!ended && ending}
           </Fold>
         </>
       }

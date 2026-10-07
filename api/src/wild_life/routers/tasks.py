@@ -6,7 +6,7 @@ from typing import Literal, get_args
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from sqlalchemy import and_, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.authz import (
@@ -18,15 +18,16 @@ from wild_life.authz import (
 from wild_life import docket
 from wild_life.db.session import get_session
 from wild_life.record_moments import (
+    end_task,
     forget_for,
     link_intention,
-    record_task,
+    reopen_task,
     set_links,
     upsert_moment,
 )
 from wild_life.hierarchy import tasks_rooted_at
 from wild_life.identity import Identity, current_identity
-from wild_life.lifecycle import closed_statuses
+from wild_life.models.moments import Moment
 from wild_life.models.tasks import Dependency, Task
 from wild_life.query import apply_query
 from wild_life.ranking import position_between, start_position
@@ -34,13 +35,15 @@ from wild_life.schemas.common import Priority, TaskStatus
 from sqlalchemy import delete as sa_delete
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
-from wild_life.models.intentions import TaskObjective
+from wild_life.models.intentions import ENDING_ROLES, IntentionMoment, TaskObjective
 from wild_life.models.outcomes import Outcome
 from wild_life.schemas.outcomes import OutcomeRead
 from wild_life.schemas.tasks import (
     AssignmentEvent,
     AssignmentResult,
+    TaskComplete,
     TaskCreate,
+    TaskDrop,
     TaskMove,
     TaskRead,
     TaskUpdate,
@@ -49,44 +52,47 @@ from wild_life.schemas.tasks import (
 router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 _PRIORITY_ORDER = {"urgent": 0, "high": 1, "medium": 2, "low": 3}
-# Statuses that represent delegated (not personal-execution) work.
-# Derived, never restated: `lifecycle.LIFECYCLE` is the one authority on closed.
-_CLOSED_STATUSES = closed_statuses("task")
 _TASK_STATUSES = frozenset(get_args(TaskStatus))
+_ENDINGS = frozenset(ENDING_ROLES.values())
+# Open is the absence of an ending act (`models.tasks.Task.ending`).
+_OPEN = Task.ending.is_(None)
 
 
-def _resolve_statuses(spec: str) -> set[str]:
-    """Expand a `status_filter` spec into the concrete task statuses to keep.
+def _resolve_statuses(spec: str) -> ColumnElement[bool]:
+    """Turn a `status_filter` spec into the condition a task must meet.
 
-    Accepts a comma-separated list whose members are either real task statuses
-    or one of the convenience tokens `open` / `closed`. This is the fix for the
-    report that `status_filter` was ignored: the only accepted value used to be
-    a single concrete status, so a caller asking for `open` (the natural way to
-    say "not done") supplied a value the query could not use, and because
-    `include_closed` defaults to True the request fell through to the full
-    history. An unrecognised token now 422s rather than silently widening.
+    A comma-separated list, any member matching: an open status (`planned`,
+    `in_progress` — open tasks standing there), an ending (`discharged`,
+    `abandoned`, `voided`), or the convenience tokens `open` / `closed`. An
+    unrecognised token 422s rather than silently widening: `status_filter` was
+    once ignored for a value it could not use, and fell through to the full
+    history.
     """
-    out: set[str] = set()
+    terms: list[ColumnElement[bool]] = []
     for raw in spec.split(","):
         tok = raw.strip().lower()
         if not tok:
             continue
         if tok == "open":
-            out |= _TASK_STATUSES - _CLOSED_STATUSES
+            terms.append(_OPEN)
         elif tok == "closed":
-            out |= _CLOSED_STATUSES
+            terms.append(~_OPEN)
         elif tok in _TASK_STATUSES:
-            out.add(tok)
+            terms.append(and_(_OPEN, Task.status == tok))
+        elif tok in _ENDINGS:
+            terms.append(Task.ending == tok)
         else:
             raise HTTPException(
                 status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail=(
                     f"unknown status {tok!r}; use one of "
-                    f"{sorted(_TASK_STATUSES)} or a convenience token "
+                    f"{sorted(_TASK_STATUSES | _ENDINGS)} or a convenience token "
                     "'open' / 'closed'"
                 ),
             )
-    return out
+    # No terms (a spec of only commas) matches nothing, which is the honest
+    # answer to "none of these".
+    return or_(*terms) if terms else Task.id.is_(None)
 
 
 def _add_months(d: date, months: int) -> date:
@@ -119,31 +125,6 @@ def _next_date(base: date, recurrence: str) -> date | None:
         except ValueError:
             return None
     return None
-
-
-def _sync_completion(task: Task) -> None:
-    """Keep `completed_at` and `ending_cause` in step with `status`.
-
-    Completing discharges. Cancelling ends it too, but *why* is a distinction the
-    status cannot carry — abandoned on purpose and voided because the thing
-    ceased to exist look identical afterwards, and A6 attaches valence to that
-    difference. So cancelling records `abandoned` as the default a caller may
-    correct, rather than guessing `voided` or leaving the ending uncaused.
-
-    Reopening clears both: an intention that is open again ended for no reason,
-    because it has not ended.
-    """
-    if task.status == "completed":
-        if task.completed_at is None:
-            task.completed_at = datetime.now(timezone.utc)
-        task.ending_cause = "discharged"
-    else:
-        task.completed_at = None
-        if task.status == "cancelled":
-            if task.ending_cause not in ("abandoned", "voided"):
-                task.ending_cause = "abandoned"
-        else:
-            task.ending_cause = None
 
 
 def _spawn_next_occurrence(task: Task) -> Task | None:
@@ -257,7 +238,6 @@ async def create_task(
     generated_by = raw.pop("generated_by_moment_id", None)
     values = await scope_task_create(session, _file_under_one_parent(raw), identity)
     task = Task(**values)
-    _sync_completion(task)
     # Ranked first among its siblings unless the caller placed it deliberately:
     # a freshly captured task lands at the top of its list (Paul's preference).
     if values.get("position") is None:
@@ -265,7 +245,6 @@ async def create_task(
     session.add(task)
     await session.flush()
     await session.refresh(task)
-    await record_task(session, task)
     # Where this commitment came from, when it came from somewhere. Half of the
     # audit A4 exists for: discharges are the numerator, generates the
     # denominator, and neither is derivable from the other.
@@ -294,11 +273,11 @@ async def list_tasks(
 ) -> list[Task]:
     """List tasks.
 
-    `status_filter` accepts a comma-separated set of task statuses
-    (`planned`, `in_progress`, `completed`, `cancelled`)
-    and/or the convenience tokens `open` (everything not done/cancelled) and
-    `closed`. `status_filter=open` is the intended way to list live work;
-    an unrecognised token is rejected rather than silently ignored.
+    `status_filter` accepts a comma-separated set of open statuses
+    (`planned`, `in_progress`), endings (`discharged`, `abandoned`, `voided`)
+    and/or the convenience tokens `open` (not ended) and `closed`.
+    `status_filter=open` is the intended way to list live work; an
+    unrecognised token is rejected rather than silently ignored.
     """
     stmt = select(Task)
     if available is not None:
@@ -311,11 +290,7 @@ async def list_tasks(
         unavailable = Task.unavailable_because.isnot(None)
         stmt = stmt.where(~unavailable if available else unavailable)
     if status_filter is not None:
-        # A set, not a single value: `open` and `closed` expand to several
-        # statuses, and a caller may name several explicitly. `.in_()` over an
-        # empty set (e.g. a spec of only commas) matches nothing, which is the
-        # honest answer to "none of these statuses".
-        stmt = stmt.where(Task.status.in_(_resolve_statuses(status_filter)))
+        stmt = stmt.where(_resolve_statuses(status_filter))
     if priority is not None:
         stmt = stmt.where(Task.priority == priority)
     # Rooted, not exact: a task hangs off one scope, so "tasks in this area" has
@@ -326,7 +301,7 @@ async def list_tasks(
     if effort_id is not None:
         stmt = stmt.where(tasks_rooted_at("effort", effort_id))
     if queue == "personal":
-        stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
+        stmt = stmt.where(_OPEN)
     elif queue == "delegated":
         # Who is holding a task is a fact about the conversation, and the
         # conversation is in docket. There is no status here that means it.
@@ -335,7 +310,7 @@ async def list_tasks(
             detail="queue=delegated is gone; ask docket (GET /docket/outbox)",
         )
     if not include_closed:
-        stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
+        stmt = stmt.where(_OPEN)
 
     # The three rung params are answered above, rooted rather than exact.
     stmt, limit, offset = apply_query(stmt, Task, request.query_params, _ROOT_PARAMS)
@@ -407,7 +382,7 @@ async def my_tasks(
         )
     )
     if not include_closed:
-        stmt = stmt.where(Task.status.notin_(_CLOSED_STATUSES))
+        stmt = stmt.where(_OPEN)
     # Due first, then newest-first as the tie-break so a freshly added task
     # lands at the top of its group rather than the bottom (Paul's preference).
     stmt = stmt.order_by(Task.due_date.asc().nulls_last(), Task.created_at.desc())
@@ -430,14 +405,11 @@ async def move_task(
     if payload.status is not None:
         assert_worker_task_fields({"status": payload.status}, identity)
         task.status = payload.status
-        _sync_completion(task)
     task.position = await position_between(
         session, task, payload.after_id, payload.before_id
     )
     await session.flush()
     await session.refresh(task)
-    # A board drag can carry a status, and a status can carry a completion.
-    await record_task(session, task)
     return task
 
 
@@ -462,24 +434,95 @@ async def update_task(
     await assert_can_write_task(session, task, identity)
     changes = _file_under_one_parent(payload.model_dump(exclude_unset=True))
     assert_worker_task_fields(changes, identity)
-    was_completed = task.status == "completed"
     for field, value in changes.items():
         setattr(task, field, value)
-    _sync_completion(task)
-    # Newly completed + recurring -> reveal the next occurrence.
-    nxt = None
-    if task.status == "completed" and not was_completed:
-        nxt = _spawn_next_occurrence(task)
-        if nxt is not None:
-            session.add(nxt)
-            await session.flush()
     await session.flush()
     await session.refresh(task)
-    # Reopening clears `completed_at`, so this deletes the completion as readily
-    # as it writes one: the timeline must not keep asserting a finish undone.
-    await record_task(session, task)
+    return task
+
+
+# --- how a task ends ---------------------------------------------------------
+#
+# Three acts and nothing else. A task is open until one of them, or a moment
+# that discharges it (`routers.moments`), writes the ending edge; a status
+# cannot say it, and no field on the task holds it (`api/docs/domain.md` ->
+# *Endings are acts*). Each is permitted to a worker on a task it may write,
+# since finishing and letting go are the doing of the work.
+
+
+async def _task_to_end(
+    session: AsyncSession, item_id: UUID, identity: Identity
+) -> Task:
+    task = await session.get(Task, item_id)
+    if task is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    await assert_can_write_task(session, task, identity)
+    return task
+
+
+@router.post(
+    "/{item_id}/complete", response_model=TaskRead, operation_id="tasks_complete"
+)
+async def complete_task(
+    item_id: UUID,
+    payload: TaskComplete,
+    session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
+) -> Task:
+    """Finish a task. A recurring one reveals its next occurrence."""
+    task = await _task_to_end(session, item_id, identity)
+    if task.ending == "discharged" and payload.by in (None, task.ended_by):
+        return task
+    at = payload.at
+    if payload.by is not None:
+        act = await session.get(Moment, payload.by)
+        if act is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Moment not found")
+        at = act.started_at
+    # Only the first finish spawns: re-finishing a task already ended some other
+    # way would otherwise reveal a second next occurrence.
+    nxt = _spawn_next_occurrence(task) if task.ending is None else None
+    await end_task(session, task, "discharges", at=at, by=payload.by)
     if nxt is not None:
-        await record_task(session, nxt)
+        nxt.position = await start_position(session, nxt)
+        session.add(nxt)
+    await session.flush()
+    await session.refresh(task)
+    return task
+
+
+@router.post("/{item_id}/drop", response_model=TaskRead, operation_id="tasks_drop")
+async def drop_task(
+    item_id: UUID,
+    payload: TaskDrop,
+    session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
+) -> Task:
+    """Let a commitment go: you decided not to, or it no longer applies.
+
+    Not a delete. A dropped task stays, so a year later "I let this go" can be
+    told apart from "I never had it" (S11); delete is for a task that should
+    never have existed.
+    """
+    task = await _task_to_end(session, item_id, identity)
+    role = "abandons" if payload.cause == "abandoned" else "voids"
+    await end_task(session, task, role, at=payload.at, why=payload.why)
+    await session.flush()
+    await session.refresh(task)
+    return task
+
+
+@router.post("/{item_id}/reopen", response_model=TaskRead, operation_id="tasks_reopen")
+async def reopen(
+    item_id: UUID,
+    session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
+) -> Task:
+    """Make an ended task open again. Idempotent on an open one."""
+    task = await _task_to_end(session, item_id, identity)
+    await reopen_task(session, task)
+    await session.flush()
+    await session.refresh(task)
     return task
 
 
@@ -495,6 +538,15 @@ async def delete_task(
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
     await forget_for(session, "task", item_id)
+    # What any act did to it goes too — an errand that finished it, a meeting it
+    # came out of. The acts stay; they just no longer name a commitment that is
+    # gone. Without this the edges outlived the task, pointing at nothing.
+    await session.execute(
+        sa_delete(IntentionMoment).where(
+            IntentionMoment.intention_type == "task",
+            IntentionMoment.intention_id == item_id,
+        )
+    )
     # Its edges go with it, at both ends: a task waiting on a deleted one is
     # not waiting on anything, and one this waited on owes it nothing.
     await session.execute(

@@ -46,7 +46,7 @@ async def _digest_lines(session: AsyncSession, today: date) -> list[str]:
         .select_from(Task)
         .where(
             or_(Task.due_date == today, Task.scheduled_date == today),
-            Task.status.notin_(["completed", "cancelled"]),
+            Task.ending.is_(None),
         ),
     )
     followups_n = await _count(session, select(func.count())) + await _count(

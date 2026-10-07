@@ -35,9 +35,9 @@ export const PRIORITY_CLASS: Record<Priority, string> = {
 // Coarse status coloring by common state families.
 export function statusClass(status: string): string {
   const s = status.toLowerCase()
-  if (["completed", "fulfilled", "achieved", "accepted_as_complete", "received"].includes(s))
+  if (["completed", "discharged", "fulfilled", "achieved", "accepted_as_complete", "received"].includes(s))
     return "bg-emerald-100 text-emerald-700"
-  if (["cancelled", "declined", "broken", "dropped", "archived", "inactive"].includes(s))
+  if (["cancelled", "abandoned", "voided", "declined", "broken", "dropped", "archived", "inactive"].includes(s))
     return "bg-slate-100 text-slate-400"
   if (["blocked", "waiting", "waiting_for_update", "paused", "overdue", "revision_requested"].includes(s))
     return "bg-amber-100 text-amber-700"

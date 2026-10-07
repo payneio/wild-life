@@ -50,12 +50,11 @@ Unavailable = Literal["not_yet", "blocked", "held"]
 # status that must be cleared by hand is the queue nobody empties
 # (`api/docs/domain.md` → Occurrence). A task never looked at since capture
 # (S17) is a reading of its history, not a value set at birth.
-TaskStatus = Literal[
-    "planned",
-    "in_progress",
-    "completed",
-    "cancelled",
-]
+#
+# No `completed`, no `cancelled`: a task ends by an act, not a status — see
+# `Task.ending` and `api/docs/domain.md` -> *Endings are acts*. Status says only
+# where an open task stands.
+TaskStatus = Literal["planned", "in_progress"]
 RoutineStatus = Literal["active", "paused", "archived"]
 # How often a metric is expected to be read. Its one effect: the review dashboard
 # flags a metric whose latest entry is older than this (see routers/reviews.py).
@@ -97,6 +96,10 @@ OutcomeKind = Literal["standard", "target"]
 # passed with no act and no decision is a silence, and telling that apart from a
 # decision is the reason the other three are written down.
 EndingCause = Literal["discharged", "abandoned", "voided"]
+# The two ways to let a commitment go. Neither carries a sign: dropping what you
+# should never have committed to is good judgement, letting it rot is not, and
+# that judgement is a later moment about the ending (`domain.md`).
+DropCause = Literal["abandoned", "voided"]
 # NOTE: the former WaitingItem/WaitingStatus is folded into Request (kind=deliverable).
 # --- moments ----------------------------------------------------------------
 # The act a moment *is*. Never its subject (which is what killed `note_type`),

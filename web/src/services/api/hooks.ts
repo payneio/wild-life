@@ -8,6 +8,7 @@ import type {
   Allergy,
   Area,
   DerivationInfo,
+  DropCause,
   Evaluation,
   EntityType,
   GuestStatus,
@@ -842,6 +843,24 @@ export function useLogStep() {
   return useMutation({
     mutationFn: (body: DoseLog) => apiClient.post<RoutineInstance>("/intakes", body),
     onSuccess: () => invalidate("routines", "routine-instances"),
+  })
+}
+
+// --- how a task ends ---
+// Three acts, and the only ways a task stops being open: a status cannot end
+// one (`api/docs/domain.md` -> *Endings are acts*). Each writes a moment, so the
+// timeline and every Log refresh with the task.
+export type TaskAct =
+  | { act: "complete"; id: string; at?: Instant; by?: string }
+  | { act: "drop"; id: string; cause: DropCause; why?: string; at?: Instant }
+  | { act: "reopen"; id: string }
+
+export function useTaskAct() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: ({ act, id, ...body }: TaskAct) =>
+      apiClient.post<Task>(`/tasks/${id}/${act}`, body),
+    onSuccess: () => invalidate("tasks", "moments", "efforts"),
   })
 }
 

@@ -16,10 +16,12 @@ from datetime import UTC, date, datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 import uuid
 
 from wild_life.attention import Attention, scope_ref
+from wild_life.config import settings
 
 
 class _Reviewed:
@@ -84,7 +86,8 @@ class TestOneActSeveralCommitments:
         for t in tasks:
             got = client.put(f"/moments/{trip['id']}/discharges/{t['id']}", headers=h)
             assert got.status_code == 200, got.text
-            assert got.json()["status"] == "completed"
+            assert got.json()["ending"] == "discharged"
+            assert got.json()["ended_by"] == trip["id"]
 
         listed = client.get(f"/moments/{trip['id']}/discharges", headers=h).json()
         assert {t["id"] for t in listed} == {t["id"] for t in tasks}
@@ -108,7 +111,7 @@ class TestOneActSeveralCommitments:
         got = client.put(
             f"/moments/{trip['id']}/discharges/{task['id']}", headers=h
         ).json()
-        assert got["completed_at"].startswith(when.date().isoformat())
+        assert got["ended_at"].startswith(when.date().isoformat())
 
     def test_no_second_moment_claims_the_same_discharge(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
@@ -153,9 +156,71 @@ class TestOneActSeveralCommitments:
         client.put(f"/moments/{trip['id']}/discharges/{task['id']}", headers=h)
         client.delete(f"/moments/{trip['id']}/discharges/{task['id']}", headers=h)
         after = client.get(f"/tasks/{task['id']}", headers=h).json()
-        assert after["completed_at"] is None
-        assert after["status"] != "completed"
+        assert after["ending"] is None
         assert client.get(f"/moments/{trip['id']}/discharges", headers=h).json() == []
+        # The errand still happened; it just no longer finished this.
+        assert client.get(f"/moments/{trip['id']}", headers=h).status_code == 200
+
+    def test_deleting_a_task_leaves_the_act_and_no_edge(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        """The errand happened whatever became of the task; a link from it to a
+        task that no longer exists is a link to nothing."""
+        h = auth_headers
+        trip = _mk(
+            client,
+            h,
+            cleanup,
+            "moments",
+            kind="occasion",
+            title=f"{MARK} trip with a deleted errand",
+            started_at=datetime.now(UTC).isoformat(),
+        )
+        task = client.post("/tasks", json={"title": f"{MARK} gone"}, headers=h).json()
+        client.put(f"/moments/{trip['id']}/discharges/{task['id']}", headers=h)
+        assert client.delete(f"/tasks/{task['id']}", headers=h).status_code == 204
+        assert client.get(f"/moments/{trip['id']}", headers=h).status_code == 200
+        assert client.get(f"/moments/{trip['id']}/discharges", headers=h).json() == []
+        eng = create_engine(settings.sync_database_url)
+        try:
+            with eng.connect() as conn:
+                left = conn.execute(
+                    text(
+                        "SELECT count(*) FROM wild_life.intention_moments"
+                        " WHERE intention_type = 'task' AND intention_id = :t"
+                    ),
+                    {"t": task["id"]},
+                ).scalar_one()
+        finally:
+            eng.dispose()
+        assert left == 0
+
+    def test_retracting_a_claim_that_no_longer_holds_reopens_nothing(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: list
+    ) -> None:
+        """One errand claimed it, then a second act was named as what finished
+        it; taking the first errand's claim back must not reopen what the second
+        finished."""
+        h = auth_headers
+        first, second = (
+            _mk(
+                client,
+                h,
+                cleanup,
+                "moments",
+                kind="occasion",
+                title=f"{MARK} trip {n}",
+                started_at=datetime.now(UTC).isoformat(),
+            )
+            for n in (1, 2)
+        )
+        task = _mk(client, h, cleanup, "tasks", title=f"{MARK} finished by the second")
+        client.put(f"/moments/{first['id']}/discharges/{task['id']}", headers=h)
+        client.put(f"/moments/{second['id']}/discharges/{task['id']}", headers=h)
+        client.delete(f"/moments/{first['id']}/discharges/{task['id']}", headers=h)
+        after = client.get(f"/tasks/{task['id']}", headers=h).json()
+        assert after["ending"] == "discharged"
+        assert after["ended_by"] == second["id"]
 
 
 class TestASkipIsADecision:
@@ -323,7 +388,8 @@ class TestWhatIsLeftBeforeIt:
         client.put(
             f"/tasks/{task['id']}/objectives/{outcome['id']}", json={}, headers=h
         )
-        client.patch(f"/tasks/{task['id']}", json={"status": "completed"}, headers=h)
+        done = client.post(f"/tasks/{task['id']}/complete", json={}, headers=h)
+        assert done.status_code == 200, done.text
         after = client.get(f"/outcomes/{outcome['id']}", headers=h).json()
         assert after["satisfied_at"] is None
         assert after["status"] != "achieved"

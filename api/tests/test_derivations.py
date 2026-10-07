@@ -97,8 +97,12 @@ def test_task_throughput_counts_completed_work_per_week(
                 "/tasks",
                 title=f"{MARK} shipped {i}",
                 area_id=area["id"],
-                status="completed",
-                completed_at=(now - timedelta(days=1)).isoformat(),
+            )
+            _post(
+                client,
+                owner,
+                f"/tasks/{t['id']}/complete",
+                at=(now - timedelta(days=1)).isoformat(),
             )
             tasks.append(t["id"])
 
@@ -172,9 +176,8 @@ def test_an_outcome_reads_a_derived_metric_like_any_other(
                 "/tasks",
                 title=f"{MARK} done {i}",
                 area_id=area["id"],
-                status="completed",
-                completed_at=datetime.now(UTC).isoformat(),
             )
+            _post(client, owner, f"/tasks/{t['id']}/complete")
             tasks.append(t["id"])
 
         got = client.get(f"/outcomes/{o['id']}/evaluation", headers=owner).json()

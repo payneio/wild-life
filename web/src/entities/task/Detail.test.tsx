@@ -56,7 +56,7 @@ describe("coverage detector", () => {
         def={REGISTRY.task}
         entity={TASK}
         onClose={() => {}}
-        omit={["completed_at", "claimed_by_id", "claimed_at"]}
+        omit={["position"]}
         onCoverage={(m) => (missing = m)}
       >
         <F.Title field="title" />
@@ -64,7 +64,7 @@ describe("coverage detector", () => {
     )
     expect(missing).toContain("status")
     expect(missing).toContain("due_date")
-    expect(missing).not.toContain("completed_at")
+    expect(missing).not.toContain("position")
     expect(missing).not.toContain("created_at")
   })
 })

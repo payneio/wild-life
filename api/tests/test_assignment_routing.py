@@ -161,9 +161,7 @@ def test_recurrence_carries_both_ends_of_the_window(
         )
         made["tasks"].append(task["id"])
 
-        r = client.patch(
-            f"/tasks/{task['id']}", headers=owner, json={"status": "completed"}
-        )
+        r = client.post(f"/tasks/{task['id']}/complete", headers=owner, json={})
         assert r.status_code == 200, r.text
 
         successors = [

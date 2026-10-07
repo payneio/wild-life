@@ -47,8 +47,15 @@ describe("isTerminal", () => {
     expect(isTerminal("effort", "monitoring")).toBe(false)
     // Paused/waiting are blocked, not finished — still assignable.
     expect(isTerminal("effort", "paused")).toBe(false)
-    expect(isTerminal("task", "completed")).toBe(true)
     expect(isTerminal("outcome", "dropped")).toBe(true)
+  })
+
+  it("reads a task's end from the act, never its status", () => {
+    // No status of a task is terminal: finishing and letting go are acts.
+    expect(isTerminal("task", "in_progress")).toBe(false)
+    expect(rowIsTerminal("task", { status: "planned", ending: "discharged" })).toBe(true)
+    expect(rowIsTerminal("task", { status: "in_progress", ending: "voided" })).toBe(true)
+    expect(rowIsTerminal("task", { status: "in_progress", ending: null })).toBe(false)
   })
 
   it("treats dormant as open", () => {

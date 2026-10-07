@@ -184,7 +184,8 @@ function RelatedSection({ personId }: { personId: string }) {
     {
       label: "Tasks",
       type: "task",
-      rows: relTask.map((t) => ({ id: t.id, title: t.title, status: t.status })),
+      // How it ended, once it has: an ended task keeps its last open status.
+      rows: relTask.map((t) => ({ id: t.id, title: t.title, status: t.ending ?? t.status })),
     },
   ]
   const groups = allGroups.filter((g) => g.rows.length > 0)

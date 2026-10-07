@@ -66,7 +66,7 @@ console.log(`wrote ${out}`)
 execFileSync("uv", ["run", "wild-life-lifecycle"], { cwd: api, stdio: "inherit" })
 
 const lifecycle = JSON.parse(fs.readFileSync(lifecycleSpec, "utf8"))
-const table = Object.entries(lifecycle)
+const table = Object.entries(lifecycle.statuses)
   .map(([type, statuses]) => {
     const rows = Object.entries(statuses)
       .map(([status, phase]) => `    ${JSON.stringify(status)}: ${JSON.stringify(phase)},`)
@@ -88,6 +88,14 @@ export type LifecyclePhase = "backlog" | "active" | "blocked" | "done" | "cancel
 export const LIFECYCLE = {
 ${table}
 } as const satisfies Record<string, Record<string, LifecyclePhase>>
+
+/** A task's ending cause → phase. A task does not close by status; it ends by
+ *  an act, and this classifies the act's cause. */
+export const ENDING_PHASE = {
+${Object.entries(lifecycle.endings)
+  .map(([cause, phase]) => `  ${JSON.stringify(cause)}: ${JSON.stringify(phase)},`)
+  .join("\n")}
+} as const satisfies Record<string, LifecyclePhase>
 `,
 )
 console.log(`wrote ${lifecycleOut}`)

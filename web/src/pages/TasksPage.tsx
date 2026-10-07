@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
-import { Check } from "lucide-react"
+import { Check, X } from "lucide-react"
 import { QuickCreate } from "@/components/QuickCreate"
 import { PRIORITIES, TASK_STATUS } from "@/services/api/enums"
 import { ListToolbar } from "@/components/ListToolbar"
@@ -10,12 +10,12 @@ import { Card, EmptyState } from "@/components/ui/primitives"
 import { useListFilter, type ListConfig } from "@/lib/listFilter"
 import { usePersistentState } from "@/lib/persistentState"
 import { cn } from "@/lib/utils"
-import { tasks } from "@/services/api/hooks"
+import { tasks, useTaskAct } from "@/services/api/hooks"
 import type { Task } from "@/services/api/types"
 
 
 const CONFIG: ListConfig = {
-  searchKeys: ["title", "description", "context", "waiting_on"],
+  searchKeys: ["title", "description"],
   filters: [
     { field: "status", label: "Status", options: TASK_STATUS },
     { field: "priority", label: "Priority", options: PRIORITIES },
@@ -41,9 +41,12 @@ export function TaskRow({
    *  on its own board it repeats the heading once per row. */
   hideProject?: boolean
 }) {
-  const update = tasks.useUpdate()
+  const act = useTaskAct()
   const navigate = useNavigate()
-  const done = task.status === "completed"
+  // Ended either way. The box finishes an open task and reopens an ended one;
+  // letting go is on the task itself, where the reason is asked.
+  const done = task.ending != null
+  const dropped = done && task.ending !== "discharged"
   // Default to opening the task view when no explicit handler is given, so
   // read-only usages (Today, project boards) aren't navigation dead-ends.
   const open = onEdit ?? ((t: Task) => navigate(`/tasks/${t.id}`))
@@ -64,18 +67,19 @@ export function TaskRow({
       <button
         onClick={(e) => {
           e.stopPropagation()
-          update.mutate({
-            id: task.id,
-            body: { status: done ? "planned" : "completed" },
-          })
+          act.mutate(done ? { act: "reopen", id: task.id } : { act: "complete", id: task.id })
         }}
         className={cn(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
-          done ? "border-emerald-500 bg-emerald-500 text-white" : "border-slate-300",
+          dropped
+            ? "border-slate-300 bg-slate-100 text-slate-400"
+            : done
+              ? "border-emerald-500 bg-emerald-500 text-white"
+              : "border-slate-300",
         )}
         title={done ? "Reopen" : "Complete"}
       >
-        {done && <Check size={13} />}
+        {dropped ? <X size={13} /> : done && <Check size={13} />}
       </button>
       <span
         className={cn(

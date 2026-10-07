@@ -73,8 +73,6 @@ export const EFFORT_STATUS = [
 export const TASK_STATUS = [
   "planned",
   "in_progress",
-  "completed",
-  "cancelled",
 ] as const satisfies readonly TaskStatus[]
 
 export const OUTCOME_STATUS = [

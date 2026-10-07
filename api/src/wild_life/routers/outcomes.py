@@ -303,7 +303,7 @@ async def outcome_tasks(
         select(Task)
         .join(TaskObjective, TaskObjective.task_id == Task.id)
         .where(TaskObjective.outcome_id == outcome_id)
-        .order_by(Task.completed_at.is_(None).desc(), Task.due_date, Task.created_at)
+        .order_by(Task.ending.is_(None).desc(), Task.due_date, Task.created_at)
     )
     return list(rows.scalars().all())
 

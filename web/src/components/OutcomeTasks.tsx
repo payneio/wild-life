@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
-import { Circle, CircleCheck } from "lucide-react"
+import { Circle, CircleCheck, CircleX } from "lucide-react"
 import { apiClient } from "@/services/api/client"
 import { routeFor } from "@/services/api/routes"
 import type { EntityType, Task } from "@/services/api/types"
@@ -34,15 +34,19 @@ export function OutcomeTasks({ outcomeId }: { outcomeId: string }) {
   return (
     <ul className="space-y-1">
       {tasks.map((t) => {
-        const done = t.completed_at !== null
+        // Finished and let go are different answers to "what is left": a
+        // dropped task served nothing, and the claim may still need it done.
+        const done = t.ending != null
         return (
           <li key={t.id}>
             <Link
               to={routeFor("task" as EntityType, t.id) ?? "/tasks"}
               className="flex items-center gap-2 rounded-lg px-2 py-1 text-sm transition hover:bg-slate-50"
             >
-              {done ? (
+              {t.ending === "discharged" ? (
                 <CircleCheck size={13} className="shrink-0 text-emerald-500" />
+              ) : done ? (
+                <CircleX size={13} className="shrink-0 text-slate-400" />
               ) : (
                 <Circle size={13} className="shrink-0 text-slate-300" />
               )}

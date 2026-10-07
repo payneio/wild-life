@@ -4,8 +4,9 @@ Each entity keeps its own status vocabulary; this projects them all onto a share
 set of phases (backlog / active / blocked / done / cancelled) so cross-entity
 reasoning can treat "is this open?" uniformly.
 
-This table is the single authority on what "closed" means. Its consumers:
-  - ``routers/tasks.py`` — the ``include_closed`` query param.
+This table is the single authority on what "closed" means — for every type but
+one. A task does not close by status: it ends by an act, and ``ENDINGS`` gives
+that act's cause its phase (``models.tasks.Task.ending``). Its consumers:
   - the web app — exported to ``api/lifecycle.json`` by ``wild-life-lifecycle``
     and compiled into ``web/src/services/api/lifecycle.gen.ts`` by ``pnpm gen:api``,
     where it decides which rows an entity picker may offer.
@@ -21,10 +22,9 @@ from wild_life.schemas.common import LifecyclePhase
 # entity_type -> {status: phase}
 LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
     "task": {
+        # Open states only. Done and dropped are endings, below.
         "planned": "backlog",
         "in_progress": "active",
-        "completed": "done",
-        "cancelled": "cancelled",
     },
     "effort": {
         # Not committed to — GTD's Someday/Maybe. Kept, seen at review, and out
@@ -74,6 +74,14 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
     },
 }
 
+# A task's ending cause → phase. Total over `EndingCause`; `test_lifecycle.py`
+# fails if one goes unclassified.
+ENDINGS: dict[str, LifecyclePhase] = {
+    "discharged": "done",
+    "abandoned": "cancelled",
+    "voided": "cancelled",
+}
+
 _CLOSED_PHASES: set[LifecyclePhase] = {"done", "cancelled"}
 
 
@@ -121,9 +129,14 @@ TABLE_PATH = Path(__file__).resolve().parents[2] / "lifecycle.json"
 
 
 def render() -> str:
-    """The table as JSON. Sorted so regenerating is deterministic — a diff here
+    """The tables as JSON. Sorted so regenerating is deterministic — a diff here
     means the lifecycle really changed."""
-    return json.dumps(LIFECYCLE, indent=2, sort_keys=True) + "\n"
+    return (
+        json.dumps(
+            {"statuses": LIFECYCLE, "endings": ENDINGS}, indent=2, sort_keys=True
+        )
+        + "\n"
+    )
 
 
 def main() -> None:

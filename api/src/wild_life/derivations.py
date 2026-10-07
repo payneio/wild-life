@@ -88,11 +88,11 @@ async def _task_throughput(session: AsyncSession, metric: Metric) -> list[Point]
     stamps = (
         (
             await session.execute(
-                select(Task.completed_at).where(
+                select(Task.ended_at).where(
                     rooted,
-                    Task.status == "completed",
-                    Task.completed_at.isnot(None),
-                    Task.completed_at
+                    # Done, not let go: a dropped task shipped nothing.
+                    Task.ending == "discharged",
+                    Task.ended_at
                     >= datetime.combine(weeks[0], time.min, tzinfo=timezone.utc),
                 )
             )

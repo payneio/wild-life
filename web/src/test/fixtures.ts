@@ -51,9 +51,9 @@ export const TASK: Task = {
   recurrence: null,
   unavailable_because: null,
   acceptance_required: false,
-  completed_at: null,
-  ending_cause: null,
-  ending_note: null,
+  ending: null,
+  ended_at: null,
+  ended_by: null,
   scope_type: "effort" as const,
   scope_id: "33333333-3333-3333-3333-333333333333",
 }

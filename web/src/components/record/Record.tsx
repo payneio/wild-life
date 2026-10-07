@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import { Check, GitMerge, NotebookPen, RotateCcw, Trash2 } from "lucide-react"
+import { GitMerge, NotebookPen, Trash2 } from "lucide-react"
 import { Backlinks } from "@/components/Backlinks"
 import { Log } from "@/components/Log"
 import { Section } from "@/components/detail/kit"
@@ -18,13 +18,14 @@ import { isMergeable } from "@/services/api/mergeable"
 import { routeFor } from "@/services/api/routes"
 import { Ancestry } from "@/components/record/Ancestry"
 import { InvolvesControl } from "@/components/record/InvolvesControl"
+import { TaskEndActions } from "@/components/TaskEnding"
 import { RelatedPanel } from "@/components/graph/RelatedPanel"
 import { RecordContext, useCoverage } from "@/components/record/context"
 import { Button } from "@/components/ui/primitives"
 import { formatInstant } from "@/lib/date"
 import type { Body } from "@/services/api/crud"
 import { optionalPanels, REGISTRY_BY_TYPE, type EntityDef } from "@/services/api/registry"
-import type { Entity, EntityType } from "@/services/api/types"
+import type { Entity, EntityType, Task } from "@/services/api/types"
 
 /**
  * The record surface: chrome around a layout the entity owns.
@@ -179,7 +180,6 @@ export function Record({
   useCoverage(row, registry, omit, def.key, onCoverage)
 
   const isTask = def.entityType === "task"
-  const taskDone = isTask && row.status === "completed"
 
   return (
     <div className="space-y-5">
@@ -190,17 +190,9 @@ export function Record({
 
         {/* Action bar */}
         <div className="flex items-center gap-1">
-        {isTask && (
-          <Button
-            variant={taskDone ? "secondary" : "primary"}
-            size="sm"
-            className="mr-1"
-            onClick={() => save("status", taskDone ? "planned" : "completed")}
-          >
-            {taskDone ? <RotateCcw size={14} /> : <Check size={14} />}
-            {taskDone ? "Reopen" : "Complete"}
-          </Button>
-        )}
+        {/* A task ends by an act — Complete, or Drop with its cause — and an
+            ended one reopens. Never a status (`TaskEnding.tsx`). */}
+        {isTask && <TaskEndActions task={entity as unknown as Task} />}
         {/* Not a second composer — the one in the Log band below, brought to
             you. A record that opened a pop-out offered two ways to write the
             same observation about the same thing, one of them a 380px window
@@ -241,7 +233,12 @@ export function Record({
           className="ml-auto text-slate-400 hover:text-red-600"
           onClick={() => {
             if (onDelete) return onDelete()
-            if (confirm("Delete this item?")) {
+            // On a task, delete is for one that should never have existed; one
+            // you had and let go is dropped, so it can still be told apart.
+            const ask = isTask
+              ? "Delete this task? Delete is for mistakes — to let it go, use Drop."
+              : "Delete this item?"
+            if (confirm(ask)) {
               remove.mutate(entity.id)
               onClose()
             }

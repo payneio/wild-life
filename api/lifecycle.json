@@ -1,47 +1,52 @@
 {
-  "allergy": {
-    "active": "active",
-    "resolved": "done",
-    "suspected": "active"
+  "endings": {
+    "abandoned": "cancelled",
+    "discharged": "done",
+    "voided": "cancelled"
   },
-  "area": {
-    "active": "active",
-    "archived": "done",
-    "inactive": "blocked"
-  },
-  "effort": {
-    "active": "active",
-    "cancelled": "cancelled",
-    "completed": "done",
-    "monitoring": "active",
-    "paused": "blocked",
-    "someday": "backlog",
-    "waiting": "blocked"
-  },
-  "insurance_plan": {
-    "active": "active",
-    "inactive": "done"
-  },
-  "organization": {
-    "active": "active",
-    "archived": "done",
-    "inactive": "blocked"
-  },
-  "outcome": {
-    "achieved": "done",
-    "active": "active",
-    "dropped": "cancelled",
-    "paused": "blocked"
-  },
-  "routine": {
-    "active": "active",
-    "archived": "done",
-    "paused": "blocked"
-  },
-  "task": {
-    "cancelled": "cancelled",
-    "completed": "done",
-    "in_progress": "active",
-    "planned": "backlog"
+  "statuses": {
+    "allergy": {
+      "active": "active",
+      "resolved": "done",
+      "suspected": "active"
+    },
+    "area": {
+      "active": "active",
+      "archived": "done",
+      "inactive": "blocked"
+    },
+    "effort": {
+      "active": "active",
+      "cancelled": "cancelled",
+      "completed": "done",
+      "monitoring": "active",
+      "paused": "blocked",
+      "someday": "backlog",
+      "waiting": "blocked"
+    },
+    "insurance_plan": {
+      "active": "active",
+      "inactive": "done"
+    },
+    "organization": {
+      "active": "active",
+      "archived": "done",
+      "inactive": "blocked"
+    },
+    "outcome": {
+      "achieved": "done",
+      "active": "active",
+      "dropped": "cancelled",
+      "paused": "blocked"
+    },
+    "routine": {
+      "active": "active",
+      "archived": "done",
+      "paused": "blocked"
+    },
+    "task": {
+      "in_progress": "active",
+      "planned": "backlog"
+    }
   }
 }

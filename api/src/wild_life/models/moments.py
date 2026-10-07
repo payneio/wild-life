@@ -16,8 +16,8 @@ Three properties of the model are load-bearing enough to state here:
   each other as a plan sharpens.
 - **A lapse is derived, never written.** An intention whose window passed with
   nothing having happened is a *silence*, and telling that apart from a decision
-  is the point: `ending_cause` records the decisions and nothing records the
-  silence.
+  is the point: an ending act records each decision (`intention_moments`) and
+  nothing records the silence.
 - **Involvement, not rootedness.** A moment has no single home; it links to what
   it involves (see :class:`MomentLink`), so an appointment can concern the
   program *and* the medication without choosing.

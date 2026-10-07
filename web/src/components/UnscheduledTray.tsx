@@ -93,7 +93,8 @@ export function UnscheduledTray() {
   const ref = useRef<HTMLDivElement>(null)
   const q = tasks.useList({
     scheduled_date__isnull: "true",
-    status__nin: "completed,cancelled,delivered",
+    // Open only — an ended task is the absence of no status, not a status.
+    include_closed: "false",
     limit: "50",
   })
   const list = q.data ?? []

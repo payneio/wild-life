@@ -45,20 +45,33 @@ import type { Task, TaskStatus } from "@/services/api/types"
  * completing is a click on the checkbox, which beats a drag to a bin.
  */
 
-/** Sections, in board order. `drop` marks the two a drag may land in. */
+/** Sections, in board order. `drop` is the status a drag into it sets; only
+ *  the two open statuses take one. */
 const SECTIONS: {
   key: string
   title: string
-  statuses: TaskStatus[]
-  drop?: boolean
+  holds: (t: Task) => boolean
+  drop?: TaskStatus
   capped?: boolean
 }[] = [
-  { key: "in_progress", title: "In progress", statuses: ["in_progress"], drop: true },
-  { key: "todo", title: "To do", statuses: ["planned"], drop: true },
+  {
+    key: "in_progress",
+    title: "In progress",
+    holds: (t) => t.ending == null && t.unavailable_because == null && t.status === "in_progress",
+    drop: "in_progress",
+  },
+  {
+    key: "todo",
+    title: "To do",
+    holds: (t) => t.ending == null && t.unavailable_because == null && t.status === "planned",
+    drop: "planned",
+  },
   // Read, not set: an open task that is not yet, blocked, or held by someone
   // else. Not a drop target — you make a task wait by saying what it waits on.
-  { key: "waiting", title: "Waiting", statuses: [] },
-  { key: "done", title: "Done", statuses: ["completed"], capped: true },
+  { key: "waiting", title: "Waiting", holds: (t) => t.ending == null && t.unavailable_because != null },
+  // Ended — finished or let go. An act, not a status, so not a drop target
+  // either: the checkbox finishes, and Drop on the task lets go.
+  { key: "done", title: "Done", holds: (t) => t.ending != null, capped: true },
 ]
 
 /**
@@ -232,13 +245,7 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
   const bySection = useMemo(() => {
     const out: Record<string, Task[]> = {}
     for (const s of SECTIONS) {
-      out[s.key] = tasks
-        .filter((t) =>
-          s.key === "waiting"
-            ? t.unavailable_because != null && t.status !== "completed" && t.status !== "cancelled"
-            : s.statuses.includes(t.status) && (s.key === "done" || t.unavailable_because == null),
-        )
-        .sort((a, b) => a.position - b.position)
+      out[s.key] = tasks.filter(s.holds).sort((a, b) => a.position - b.position)
     }
     return out
   }, [tasks])
@@ -264,9 +271,7 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
       const siblings = bySection[sectionKey].filter((t) => t.id !== task.id)
       const after = siblings[index - 1]
       const before = siblings[index]
-      const status = section.statuses.includes(task.status)
-        ? task.status
-        : section.statuses[0]
+      const status = section.drop ?? task.status
 
       const all = tasks.filter((t) => t.id !== task.id).map((t) => t.position)
       const guess =
@@ -387,6 +392,8 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
           // Finished work folds to one line: it is the record, not the work.
           // 169 done tasks drew a scrolling box on every visit (2026-10-07).
           if (s.key === "done" && !showDone) {
+            const dropped = list.filter((t) => t.ending !== "discharged").length
+            const done = list.length - dropped
             return (
               <button
                 key={s.key}
@@ -394,7 +401,10 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
                 onClick={() => setShowDone(true)}
                 className="text-xs font-medium text-slate-400 hover:text-slate-600"
               >
-                {list.length} done ›
+                {[done && `${done} done`, dropped && `${dropped} dropped`]
+                  .filter(Boolean)
+                  .join(" · ")}{" "}
+                ›
               </button>
             )
           }

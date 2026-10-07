@@ -60,7 +60,8 @@ export function TaskBlockers({ task }: { task: Task }) {
       {(blockers ?? []).length > 0 && (
         <ul className="space-y-1">
           {(blockers ?? []).map((b) => {
-            const done = b.status === "completed" || b.status === "cancelled"
+            // Ended either way — finished or let go — and no longer holding this.
+            const done = b.ending != null
             return (
               <li key={b.id} className="flex items-center gap-2 text-sm">
                 <Link

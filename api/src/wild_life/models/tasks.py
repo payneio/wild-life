@@ -1,12 +1,11 @@
 """Task — a discrete action that can be completed."""
 
 import uuid
-from datetime import date, datetime, time
+from datetime import date, time
 
 from sqlalchemy import (
     Boolean,
     Date,
-    DateTime,
     Float,
     ForeignKey,
     Index,
@@ -26,8 +25,9 @@ from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
 from wild_life.config import settings
 from wild_life.db.base import Base
-from wild_life.lifecycle import closed_statuses
+from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+from wild_life.models.moments import Moment
 
 
 # A task hangs off exactly one scope — an area or an effort at any depth — or off
@@ -38,9 +38,10 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
-    status: Mapped[str] = mapped_column(
-        Text, server_default="planned", nullable=False
-    )  # TaskStatus: planned/in_progress/completed/cancelled
+    # Where an *open* task stands: `planned` or `in_progress`. An attention
+    # claim, not an ending — a task ends by an act (`Task.ending`), and keeps
+    # the status it had when it did.
+    status: Mapped[str] = mapped_column(Text, server_default="planned", nullable=False)
     # The one scope this task sits in, at whatever altitude — `area` or
     # `effort`. One reference, not a nullable one per rung: with three, a task
     # carrying a project *and* a cached area let the copies rot (17 disagreed
@@ -100,12 +101,9 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     acceptance_required: Mapped[bool] = mapped_column(
         Boolean, server_default="false", nullable=False
     )
-    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # Why this commitment ended: `discharged`, `abandoned` or `voided`. Not
-    # `revised` — a revised commitment continues, and closing it would be a
-    # lie. Not `lapsed` either, which is derived from silence. A5.
-    ending_cause: Mapped[str | None] = mapped_column(Text)
-    ending_note: Mapped[str | None] = mapped_column(Text)
+    # No `completed_at`, `ending_cause` or `ending_note`, and no `completed` or
+    # `cancelled` status. Whether and how a commitment ended is the act that
+    # ended it — see `Task.ending` below.
     # Claiming is gone. It was a lock for agents racing a shared queue, and an
     # agent no longer reads a queue -- it is offered work and accepts it, which
     # is the same exclusion expressed as agreement rather than as a lock.
@@ -147,6 +145,43 @@ class Dependency(UUIDPrimaryKey, TimestampMixin, Base):
     blocker_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
 
 
+# `Task.ending`, `Task.ended_at`, `Task.ended_by` — read-only, computed, never
+# stored.
+#
+# A task is open until a moment ends it (`models.intentions`). These read that
+# act: how it ended (`discharged`, `abandoned`, `voided`), when — the act's own
+# time, so Saturday's errand recorded on Sunday is dated Saturday — and which
+# moment it was, which is where a later judgement of the ending attaches.
+# Null on all three means open. The unique index on the edge is what makes
+# `.limit(1)` a formality rather than a choice.
+_end = aliased(IntentionMoment)
+_ending_edge = (
+    _end.intention_type == "task",
+    _end.intention_id == Task.id,
+    _end.role.in_(ENDING_ROLES),
+)
+Task.ending = column_property(
+    select(
+        case(
+            *((_end.role == role, cause) for role, cause in ENDING_ROLES.items()),
+        )
+    )
+    .where(*_ending_edge)
+    .limit(1)
+    .scalar_subquery()
+)
+Task.ended_by = column_property(
+    select(_end.moment_id).where(*_ending_edge).limit(1).scalar_subquery()
+)
+Task.ended_at = column_property(
+    select(Moment.started_at)
+    .join(_end, _end.moment_id == Moment.id)
+    .where(*_ending_edge)
+    .limit(1)
+    .scalar_subquery()
+)
+
+
 # `Task.unavailable_because` — read-only, computed, never stored.
 #
 # Why an open task is not something you could pick up now, or null if it is.
@@ -177,7 +212,7 @@ _open_blocker = exists(
         _edge.dependent_type == "task",
         _edge.dependent_id == Task.id,
         _edge.blocker_type == "task",
-        _blocking.status.notin_(closed_statuses("task")),
+        _blocking.ending.is_(None),
     )
 ) | exists(
     # Waiting on a person's answer: the edge exists only while the question is

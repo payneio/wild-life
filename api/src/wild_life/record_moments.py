@@ -28,13 +28,14 @@ import uuid
 from datetime import date, datetime, time, timezone
 from typing import Any, Iterable
 
-from sqlalchemy import delete, literal_column, or_, select
+from sqlalchemy import delete, func, literal_column, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.models.history import ChangeLog
-from wild_life.models.intentions import IntentionMoment
+from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.moments import Moment, MomentDose, MomentLink, MomentReading
+from wild_life.models.tasks import Task
 
 Edge = tuple[str, str, uuid.UUID]
 
@@ -262,70 +263,92 @@ async def unlink_intention(
 # --- one function per act ---------------------------------------------------
 
 
-async def record_task(
-    session: AsyncSession, task: Any, discharged_by: uuid.UUID | None = None
+async def end_task(
+    session: AsyncSession,
+    task: Any,
+    role: str,
+    *,
+    at: datetime | None = None,
+    by: uuid.UUID | None = None,
+    why: str | None = None,
 ) -> None:
-    """A task's completion, and what act discharged it.
+    """End a commitment by an act — the one writer of how a task ended.
 
-    One moment, not two. Finishing is an occurrence and belongs here; being
-    scheduled for Tuesday is an *intention*, which lives on the task itself and
-    needs no shadow moment. Reopening deletes rather than leaving a moment
-    asserting a finish that was undone.
+    `role` is what the act did to it: `discharges`, `abandons` or `voids`
+    (`models.intentions.ENDING_ROLES`). With `by`, an act that already happened
+    is the ending — the Saturday errand that met three commitments (S14) — and
+    nothing new is written but the edge. Without it, ending is an act of its
+    own: a `completion` when it was done, a `withdrawal` when it was let go,
+    with `why` as the withdrawal's words.
 
-    `discharged_by` names an act that already exists — the Saturday errand that
-    met three commitments (S14). Then *that* is the finishing act and no
-    `task:<id>:completion` is written, because two moments claiming to be the
-    same discharge is the one-fact-two-writers defect this module exists to
-    avoid. Absent it, completion is its own act, which is the ordinary case.
+    Any previous ending goes first. A task finished and then dropped has one
+    answer to "how did this end" — the latest — and the unique index on the edge
+    would refuse a second.
     """
-    if discharged_by is not None and task.completed_at is not None:
-        await forget(session, f"task:{task.id}:completion")
-        await unlink_intention(
-            session, intention_type="task", intention_id=task.id, role="discharges"
-        )
-        await link_intention(
+    was = getattr(task, "ending", None)
+    await reopen_task(session, task, announce=False)
+    if by is None:
+        kind = "completion" if role == "discharges" else "withdrawal"
+        by = await upsert_moment(
             session,
-            intention_type="task",
-            intention_id=task.id,
-            moment_id=discharged_by,
-            role="discharges",
-        )
-    elif task.completed_at is not None:
-        mid = await upsert_moment(
-            session,
-            f"task:{task.id}:completion",
-            kind="completion",
-            started_at=task.completed_at,
+            f"task:{task.id}:{kind}",
+            kind=kind,
+            started_at=at or datetime.now(timezone.utc),
             title=task.title,
+            body=why or "",
         )
-        await set_links(session, mid, [("subject", "task", task.id)])
-        # Exactly one act discharges a task, so any previous claim goes first —
-        # otherwise a task discharged by Saturday's errand and then edited would
-        # carry two discharging acts, and "what finished this" would have two
-        # answers.
-        await unlink_intention(
-            session, intention_type="task", intention_id=task.id, role="discharges"
-        )
-        # The relation that used to be a naming convention. Completing a task is
-        # an act that discharges the commitment, and now says so as data.
-        await link_intention(
-            session,
-            intention_type="task",
-            intention_id=task.id,
-            moment_id=mid,
-            role="discharges",
-        )
-    else:
-        await forget(session, f"task:{task.id}:completion")
-        await unlink_intention(
-            session, intention_type="task", intention_id=task.id, role="discharges"
-        )
+        await set_links(session, by, [("subject", "task", task.id)])
+    await link_intention(
+        session, intention_type="task", intention_id=task.id, moment_id=by, role=role
+    )
+    await _announce_ending(session, task, was, ENDING_ROLES[role])
 
-    # No `work` moment. A scheduled task *is* the intention, and a shadow
-    # moment restating `tasks.scheduled_date` was the same fact in two places —
-    # the duplication this model exists to remove. Its completion counterpart
-    # stays: finishing is an occurrence, so it gets a moment.
-    await forget(session, f"task:{task.id}:work")
+
+async def reopen_task(
+    session: AsyncSession, task: Any, *, announce: bool = True
+) -> None:
+    """Make a task open again: no act ended it.
+
+    The edge goes, and so does the moment if it was the task's own — a
+    completion asserting a finish that was undone would be a lie on the
+    timeline. An act that ended it from outside, the errand, stays: it still
+    happened, it just no longer finished this.
+    """
+    await session.execute(
+        delete(IntentionMoment).where(
+            IntentionMoment.intention_type == "task",
+            IntentionMoment.intention_id == task.id,
+            IntentionMoment.role.in_(ENDING_ROLES),
+        )
+    )
+    await forget(session, f"task:{task.id}:completion", f"task:{task.id}:withdrawal")
+    if announce and getattr(task, "ending", None) is not None:
+        await _announce_ending(session, task, task.ending, None)
+
+
+async def _announce_ending(
+    session: AsyncSession, task: Any, was: str | None, now: str | None
+) -> None:
+    """Say on the task that it ended, or opened again.
+
+    The ending is an edge and a moment, written in Core, so the task's own row
+    never changes and nothing the ORM listener sees says so. Without this, a
+    second screen would not learn the task ended (S42), the history would show
+    a moment and not the task (S40), and an effort's last activity — which
+    counts `tasks.updated_at` — would not count finishing work in it (S49).
+    """
+    await session.execute(
+        update(Task.__table__).where(Task.id == task.id).values(updated_at=func.now())
+    )
+    await session.execute(
+        insert(ChangeLog).values(
+            entity_type="tasks",
+            entity_id=task.id,
+            entity_label=(task.title or "")[:140] or None,
+            action="update",
+            changes={"ending": {"old": was, "new": now}},
+        )
+    )
 
 
 async def record_routine_instance(

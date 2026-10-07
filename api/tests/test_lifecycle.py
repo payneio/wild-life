@@ -6,6 +6,7 @@ from typing import Any, get_args
 import pytest
 
 from wild_life.lifecycle import (
+    ENDINGS,
     LIFECYCLE,
     closed_statuses,
     is_open,
@@ -15,6 +16,7 @@ from wild_life.lifecycle import (
 from wild_life.schemas.common import (
     AreaStatus,
     EffortStatus,
+    EndingCause,
     OutcomeStatus,
     RoutineStatus,
     TaskStatus,
@@ -38,7 +40,7 @@ STATUS_UNIONS: dict[str, Any] = {
 
 
 def test_phase_mapping() -> None:
-    assert phase_of("task", "completed") == "done"
+    assert phase_of("task", "planned") == "backlog"
     assert phase_of("task", "in_progress") == "active"
     assert phase_of("effort", "paused") == "blocked"
     # Held without expecting work is still live — never stalled, never over.
@@ -50,8 +52,14 @@ def test_phase_mapping() -> None:
 
 def test_is_open() -> None:
     assert is_open("task", "in_progress")
-    assert not is_open("task", "completed")
-    assert not is_open("task", "cancelled")
+    assert not is_open("effort", "completed")
+    assert not is_open("effort", "cancelled")
+
+
+def test_every_ending_is_classified() -> None:
+    """A task ends by an act, not a status; each cause still needs a phase."""
+    assert set(get_args(EndingCause)) == set(ENDINGS)
+    assert ENDINGS["discharged"] == "done"
 
 
 @pytest.mark.parametrize("entity_type,union", STATUS_UNIONS.items())
@@ -73,7 +81,8 @@ def test_no_unclassified_entities_in_table() -> None:
 
 
 def test_closed_statuses() -> None:
-    assert closed_statuses("task") == {"completed", "cancelled"}
+    # No status closes a task: it ends by an act (`Task.ending`).
+    assert closed_statuses("task") == set()
     assert closed_statuses("effort") == {"completed", "cancelled"}
     # Dormant is not closed — you still file work under an inactive area/org.
     assert closed_statuses("area") == {"archived"}
@@ -81,15 +90,7 @@ def test_closed_statuses() -> None:
     assert closed_statuses("unknown_entity") == set()
 
 
-def test_tasks_router_derives_closed_statuses() -> None:
-    """`routers/tasks.py` restated this set once and drifted from the table. It
-    must stay derived, so `include_closed` and the picker filter can't disagree."""
-    from wild_life.routers import tasks
-
-    assert tasks._CLOSED_STATUSES == closed_statuses("task")
-
-
 def test_render_is_deterministic_json() -> None:
     """The web app compiles this into `lifecycle.gen.ts`; it must be stable."""
-    assert json.loads(render()) == LIFECYCLE
+    assert json.loads(render()) == {"statuses": LIFECYCLE, "endings": ENDINGS}
     assert render() == render()

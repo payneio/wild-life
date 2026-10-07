@@ -37,6 +37,13 @@ def _patch(client: TestClient, h: dict, path: str, **body: object) -> dict:
     return r.json()
 
 
+def _act(client: TestClient, h: dict, task_id: str, act: str, **body: object) -> dict:
+    """One of the three acts that end or reopen a task."""
+    r = client.post(f"/tasks/{task_id}/{act}", headers=h, json=body)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
 def _moments(source_ref: str) -> list[dict]:
     """Every moment carrying this ref, read straight from the database.
 
@@ -48,7 +55,7 @@ def _moments(source_ref: str) -> list[dict]:
         with eng.connect() as conn:
             rows = conn.execute(
                 text(
-                    "SELECT id, kind, title, started_at, all_day"
+                    "SELECT id, kind, title, body, started_at, all_day"
                     " FROM wild_life.moments WHERE source_ref = :r"
                 ),
                 {"r": source_ref},
@@ -85,7 +92,7 @@ class TestATaskWritesAsItFinishes:
         task = _post(client, h, "/tasks", title=f"{MARK} finish me")
         try:
             assert _moments(f"task:{task['id']}:completion") == []
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
+            _act(client, h, task["id"], "complete")
             got = _moments(f"task:{task['id']}:completion")
             assert len(got) == 1
             assert got[0]["kind"] == "completion"
@@ -100,9 +107,9 @@ class TestATaskWritesAsItFinishes:
         h = auth_headers
         task = _post(client, h, "/tasks", title=f"{MARK} undo me")
         try:
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
+            _act(client, h, task["id"], "complete")
             assert len(_moments(f"task:{task['id']}:completion")) == 1
-            _patch(client, h, f"/tasks/{task['id']}", status="in_progress")
+            _act(client, h, task["id"], "reopen")
             assert _moments(f"task:{task['id']}:completion") == []
         finally:
             client.delete(f"/tasks/{task['id']}", headers=h)
@@ -140,7 +147,7 @@ class TestATaskWritesAsItFinishes:
         task = _post(
             client, h, "/tasks", title=f"{MARK} delete me", scheduled_date="2026-08-04"
         )
-        _patch(client, h, f"/tasks/{task['id']}", status="completed")
+        _act(client, h, task["id"], "complete")
         assert len(_moments(f"task:{task['id']}:completion")) == 1
         client.delete(f"/tasks/{task['id']}", headers=h)
         assert _moments(f"task:{task['id']}:completion") == []
@@ -262,14 +269,13 @@ class TestWritingTwiceWritesOnce:
         task = _post(client, h, "/tasks", title=f"{MARK} twice")
         ref = f"task:{task['id']}:completion"
         try:
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
+            _act(client, h, task["id"], "complete")
             assert len(_moments(ref)) == 1
-            # Same act again, then an edit that rewrites the moment's title.
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
-            _patch(client, h, f"/tasks/{task['id']}", title=f"{MARK} twice, renamed")
-            got = _moments(ref)
-            assert len(got) == 1, "a repeated act laid down a second moment"
-            assert got[0]["title"] == f"{MARK} twice, renamed"
+            # The same act again, and again after a reopen.
+            _act(client, h, task["id"], "complete")
+            _act(client, h, task["id"], "reopen")
+            _act(client, h, task["id"], "complete")
+            assert len(_moments(ref)) == 1, "a repeated act laid down a second moment"
         finally:
             client.delete(f"/tasks/{task['id']}", headers=h)
 
@@ -344,7 +350,7 @@ class TestAnIntentionMeetsAMoment:
         task = _post(client, h, "/tasks", title=f"{MARK} discharge me")
         try:
             assert self._edges(task["id"]) == 0
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
+            _act(client, h, task["id"], "complete")
             assert self._edges(task["id"]) == 1
         finally:
             client.delete(f"/tasks/{task['id']}", headers=h)
@@ -356,9 +362,9 @@ class TestAnIntentionMeetsAMoment:
         h = auth_headers
         task = _post(client, h, "/tasks", title=f"{MARK} retract me")
         try:
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
+            _act(client, h, task["id"], "complete")
             assert self._edges(task["id"]) == 1
-            _patch(client, h, f"/tasks/{task['id']}", status="in_progress")
+            _act(client, h, task["id"], "reopen")
             assert self._edges(task["id"]) == 0
         finally:
             client.delete(f"/tasks/{task['id']}", headers=h)
@@ -369,18 +375,21 @@ class TestAnIntentionMeetsAMoment:
         h = auth_headers
         task = _post(client, h, "/tasks", title=f"{MARK} twice discharged")
         try:
-            _patch(client, h, f"/tasks/{task['id']}", status="completed")
-            _patch(client, h, f"/tasks/{task['id']}", title=f"{MARK} renamed")
+            _act(client, h, task["id"], "complete")
+            _act(client, h, task["id"], "complete")
             assert self._edges(task["id"]) == 1
         finally:
             client.delete(f"/tasks/{task['id']}", headers=h)
 
 
-class TestAnEndingHasACause:
-    """A5. `completed` and `cancelled` said *that* it ended, never why."""
+class TestAnEndingIsAnAct:
+    """A5. `completed` and `cancelled` said *that* it ended, never why — and the
+    why, once added, was a second column kept in step with the first. Now the
+    act that ended it says both, once (`api/docs/domain.md` -> *Endings are
+    acts*)."""
 
-    def _cause(self, client: TestClient, h: dict, task_id: str) -> str | None:
-        return client.get(f"/tasks/{task_id}", headers=h).json()["ending_cause"]
+    def _ending(self, client: TestClient, h: dict, task_id: str) -> str | None:
+        return client.get(f"/tasks/{task_id}", headers=h).json()["ending"]
 
     def test_completing_discharges(
         self, client: TestClient, auth_headers: dict, require_db: None
@@ -388,30 +397,46 @@ class TestAnEndingHasACause:
         h = auth_headers
         t = _post(client, h, "/tasks", title=f"{MARK} cause discharged")
         try:
-            assert self._cause(client, h, t["id"]) is None
-            _patch(client, h, f"/tasks/{t['id']}", status="completed")
-            assert self._cause(client, h, t["id"]) == "discharged"
+            assert self._ending(client, h, t["id"]) is None
+            got = _act(client, h, t["id"], "complete")
+            assert got["ending"] == "discharged"
+            assert got["ended_by"] is not None and got["ended_at"] is not None
         finally:
             client.delete(f"/tasks/{t['id']}", headers=h)
 
-    def test_cancelling_defaults_to_abandoned_and_can_be_corrected(
+    def test_dropping_writes_a_withdrawal_and_no_discharge(
         self, client: TestClient, auth_headers: dict, require_db: None
     ) -> None:
-        """Abandoned and voided look identical in a status, and A6 attaches
-        valence to the difference — so cancelling records the commoner one as a
-        default the caller may correct, rather than guessing or leaving it
-        uncaused."""
+        """Letting go is an act on the timeline — the ✕ — with its words."""
         h = auth_headers
-        t = _post(client, h, "/tasks", title=f"{MARK} cause abandoned")
+        t = _post(client, h, "/tasks", title=f"{MARK} cause voided")
         try:
-            _patch(client, h, f"/tasks/{t['id']}", status="cancelled")
-            assert self._cause(client, h, t["id"]) == "abandoned"
-            _patch(client, h, f"/tasks/{t['id']}", ending_cause="voided")
-            assert self._cause(client, h, t["id"]) == "voided"
+            got = _act(client, h, t["id"], "drop", cause="voided", why="moved away")
+            assert got["ending"] == "voided"
+            w = _moments(f"task:{t['id']}:withdrawal")
+            assert len(w) == 1 and w[0]["kind"] == "withdrawal"
+            assert w[0]["body"] == "moved away"
+            assert _moments(f"task:{t['id']}:completion") == []
         finally:
             client.delete(f"/tasks/{t['id']}", headers=h)
 
-    def test_reopening_clears_the_cause(
+    def test_one_ending_the_latest(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """Finished, then let go: one answer to "how did this end", and the
+        finish it replaced is no longer on the timeline."""
+        h = auth_headers
+        t = _post(client, h, "/tasks", title=f"{MARK} ended twice")
+        try:
+            _act(client, h, t["id"], "complete")
+            got = _act(client, h, t["id"], "drop", cause="abandoned")
+            assert got["ending"] == "abandoned"
+            assert _moments(f"task:{t['id']}:completion") == []
+            assert len(_moments(f"task:{t['id']}:withdrawal")) == 1
+        finally:
+            client.delete(f"/tasks/{t['id']}", headers=h)
+
+    def test_reopening_clears_the_ending(
         self, client: TestClient, auth_headers: dict, require_db: None
     ) -> None:
         """An intention that is open again ended for no reason, because it has
@@ -419,9 +444,54 @@ class TestAnEndingHasACause:
         h = auth_headers
         t = _post(client, h, "/tasks", title=f"{MARK} cause cleared")
         try:
-            _patch(client, h, f"/tasks/{t['id']}", status="completed")
-            _patch(client, h, f"/tasks/{t['id']}", status="in_progress")
-            assert self._cause(client, h, t["id"]) is None
+            _act(client, h, t["id"], "drop", cause="abandoned")
+            got = _act(client, h, t["id"], "reopen")
+            assert got["ending"] is None and got["ended_by"] is None
+            assert _moments(f"task:{t['id']}:withdrawal") == []
+        finally:
+            client.delete(f"/tasks/{t['id']}", headers=h)
+
+    def test_the_task_says_it_ended(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        """The ending is written in Core, beside the task rather than on it, so
+        the task's own history row — what a second screen hears (S42) and what
+        the history feed shows (S40) — has to be written by the act."""
+        h = auth_headers
+        t = _post(client, h, "/tasks", title=f"{MARK} announced")
+        try:
+            before = t["updated_at"]
+            done = _act(client, h, t["id"], "complete")
+            assert done["updated_at"] > before, "finishing is activity in the task"
+            _act(client, h, t["id"], "reopen")
+            eng = create_engine(settings.sync_database_url)
+            try:
+                with eng.connect() as conn:
+                    rows = conn.execute(
+                        text(
+                            "SELECT changes->'ending' FROM wild_life.change_log"
+                            " WHERE entity_type = 'tasks' AND entity_id = :t"
+                            "   AND action = 'update' AND changes ? 'ending'"
+                            " ORDER BY created_at"
+                        ),
+                        {"t": t["id"]},
+                    ).scalars()
+                    got = [(r["old"], r["new"]) for r in rows]
+            finally:
+                eng.dispose()
+            assert got == [(None, "discharged"), ("discharged", None)]
+        finally:
+            client.delete(f"/tasks/{t['id']}", headers=h)
+
+    def test_a_status_cannot_end_a_task(
+        self, client: TestClient, auth_headers: dict, require_db: None
+    ) -> None:
+        h = auth_headers
+        t = _post(client, h, "/tasks", title=f"{MARK} no status ending")
+        try:
+            for value in ("completed", "cancelled"):
+                r = client.patch(f"/tasks/{t['id']}", headers=h, json={"status": value})
+                assert r.status_code == 422, r.text
         finally:
             client.delete(f"/tasks/{t['id']}", headers=h)
 
@@ -462,8 +532,7 @@ class TestAssignmentIsItsOwnLifecycle:
             assert r.status_code == 200, r.text
             body = r.json()["task"]
             assert body["responsible_id"] is None, "responsibility returns"
-            assert body["status"] != "cancelled", "the commitment survives"
-            assert body["ending_cause"] is None, "a decline is not an ending"
+            assert body["ending"] is None, "a decline is not an ending"
         finally:
             client.delete(f"/tasks/{t['id']}", headers=h)
             client.delete(f"/people/{person['id']}", headers=h)

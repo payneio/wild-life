@@ -426,7 +426,7 @@ erDiagram
         uuid id PK
         text title
         text description
-        text status "TaskStatus"
+        text status "TaskStatus — open states only"
         text priority
         text scope_type "soft — area | effort"
         uuid scope_id "soft"
@@ -439,9 +439,6 @@ erDiagram
         time scheduled_time
         integer estimated_minutes
         text recurrence
-        text ending_cause "discharged | abandoned | voided"
-        text ending_note
-        timestamptz completed_at
         float position
         timestamptz created_at
         timestamptz updated_at
@@ -487,7 +484,7 @@ erDiagram
         text intention_type "soft — task | outcome"
         uuid intention_id "soft"
         uuid moment_id FK
-        text role "discharges | generates"
+        text role "generates | discharges | abandons | voids"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -505,7 +502,7 @@ erDiagram
     outcomes ||--o{ task_objectives : "served by"
     outcomes ||--o{ outcome_evaluations : "judged at review"
     outcomes }o--o| metrics : "measured by"
-    moments ||--o{ intention_moments : "discharges / generates"
+    moments ||--o{ intention_moments : "generates / ends"
     people ||--o{ tasks : "accountable / responsible"
 ```
 
@@ -518,8 +515,12 @@ through `POST /tasks/{id}/assignment`, an `exchange` moment about the task. The
 endpoint moves `responsible_id` only on `accept`/`redirect` (set) and
 `decline`/`withdraw` (cleared) — an offer does not move responsibility.
 
-`TaskStatus` is now `planned | in_progress | completed | cancelled` —
-no `waiting` (`54f99a27944b`), no `inbox`. `acceptance_required` survives on `tasks`, though nothing in this
+`TaskStatus` is now `planned | in_progress` — no `waiting` (`54f99a27944b`), no
+`inbox` (`a832edcd1cff`), and no `completed` or `cancelled` (`41b6f5d9eda7`). A
+task has no ending column: it is open until an `intention_moments` edge with role
+`discharges`, `abandons` or `voids` names the moment that ended it, and the
+partial unique index `uq_intention_moments_ending` allows one such edge per
+intention. `acceptance_required` survives on `tasks`, though nothing in this
 schema records an acceptance.
 
 **Blocking is said one way.** `dependencies` is the edge: task → task ("after

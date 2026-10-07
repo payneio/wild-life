@@ -66,7 +66,8 @@ STALE_DAYS = 14
 # that a fortnight of silence is still recent enough to act on.
 UNTOUCHED_DAYS = 21
 
-_TASK_OPEN = ("completed", "cancelled")
+# Open is the absence of an ending act (`models.tasks.Task.ending`).
+_TASK_OPEN = Task.ending.is_(None)
 _DELEGATION_CLOSED = (
     "delivered",
     "accepted_as_complete",
@@ -132,12 +133,12 @@ async def review_dashboard(
         session,
         select(Task).where(
             Task.due_date < today,
-            Task.status.notin_(_TASK_OPEN),
+            _TASK_OPEN,
         ),
     )
     due_today = await _rows(
         session,
-        select(Task).where(Task.due_date == today, Task.status.notin_(_TASK_OPEN)),
+        select(Task).where(Task.due_date == today, _TASK_OPEN),
     )
 
     # S17's third case. Overdue is a commitment failing; an unexamined scope is
@@ -149,7 +150,7 @@ async def review_dashboard(
         session,
         select(Task)
         .where(
-            Task.status.notin_(_TASK_OPEN),
+            _TASK_OPEN,
             Task.updated_at == Task.created_at,
             Task.created_at < func.now() - timedelta(days=UNTOUCHED_DAYS),
         )
@@ -346,9 +347,7 @@ async def review_dashboard(
         eid
         for (eid,) in (
             await session.execute(
-                select(Task.scope_id).where(
-                    Task.status.notin_(_TASK_OPEN), Task.scope_type == "effort"
-                )
+                select(Task.scope_id).where(_TASK_OPEN, Task.scope_type == "effort")
             )
         ).all()
     }

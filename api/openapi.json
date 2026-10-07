@@ -10881,6 +10881,37 @@
         "title": "SeriesPoint",
         "type": "object"
       },
+      "TaskComplete": {
+        "description": "Finish a task. Absent `by`, completing is its own act and writes a\ncompletion moment; with `by`, an act that already happened finished it \u2014\nthe Saturday errand that met three commitments (S14) \u2014 and no second moment\nclaims the same discharge.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By"
+          }
+        },
+        "title": "TaskComplete",
+        "type": "object"
+      },
       "TaskCreate": {
         "properties": {
           "acceptance_required": {
@@ -10911,18 +10942,6 @@
               }
             ],
             "title": "Area Id"
-          },
-          "completed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completed At"
           },
           "description": {
             "anyOf": [
@@ -10958,33 +10977,6 @@
               }
             ],
             "title": "Effort Id"
-          },
-          "ending_cause": {
-            "anyOf": [
-              {
-                "enum": [
-                  "discharged",
-                  "abandoned",
-                  "voided"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ending Cause"
-          },
-          "ending_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ending Note"
           },
           "estimated_minutes": {
             "anyOf": [
@@ -11121,9 +11113,7 @@
             "default": "planned",
             "enum": [
               "planned",
-              "in_progress",
-              "completed",
-              "cancelled"
+              "in_progress"
             ],
             "title": "Status",
             "type": "string"
@@ -11137,6 +11127,47 @@
           "title"
         ],
         "title": "TaskCreate",
+        "type": "object"
+      },
+      "TaskDrop": {
+        "description": "Let a commitment go, and say why: you decided not to (`abandoned`), or\nits object ceased to exist (`voided`). `why` is the withdrawal's body.",
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "cause": {
+            "enum": [
+              "abandoned",
+              "voided"
+            ],
+            "title": "Cause",
+            "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "cause"
+        ],
+        "title": "TaskDrop",
         "type": "object"
       },
       "TaskMove": {
@@ -11171,9 +11202,7 @@
               {
                 "enum": [
                   "planned",
-                  "in_progress",
-                  "completed",
-                  "cancelled"
+                  "in_progress"
                 ],
                 "type": "string"
               },
@@ -11205,18 +11234,6 @@
             ],
             "title": "Accountable Owner Id"
           },
-          "completed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Completed At"
-          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -11245,7 +11262,31 @@
             ],
             "title": "Due Date"
           },
-          "ending_cause": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "ended_by": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By"
+          },
+          "ending": {
             "anyOf": [
               {
                 "enum": [
@@ -11259,18 +11300,7 @@
                 "type": "null"
               }
             ],
-            "title": "Ending Cause"
-          },
-          "ending_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ending Note"
+            "title": "Ending"
           },
           "estimated_minutes": {
             "anyOf": [
@@ -11391,9 +11421,7 @@
           "status": {
             "enum": [
               "planned",
-              "in_progress",
-              "completed",
-              "cancelled"
+              "in_progress"
             ],
             "title": "Status",
             "type": "string"
@@ -11445,9 +11473,9 @@
           "unavailable_because",
           "acceptance_required",
           "position",
-          "completed_at",
-          "ending_cause",
-          "ending_note"
+          "ending",
+          "ended_at",
+          "ended_by"
         ],
         "title": "TaskRead",
         "type": "object"
@@ -11523,33 +11551,6 @@
               }
             ],
             "title": "Effort Id"
-          },
-          "ending_cause": {
-            "anyOf": [
-              {
-                "enum": [
-                  "discharged",
-                  "abandoned",
-                  "voided"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ending Cause"
-          },
-          "ending_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ending Note"
           },
           "estimated_minutes": {
             "anyOf": [
@@ -11681,9 +11682,7 @@
               {
                 "enum": [
                   "planned",
-                  "in_progress",
-                  "completed",
-                  "cancelled"
+                  "in_progress"
                 ],
                 "type": "string"
               },
@@ -19716,7 +19715,7 @@
     },
     "/tasks": {
       "get": {
-        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of task statuses\n(`planned`, `in_progress`, `completed`, `cancelled`)\nand/or the convenience tokens `open` (everything not done/cancelled) and\n`closed`. `status_filter=open` is the intended way to list live work;\nan unrecognised token is rejected rather than silently ignored.",
+        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of open statuses\n(`planned`, `in_progress`), endings (`discharged`, `abandoned`, `voided`)\nand/or the convenience tokens `open` (not ended) and `closed`.\n`status_filter=open` is the intended way to list live work; an\nunrecognised token is rejected rather than silently ignored.",
         "operationId": "tasks_list",
         "parameters": [
           {
@@ -20317,6 +20316,114 @@
         ]
       }
     },
+    "/tasks/{item_id}/complete": {
+      "post": {
+        "description": "Finish a task. A recurring one reveals its next occurrence.",
+        "operationId": "tasks_complete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{item_id}/drop": {
+      "post": {
+        "description": "Let a commitment go: you decided not to, or it no longer applies.\n\nNot a delete. A dropped task stays, so a year later \"I let this go\" can be\ntold apart from \"I never had it\" (S11); delete is for a task that should\nnever have existed.",
+        "operationId": "tasks_drop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskDrop"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Drop Task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
     "/tasks/{item_id}/move": {
       "post": {
         "description": "Re-rank a task, and restatus it if the same drag crossed a section.",
@@ -20505,6 +20612,50 @@
           }
         },
         "summary": "Serve Objective",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{item_id}/reopen": {
+      "post": {
+        "description": "Make an ended task open again. Idempotent on an open one.",
+        "operationId": "tasks_reopen",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reopen",
         "tags": [
           "tasks"
         ]

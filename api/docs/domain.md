@@ -172,6 +172,33 @@ good judgement; revising because you keep deferring is not; revising because the
 object ceased to exist is neither. Valence is a judgement recorded *as a moment
 about the intention*, later and revisable.
 
+**Endings are acts.** A commitment is open until something ends it, and what
+ends it is an occurrence — a completion, or a withdrawal that lets it go — so
+the cause is what that act did to the intention, not a field set beside it. A
+status therefore says only where an *open* commitment stands. The prior art
+agrees on keeping the ending and divides on where its cause lives: iCalendar's
+`VTODO` ([RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html)) and
+[Linear](https://linear.app/docs/configuring-workflows) fold it into the status
+(`COMPLETED`, `CANCELLED`); Jira's *Resolution* and
+[FHIR Task](https://www.hl7.org/fhir/task.html)'s `statusReason` hold it apart;
+the conversation for action ([Winograd & Flores,
+1986](https://en.wikipedia.org/wiki/Understanding_Computers_and_Cognition)) ends
+with a *declaration*, which is to say an act — the reading taken here, because
+it is the one where the ending has a time, an actor and somewhere to attach the
+later judgement of it. The causes follow [Cohen & Levesque
+(1990)](https://doi.org/10.1016/0004-3702(90)90055-5), for whom a commitment is
+dropped when it is achieved, believed impossible, or its reason no longer holds:
+*discharged* and *voided*. *Abandoned* is the reconsideration Bratman allows and
+they do not.
+
+**Letting go is not deleting.** A dropped commitment stays, so that a year later
+"I let this go" can be told apart from "I never had it" (S11). Delete is for a
+record that should never have existed — FHIR keeps `entered-in-error` distinct
+from `cancelled` for exactly this reason. [Things](https://culturedcode.com/things/)
+and [OmniFocus](https://www.omnigroup.com/omnifocus) keep a dropped item beside
+completed ones; Todoist offers complete or delete and nothing between, which is
+the position declined.
+
 ### Occurrence
 
 **Moment** — something that happened. It carries no window and no intention.

@@ -7,7 +7,7 @@ rather than eight hand-written projections.
 """
 
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from uuid import UUID
 
@@ -40,7 +40,7 @@ from wild_life.models.moments import (
 from wild_life.models.intentions import IntentionMoment
 from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
-from wild_life.record_moments import record_task
+from wild_life.record_moments import end_task, reopen_task
 from wild_life.query import apply_query
 from wild_life.recurrence import Cadence, to_rrule
 from wild_life.schemas.common import EntityType, MomentKind, MomentRole
@@ -659,9 +659,8 @@ async def delete_moment_image(
 # Saturday trip, three commitments" was representable and unsayable.
 #
 # The act *is* the completion. Attaching a task here finishes it and makes this
-# moment the finishing act, rather than leaving a second moment claiming the
-# same discharge: `record_task` writes `task:<id>:completion` only when nothing
-# else has claimed the discharge, so the two writers cannot both fire.
+# moment the finishing act, through the same `end_task` that `/tasks/{id}/complete`
+# uses — so a task's own completion moment and this one cannot both claim it.
 
 
 @router.get(
@@ -681,7 +680,7 @@ async def moment_discharges(
             IntentionMoment.intention_type == "task",
             IntentionMoment.role == "discharges",
         )
-        .order_by(Task.completed_at)
+        .order_by(Task.ended_at)
     )
     return list(rows.scalars().all())
 
@@ -699,12 +698,11 @@ async def discharge_task(
     task = await session.get(Task, task_id)
     if moment is None or task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    # The act's own time is when the commitment was met — not now. Recording
-    # Saturday's errands on Sunday must not date them Sunday.
-    task.completed_at = moment.started_at or task.completed_at or datetime.now(UTC)
-    task.status = "completed"
+    # The act's own time is when the commitment was met — `Task.ended_at` reads
+    # it from the moment, so Saturday's errands recorded on Sunday are dated
+    # Saturday.
+    await end_task(session, task, "discharges", by=item_id)
     await session.flush()
-    await record_task(session, task, discharged_by=item_id)
     await session.refresh(task)
     return task
 
@@ -725,8 +723,8 @@ async def undischarge_task(
     task = await session.get(Task, task_id)
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Task not found")
-    task.completed_at = None
-    task.status = "planned"
-    await session.flush()
-    await record_task(session, task)
+    # Only if this act is what ended it. Retracting an errand's claim on a task
+    # that was since finished some other way must not reopen it.
+    if task.ended_by == item_id:
+        await reopen_task(session, task)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

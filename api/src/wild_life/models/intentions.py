@@ -13,8 +13,15 @@ Two edges, because they relate different things.
 **`IntentionMoment` — what a moment did to an intention.** M:N in both
 directions, which is the property that made the single-row model unworkable: one
 Saturday errand discharges three commitments, and one meeting generates two. A
-row carries `discharges` or `generates`; the first is the audit's numerator and
-the second is its denominator, and neither is derivable from the other.
+row carries `generates`, or one of the three endings — `discharges`, `abandons`,
+`voids`. Discharges are the audit's numerator and generates its denominator, and
+neither is derivable from the other.
+
+**An ending is an act, and this edge is the only record of it.** A task is open
+until a moment ends it, and the role says what the act did to the commitment —
+the cause is not a second column beside it (`api/docs/domain.md` -> *Endings are
+acts*). Status, an ending cause and this edge used to say it three times, kept in
+step by a function; now the edge says it once and `Task.ending` reads it.
 
 **`TaskObjective` — what a task is for.** A9: contribution is not satisfaction.
 An objective is satisfied when its claim holds, never by its contributing tasks
@@ -29,12 +36,22 @@ their payloads differ enough that one table would be half nulls.
 
 import uuid
 
-from sqlalchemy import ForeignKey, Index, Text, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from wild_life.db.base import Base
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+
+
+# The roles that end an intention, and the cause each records. Closed: `revised`
+# continues a commitment and `lapsed` is a silence, so neither is an act that
+# could be written here (`schemas.common.EndingCause`).
+ENDING_ROLES: dict[str, str] = {
+    "discharges": "discharged",
+    "abandons": "abandoned",
+    "voids": "voided",
+}
 
 
 class IntentionMoment(UUIDPrimaryKey, TimestampMixin, Base):
@@ -51,6 +68,16 @@ class IntentionMoment(UUIDPrimaryKey, TimestampMixin, Base):
         ),
         Index("ix_intention_moments_intention", "intention_type", "intention_id"),
         Index("ix_intention_moments_moment", "moment_id"),
+        # One ending per intention. A commitment finished twice, or finished and
+        # dropped, would have two answers to "how did this end" — the failure a
+        # function keeping three columns in step could not rule out.
+        Index(
+            "uq_intention_moments_ending",
+            "intention_type",
+            "intention_id",
+            unique=True,
+            postgresql_where=text("role IN ('discharges', 'abandons', 'voids')"),
+        ),
     )
 
     #: `task` or `outcome`. Soft, because the two species live in two tables.
@@ -60,8 +87,10 @@ class IntentionMoment(UUIDPrimaryKey, TimestampMixin, Base):
     moment_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("moments.id", ondelete="CASCADE"), nullable=False
     )
-    #: `discharges` — this act satisfied the commitment.
     #: `generates`  — this act is where the commitment came from.
+    #: `discharges` — this act satisfied the commitment.
+    #: `abandons`   — this act let it go: you decided not to.
+    #: `voids`      — this act let it go: its object ceased to exist.
     role: Mapped[str] = mapped_column(Text, nullable=False)
 
 

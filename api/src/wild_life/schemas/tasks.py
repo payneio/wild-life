@@ -8,6 +8,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from wild_life.schemas.common import (
+    DropCause,
     EndingCause,
     Entity,
     Priority,
@@ -45,10 +46,6 @@ class TaskCreate(BaseModel):
     acceptance_required: bool = False
     # Absent means "rank me last"; the router fills it in.
     position: float | None = None
-    # Allow backdating on create/import; _sync_completion leaves a provided value untouched.
-    completed_at: datetime | None = None
-    ending_cause: EndingCause | None = None
-    ending_note: str | None = None
 
 
 class TaskMove(BaseModel):
@@ -69,8 +66,6 @@ class TaskMove(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    ending_cause: EndingCause | None = None
-    ending_note: str | None = None
     title: str | None = None
     description: str | None = None
     status: TaskStatus | None = None
@@ -117,9 +112,32 @@ class TaskRead(Entity):
     unavailable_because: Unavailable | None
     acceptance_required: bool
     position: float
-    completed_at: datetime | None
-    ending_cause: EndingCause | None
-    ending_note: str | None
+    # Read-only, and null on all three while the task is open. How it ended,
+    # when — the ending act's own time — and which moment ended it. Written only
+    # by the acts: `/complete`, `/drop`, `/reopen`, and a moment that discharges
+    # it (`models.tasks`).
+    ending: EndingCause | None
+    ended_at: datetime | None
+    ended_by: uuid.UUID | None
+
+
+class TaskComplete(BaseModel):
+    """Finish a task. Absent `by`, completing is its own act and writes a
+    completion moment; with `by`, an act that already happened finished it —
+    the Saturday errand that met three commitments (S14) — and no second moment
+    claims the same discharge."""
+
+    at: datetime | None = None
+    by: uuid.UUID | None = None
+
+
+class TaskDrop(BaseModel):
+    """Let a commitment go, and say why: you decided not to (`abandoned`), or
+    its object ceased to exist (`voided`). `why` is the withdrawal's body."""
+
+    cause: DropCause
+    why: str | None = None
+    at: datetime | None = None
 
 
 AssignmentMove = Literal[

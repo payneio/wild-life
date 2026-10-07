@@ -202,7 +202,6 @@ def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201
 #
 # `func.current_date()` rather than `date.today()`: the latter would be evaluated
 # once, at import, and the API process runs for weeks.
-_UNAVAILABLE = statuses_in("task", "blocked", "done", "cancelled")
 # Someday efforts (`backlog`) are pruned too: not committed to, so nothing in
 # them is something you could pick up now.
 _NOT_LIVE = frozenset(statuses_in("effort", "backlog", "blocked", "done", "cancelled"))
@@ -217,7 +216,8 @@ def _first_available(column: object):  # noqa: ANN202
         .join(Task, Task.scope_id == _live.c.id)
         .where(
             Task.scope_type == "effort",
-            Task.status.notin_(_UNAVAILABLE),
+            # Ended — done or let go — is not available (`Task.ending`).
+            Task.ending.is_(None),
             # Not yet, blocked, or held by someone else — one reading, shared
             # with every other surface that asks (`models.tasks`).
             Task.unavailable_because.is_(None),

@@ -47,9 +47,15 @@ export const LIFECYCLE = {
     "paused": "blocked",
   },
   "task": {
-    "cancelled": "cancelled",
-    "completed": "done",
     "in_progress": "active",
     "planned": "backlog",
   },
 } as const satisfies Record<string, Record<string, LifecyclePhase>>
+
+/** A task's ending cause → phase. A task does not close by status; it ends by
+ *  an act, and this classifies the act's cause. */
+export const ENDING_PHASE = {
+  "abandoned": "cancelled",
+  "discharged": "done",
+  "voided": "cancelled",
+} as const satisfies Record<string, LifecyclePhase>

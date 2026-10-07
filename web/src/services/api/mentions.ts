@@ -6,7 +6,7 @@
  */
 import { people } from "@/services/api/hooks"
 import { useSelfPersonId } from "@/services/api/identity"
-import { isTerminal } from "@/services/api/lifecycle"
+import { rowIsTerminal } from "@/services/api/lifecycle"
 import { REGISTRY } from "@/services/api/registry"
 import type { EntityType } from "@/services/api/types"
 
@@ -164,7 +164,7 @@ export function useEntitySearch(
       const label = s.title(e) ?? ""
       if (q && !label.toLowerCase().includes(q)) continue
       const status = typeof e.status === "string" ? e.status : undefined
-      all.push({ type: s.type, id: e.id, label, status, terminal: isTerminal(s.type, status) })
+      all.push({ type: s.type, id: e.id, label, status, terminal: rowIsTerminal(s.type, e) })
       if (++n >= cap) break
     }
   }

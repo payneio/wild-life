@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import type { FieldSpec } from "@/services/api/fieldSpec"
 import type { ToolbarProps } from "@/components/ListToolbar"
 import { usePersistentState } from "@/lib/persistentState"
-import { isTerminal } from "@/services/api/lifecycle"
+import { rowIsTerminal } from "@/services/api/lifecycle"
 import type { EntityType } from "@/services/api/types"
 
 export interface FilterDef {
@@ -101,14 +101,14 @@ export function useListFilter<T extends Record<string, unknown>>(
   const statusPicked = !!values.status
   const hideClosed = !!entityType && !showClosed && !statusPicked
   const closedCount = useMemo(
-    () => (entityType ? rows.filter((r) => isTerminal(entityType, r.status)).length : 0),
+    () => (entityType ? rows.filter((r) => rowIsTerminal(entityType, r)).length : 0),
     [rows, entityType],
   )
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
     const out = rows.filter((r) => {
-      if (hideClosed && entityType && isTerminal(entityType, r.status)) return false
+      if (hideClosed && entityType && rowIsTerminal(entityType, r)) return false
       for (const f of cfg.filters) {
         const v = values[f.field]
         if (v && String(r[f.field] ?? "") !== v) return false

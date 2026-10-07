@@ -2,9 +2,10 @@
 // `api/src/wild_life/lifecycle.py` (see `lifecycle.gen.ts`); this file holds the
 // semantics layered on it, plus the compile-time proof that the two generated
 // artifacts agree.
-import { LIFECYCLE, type LifecyclePhase } from "@/services/api/lifecycle.gen"
+import { ENDING_PHASE, LIFECYCLE, type LifecyclePhase } from "@/services/api/lifecycle.gen"
 import type {
   AllergyStatus,
+  EndingCause,
   AreaStatus,
   EntityType,
   OutcomeStatus,
@@ -40,6 +41,9 @@ const _total: {
   organization: Record<OrgStatus, LifecyclePhase>
 } = LIFECYCLE
 void _total
+// A task ends by an act, not a status; each cause the act can record has a phase.
+const _endings: Record<EndingCause, LifecyclePhase> = ENDING_PHASE
+void _endings
 
 const TERMINAL_PHASES: ReadonlySet<LifecyclePhase> = new Set(["done", "cancelled"])
 
@@ -68,10 +72,21 @@ export function isTerminal(type: EntityType, status: unknown): boolean {
   return phase !== undefined && TERMINAL_PHASES.has(phase)
 }
 
-/** `isTerminal` for a whole row, for callers holding an entity rather than a status. */
+/**
+ * A row's phase. A task's comes from how it ended when it has (`ending`), since
+ * no status of a task says it is over — finishing and letting go are acts.
+ */
+export function rowPhase(type: EntityType, row: unknown): LifecyclePhase | undefined {
+  if (!row || typeof row !== "object") return undefined
+  const { ending, status } = row as { ending?: unknown; status?: unknown }
+  if (typeof ending === "string") return (ENDING_PHASE as Record<string, LifecyclePhase>)[ending]
+  return phaseOf(type, status)
+}
+
+/** `isTerminal` for a whole row — the only form that is right for a task. */
 export function rowIsTerminal(type: EntityType, row: unknown): boolean {
-  if (!row || typeof row !== "object") return false
-  return isTerminal(type, (row as { status?: unknown }).status)
+  const phase = rowPhase(type, row)
+  return phase !== undefined && TERMINAL_PHASES.has(phase)
 }
 
 /**
@@ -86,9 +101,7 @@ const PHASE_ORDER: readonly LifecyclePhase[] = ["active", "blocked", "backlog", 
 
 /** A row's reading rank; rows with no (or an unknown) status sort with the live ones. */
 export function lifecycleRank(type: EntityType, row: unknown): number {
-  const status = (row as { status?: unknown } | null)?.status
-  if (typeof status !== "string") return 0
-  const phase = (LIFECYCLE as Record<string, Record<string, LifecyclePhase>>)[type]?.[status]
+  const phase = rowPhase(type, row)
   const i = phase ? PHASE_ORDER.indexOf(phase) : -1
   return i === -1 ? 0 : i
 }

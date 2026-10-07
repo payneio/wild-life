@@ -130,9 +130,7 @@ def test_completing_the_next_action_advances_it(
         # Captured B then A: a new task lands first, so A is next.
         _, a = f.task("B"), f.task("A")
         assert f.next_action() == "A"
-        r = client.patch(
-            f"/tasks/{a['id']}", headers=auth_headers, json={"status": "completed"}
-        )
+        r = client.post(f"/tasks/{a['id']}/complete", headers=auth_headers, json={})
         assert r.status_code == 200, r.text
         assert f.next_action() == "B"
     finally:
@@ -197,12 +195,12 @@ def test_a_blocked_task_is_skipped_until_its_blocker_finishes(
         listed = client.get(f"/tasks/{b['id']}/blockers", headers=auth_headers)
         assert listed.status_code == 200, listed.text
         assert [t["id"] for t in listed.json()] == [a["id"]]
-        # A outranks B anyway; cancel it so only the blocked one is left.
-        r = client.patch(
-            f"/tasks/{a['id']}", headers=auth_headers, json={"status": "cancelled"}
+        # A outranks B anyway; drop it so only the blocked one is left.
+        r = client.post(
+            f"/tasks/{a['id']}/drop", headers=auth_headers, json={"cause": "abandoned"}
         )
         assert r.status_code == 200, r.text
-        # A cancelled blocker is finished with, so B is released.
+        # A dropped blocker is finished with, so B is released.
         assert f.next_action() == "B"
     finally:
         f.cleanup()
