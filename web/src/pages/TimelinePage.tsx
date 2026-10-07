@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { ArrowLeftRight, Check, ChevronDown, X, type LucideIcon } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
 import { MentionText } from "@/components/MentionText"
@@ -10,6 +10,7 @@ import {
   FAMILY_OF,
   describeMoment,
   groupMomentsByDay,
+  isProse,
   KIND_LABEL,
   KIND_PLURAL,
   routeForMoment,
@@ -192,22 +193,50 @@ function LargeBlock({ moment, edge }: { moment: Moment; edge: Edge }) {
       ? new Date(when).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
       : null
   const body = (moment.body || "").trim()
+  const navigate = useNavigate()
+  const to = routeForMoment(moment)
+  // An untitled note leads with its words; the chip below says what it is about.
+  // A heading made from the subject's name made a note on a task read as the
+  // task, and repeated the chip besides.
+  const headed = !!moment.title || !isProse(moment.kind) || !body
 
   return (
     <div
-      className={`my-1 rounded-r-lg border-l-2 bg-surface/60 py-1.5 pl-3 transition hover:bg-surface ${edge.dim}`}
+      className={`my-1 rounded-r-lg border-l-2 bg-surface/60 py-1.5 pl-3 transition hover:bg-surface ${edge.dim} ${headed ? "" : "cursor-pointer"}`}
       style={{ borderColor: edge.color }}
+      // The body has links of its own (mentions, URLs), and a link cannot hold
+      // links — so without a heading, the block itself opens the entry.
+      onClick={
+        headed
+          ? undefined
+          : (e) => {
+              if (!(e.target as HTMLElement).closest("a")) navigate(to)
+            }
+      }
     >
-      <Link to={routeForMoment(moment)} className="block">
-        <div className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 text-sm font-medium text-slate-800">
-            {describeMoment(moment, resolve)}
-          </span>
-          {clock && <span className="shrink-0 text-[11px] text-slate-400">{clock}</span>}
-        </div>
-      </Link>
+      {headed ? (
+        <Link to={to} className="block">
+          <div className="flex items-baseline gap-2">
+            <span className="min-w-0 flex-1 text-sm font-medium text-slate-800">
+              {describeMoment(moment, resolve)}
+            </span>
+            {clock && <span className="shrink-0 text-[11px] text-slate-400">{clock}</span>}
+          </div>
+        </Link>
+      ) : (
+        clock && <div className="float-right ml-2 text-[11px] text-slate-400">{clock}</div>
+      )}
       {body && (
-        <div className="mt-0.5 line-clamp-3 text-sm text-slate-500 [&_p]:my-0">
+        <div
+          className={`line-clamp-3 text-sm [&_p]:my-0 ${headed ? "mt-0.5 text-slate-500" : "text-slate-700"}`}
+        >
+          {/* Keyboard reach for the headless block: the first focusable thing
+              in it opens it, as the heading's link would have. */}
+          {!headed && (
+            <Link to={to} className="sr-only">
+              {describeMoment(moment, resolve)}
+            </Link>
+          )}
           <MentionText>{body.slice(0, 400)}</MentionText>
         </div>
       )}

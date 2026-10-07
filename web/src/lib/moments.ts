@@ -196,6 +196,13 @@ export function describeMoment(
   if (m.title) return m.title
   const subject = subjectOf(m)
   const name = subject ? resolve(subject.entity_type, subject.entity_id) : undefined
+  // Prose is named by its own words. Named by its subject, a note on a task
+  // read as the task — "Get projector screen" on the timeline was a link to a
+  // mount someone had found, not the screen.
+  if (isProse(m.kind)) {
+    const line = firstLine(m.body)
+    if (line) return name ? `${line} · on ${name}` : line
+  }
   const payload = subject
     ? subject.amount != null
       ? `${subject.amount}${subject.unit ? ` ${subject.unit}` : ""}`
@@ -209,6 +216,25 @@ export function describeMoment(
   // beats a category name.
   const body = (m.body || "").trim().split("\n")[0]
   return body ? body.slice(0, 80) : KIND_LABEL[m.kind]
+}
+
+/**
+ * The first non-empty line of a markdown body, as plain text: mentions become
+ * `@Name`, links their text, and list, heading and emphasis marks go. Clipped
+ * at a word near 80 characters.
+ */
+export function firstLine(body: string | null | undefined): string {
+  const raw = (body || "").split("\n").map((l) => l.trim()).find(Boolean) ?? ""
+  const text = raw
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/\[(@?[^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/^(#{1,6}\s+|[-*+]\s+|>\s*|\d+[.)]\s+|\[[ xX]\]\s+)+/, "")
+    .replace(/(\*\*|__|`)/g, "")
+    .trim()
+  if (text.length <= 80) return text
+  const cut = text.slice(0, 80)
+  const space = cut.lastIndexOf(" ")
+  return `${space > 50 ? cut.slice(0, space) : cut}…`
 }
 
 /** Bucket moments into day groups by `whenOf`, preserving the incoming
