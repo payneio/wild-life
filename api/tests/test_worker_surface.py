@@ -65,12 +65,15 @@ def _matches(pattern: str, methods, live) -> list[tuple[str, str]]:
 
 def _checkable(route_maps):
     return [
-        rm for rm in route_maps
+        rm
+        for rm in route_maps
         if rm.pattern not in _CATCH_ALL and rm.pattern not in _NOT_A_ROUTE
     ]
 
 
-@pytest.mark.parametrize("route_map", _checkable(_WORKER_ROUTES), ids=lambda rm: rm.pattern)
+@pytest.mark.parametrize(
+    "route_map", _checkable(_WORKER_ROUTES), ids=lambda rm: rm.pattern
+)
 def test_every_worker_route_pattern_still_matches_something(route_map):
     assert _matches(route_map.pattern, route_map.methods, _live()), (
         f"{route_map.pattern!r} matches no live route — the endpoint it names is gone. "
@@ -78,7 +81,9 @@ def test_every_worker_route_pattern_still_matches_something(route_map):
     )
 
 
-@pytest.mark.parametrize("route_map", _checkable(_MCP_EXCLUDE), ids=lambda rm: rm.pattern)
+@pytest.mark.parametrize(
+    "route_map", _checkable(_MCP_EXCLUDE), ids=lambda rm: rm.pattern
+)
 def test_every_owner_exclusion_still_matches_something(route_map):
     assert _matches(route_map.pattern, route_map.methods, _live()), (
         f"{route_map.pattern!r} matches no live route. An exclusion for an endpoint "
@@ -87,7 +92,8 @@ def test_every_owner_exclusion_still_matches_something(route_map):
 
 
 @pytest.mark.parametrize(
-    "entry", [e for e in _WORKER_WRITE_ALLOW if e[1].pattern not in _NOT_A_ROUTE],
+    "entry",
+    [e for e in _WORKER_WRITE_ALLOW if e[1].pattern not in _NOT_A_ROUTE],
     ids=lambda e: f"{e[0] or 'ANY'} {e[1].pattern}",
 )
 def test_every_permitted_write_still_matches_something(entry):
@@ -121,7 +127,11 @@ def test_permitted_writes_and_offered_tools_agree():
     a 403 with extra steps."""
     for rm in _WORKER_ROUTES:
         methods = [m for m in (rm.methods or []) if m != "GET"]
-        if not methods or rm.pattern in _CATCH_ALL or str(rm.mcp_type).endswith("EXCLUDE"):
+        if (
+            not methods
+            or rm.pattern in _CATCH_ALL
+            or str(rm.mcp_type).endswith("EXCLUDE")
+        ):
             continue
         for method, path in _matches(rm.pattern, methods, _live()):
             assert worker_write_allowed(method, path), (
