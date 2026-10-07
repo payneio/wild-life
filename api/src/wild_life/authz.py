@@ -134,8 +134,11 @@ async def scope_task_create(
     in_owned_scope = _scope_owned(
         values.get("scope_type"), values.get("scope_id"), scopes
     )
-    if not in_owned_scope:
-        # Outside an owned scope a worker may only create their own work.
+    if not in_owned_scope or values.get("responsible_id") is None:
+        # Outside an owned scope a worker may only create their own work; inside
+        # one it may name someone, and naming no one means itself. Responsible is
+        # never empty, and the work an agent writes down is the agent's to do —
+        # left to the default it would land on the principal (`models.owners`).
         values["responsible_id"] = identity.person_id
     return values
 

@@ -53,10 +53,11 @@ def test_accepting_an_assignment_queues_the_work(
         made["people"].append(me["id"])
         registry.set_owner(settings.token, uuid.UUID(me["id"]))
 
-        # Deliberately no assignee: responsibility arrives only via the endpoint.
+        # Deliberately no assignee: responsibility arrives only via the endpoint,
+        # and until then it is the principal's — never no one's.
         task = _post(client, owner, "/tasks", title=f"{MARK} delegated")
         made["tasks"].append(task["id"])
-        assert task["responsible_id"] is None
+        assert task["responsible_id"] == str(settings.self_person_id)
 
         accepted = _post(
             client,

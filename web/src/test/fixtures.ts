@@ -33,6 +33,10 @@ const BASE = {
   updated_at: "2026-07-02T10:00:00Z" as Instant,
 }
 
+
+/** The principal: who answers for everything nobody else has taken on. */
+const ME = "99999999-9999-4999-8999-999999999999"
+
 export const TASK: Task = {
   ...BASE,
   title: "Renew the passport",
@@ -41,8 +45,8 @@ export const TASK: Task = {
   priority: "high",
   // Rank among siblings — set by the API, never left unset.
   position: 1024,
-  accountable_owner_id: null,
-  responsible_id: null,
+  accountable_owner_id: ME,
+  responsible_id: ME,
   due_date: "2026-08-01" as CalendarDay,
   scheduled_date: "2026-07-28" as CalendarDay,
   not_before: null,
@@ -82,8 +86,8 @@ export const AREA: Area = {
   purpose: "Body and mind upkeep",
   status: "active",
   review_frequency: "weekly",
-  accountable_owner_id: null,
-  responsible_lead_id: null,
+  accountable_owner_id: ME,
+  responsible_lead_id: ME,
   archived_at: null,
 }
 
@@ -209,8 +213,8 @@ export const EFFORT: Effort = {
   ended_date: null,
   category: null,
   involves: [],
-  accountable_owner_id: null,
-  responsible_lead_id: null,
+  accountable_owner_id: ME,
+  responsible_lead_id: ME,
   review_frequency: null,
   next_action: "Confirm the cabinet order",
   next_action_task_id: "33333333-3333-3333-3333-333333333333",
@@ -258,7 +262,7 @@ export const ROUTINE: Routine = {
   // protocol is a container that narrows it rather than what makes it a rule.
   protocol_id: "22222222-2222-2222-2222-222222222222",
   medication_id: null,
-  responsible_id: null,
+  responsible_id: ME,
   amount: null,
   unit: null,
   timing: ["morning", "evening"],

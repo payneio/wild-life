@@ -149,8 +149,8 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
                   agreed — which is why a decline was unrecordable and three
                   weeks of silence looked like three weeks of work. */}
               <AssignmentBar task={task} />
-              <F.Ref field="responsible_id" label="Responsible" lookup="people" />
-              <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
+              <F.Ref field="responsible_id" label="Responsible" lookup="people" required />
+              <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
               <F.Checkbox field="acceptance_required" label="Requires acceptance" />
             </RecordSection>
           </Fold>

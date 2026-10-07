@@ -98,8 +98,8 @@ class TaskRead(Entity):
     scope_type: ScopeType | None
     scope_id: uuid.UUID | None
     priority: Priority
-    accountable_owner_id: uuid.UUID | None
-    responsible_id: uuid.UUID | None
+    accountable_owner_id: uuid.UUID
+    responsible_id: uuid.UUID
     not_before: date | None
     due_date: date | None
     scheduled_date: date | None

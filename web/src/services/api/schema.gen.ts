@@ -2277,8 +2277,11 @@ export interface paths {
         };
         /**
          * My Tasks
-         * @description The caller's *actionable* queue: tasks assigned to them, plus unassigned tasks
-         *     they should triage (unassigned work at its tightest scope they directly own).
+         * @description The caller's *actionable* queue: the open tasks they are responsible for.
+         *
+         *     There is no unassigned work to triage: responsibility is never empty — work
+         *     nobody has taken on is the principal's (`models.owners`) — and an agent is
+         *     offered work and accepts it rather than picking it out of a scope.
          *
          *     Deliberately NOT the full authority scope — a task assigned to another agent is
          *     that agent's to work, so it never appears here (that would re-surface delegated
@@ -2875,8 +2878,11 @@ export interface components {
         };
         /** AreaRead */
         AreaRead: {
-            /** Accountable Owner Id */
-            accountable_owner_id: string | null;
+            /**
+             * Accountable Owner Id
+             * Format: uuid
+             */
+            accountable_owner_id: string;
             /** Archived At */
             archived_at: Instant | null;
             /**
@@ -2893,8 +2899,11 @@ export interface components {
             name: string;
             /** Purpose */
             purpose: string | null;
-            /** Responsible Lead Id */
-            responsible_lead_id: string | null;
+            /**
+             * Responsible Lead Id
+             * Format: uuid
+             */
+            responsible_lead_id: string;
             /** Review Frequency */
             review_frequency: string | null;
             /**
@@ -3188,8 +3197,11 @@ export interface components {
         };
         /** EffortRead */
         EffortRead: {
-            /** Accountable Owner Id */
-            accountable_owner_id: string | null;
+            /**
+             * Accountable Owner Id
+             * Format: uuid
+             */
+            accountable_owner_id: string;
             /** Area Id */
             area_id: string | null;
             /** Category */
@@ -3229,8 +3241,11 @@ export interface components {
             priority: "low" | "medium" | "high" | "urgent";
             /** Purpose */
             purpose: string | null;
-            /** Responsible Lead Id */
-            responsible_lead_id: string | null;
+            /**
+             * Responsible Lead Id
+             * Format: uuid
+             */
+            responsible_lead_id: string;
             /** Review Frequency */
             review_frequency: string | null;
             /** Start Date */
@@ -5357,8 +5372,6 @@ export interface components {
             completed_with_open_tasks: components["schemas"]["DashRow"][];
             /** Conditions Without Protocol */
             conditions_without_protocol: components["schemas"]["DashRow"][];
-            /** Delegated Without Owner */
-            delegated_without_owner: components["schemas"]["DashRow"][];
             /** Docket Reachable */
             docket_reachable: boolean;
             /** Due Today */
@@ -5386,8 +5399,6 @@ export interface components {
             stale_efforts: components["schemas"]["DashRow"][];
             /** Stalled Efforts */
             stalled_efforts: components["schemas"]["DashRow"][];
-            /** Unclear Ownership */
-            unclear_ownership: components["schemas"]["DashRow"][];
             /** Unexamined Scopes */
             unexamined_scopes: components["schemas"]["DashRow"][];
             /** Untouched Tasks */
@@ -5682,8 +5693,11 @@ export interface components {
             protocol_id: string | null;
             /** Rationale */
             rationale: string | null;
-            /** Responsible Id */
-            responsible_id: string | null;
+            /**
+             * Responsible Id
+             * Format: uuid
+             */
+            responsible_id: string;
             /** Sort Order */
             sort_order: number;
             /** Start Date */
@@ -5911,8 +5925,11 @@ export interface components {
         TaskRead: {
             /** Acceptance Required */
             acceptance_required: boolean;
-            /** Accountable Owner Id */
-            accountable_owner_id: string | null;
+            /**
+             * Accountable Owner Id
+             * Format: uuid
+             */
+            accountable_owner_id: string;
             /**
              * Created At
              * Format: date-time
@@ -5946,8 +5963,11 @@ export interface components {
             priority: "low" | "medium" | "high" | "urgent";
             /** Recurrence */
             recurrence: string | null;
-            /** Responsible Id */
-            responsible_id: string | null;
+            /**
+             * Responsible Id
+             * Format: uuid
+             */
+            responsible_id: string;
             /** Scheduled Date */
             scheduled_date: CalendarDay | null;
             /** Scheduled Time */

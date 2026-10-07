@@ -46,6 +46,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from wild_life.db.base import Base
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+from wild_life.models.owners import never_empty, owner_fk
 
 
 class Routine(UUIDPrimaryKey, TimestampMixin, Base):
@@ -125,9 +126,8 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     effort_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("efforts.id", ondelete="SET NULL"), index=True
     )
-    responsible_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL")
-    )
+    # Who keeps this routine — the principal unless someone else (`models.owners`).
+    responsible_id: Mapped[uuid.UUID] = owner_fk()
     status: Mapped[str] = mapped_column(
         Text, server_default="active", nullable=False
     )  # active/paused/archived
@@ -147,6 +147,9 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     preferred_days: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
     preferred_time: Mapped[str | None] = mapped_column(Text)
     tracking_method: Mapped[str | None] = mapped_column(Text)
+
+
+never_empty(Routine.responsible_id)
 
 
 class RoutineInstance(UUIDPrimaryKey, TimestampMixin, Base):

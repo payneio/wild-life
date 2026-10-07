@@ -12,7 +12,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wild_life.authz import (
     assert_can_write_task,
     assert_worker_task_fields,
-    directly_owned_scopes,
     scope_task_create,
 )
 from wild_life import docket
@@ -28,6 +27,7 @@ from wild_life.record_moments import (
 from wild_life.hierarchy import tasks_rooted_at
 from wild_life.identity import Identity, current_identity
 from wild_life.models.moments import Moment
+from wild_life.models.owners import principal
 from wild_life.models.tasks import Dependency, Task
 from wild_life.query import apply_query
 from wild_life.ranking import position_between, start_position
@@ -340,8 +340,11 @@ async def my_tasks(
     identity: Identity = Depends(current_identity),
     include_closed: bool = False,
 ) -> list[Task]:
-    """The caller's *actionable* queue: tasks assigned to them, plus unassigned tasks
-    they should triage (unassigned work at its tightest scope they directly own).
+    """The caller's *actionable* queue: the open tasks they are responsible for.
+
+    There is no unassigned work to triage: responsibility is never empty — work
+    nobody has taken on is the principal's (`models.owners`) — and an agent is
+    offered work and accepts it rather than picking it out of a scope.
 
     Deliberately NOT the full authority scope — a task assigned to another agent is
     that agent's to work, so it never appears here (that would re-surface delegated
@@ -350,28 +353,10 @@ async def my_tasks(
     """
     if identity.person_id is None:
         return []
-    pid = identity.person_id
-    direct = await directly_owned_scopes(session, pid)
-    # Unassigned tasks match the direct owner of the scope they name. A task
-    # names exactly one, so a broader owner cannot shadow a specific one — the
-    # tightest-scope rule is a property of the representation now rather than a
-    # convention the reader has to uphold.
-    triage = []
-    for kind, ids in (
-        ("effort", direct.effort_ids),
-        ("area", direct.area_ids),
-    ):
-        if ids:
-            triage.append(and_(Task.scope_type == kind, Task.scope_id.in_(ids)))
     # One person column now. `assignee_id` named the same person on every row
     # and never moved independently; who is holding a task at this moment is a
     # fact about the conversation, and that lives in docket.
-    assigned_to_me = Task.responsible_id == pid
-    unassigned = Task.responsible_id.is_(None)
-    actionable = [assigned_to_me]
-    if triage:
-        actionable.append(and_(unassigned, or_(*triage)))
-    stmt = select(Task).where(or_(*actionable))
+    stmt = select(Task).where(Task.responsible_id == identity.person_id)
     # Not yet, or blocked on a task or an answer, is not actionable. "Held" is
     # not excluded: it is read from the owner's side, and here the holder may be
     # the worker asking — its own work is exactly what this queue is for.
@@ -714,7 +699,9 @@ async def record_assignment(
     if payload.event in ("accept", "redirect"):
         task.responsible_id = payload.person_id
     elif payload.event in ("decline", "withdraw"):
-        task.responsible_id = None
+        # Back to the principal, not to no one: responsibility is never empty,
+        # and "they said no" leaves the work yours (S21, `models.owners`).
+        task.responsible_id = principal()
 
     # Whether you are waiting on someone. An offer asks a person and the task
     # waits on their answer; any answer — or taking the question back — ends

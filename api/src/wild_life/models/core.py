@@ -57,16 +57,11 @@ from wild_life.db.base import Base
 from wild_life.lifecycle import statuses_in
 from wild_life.models.health import Medication
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
+from wild_life.models.owners import never_empty, owner_fk
 from wild_life.models.moments import Moment, MomentLink
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
-
-
-def _person_fk() -> Mapped[uuid.UUID | None]:
-    return mapped_column(
-        UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL"), index=True
-    )
 
 
 class Area(UUIDPrimaryKey, TimestampMixin, Base):
@@ -78,9 +73,13 @@ class Area(UUIDPrimaryKey, TimestampMixin, Base):
     purpose: Mapped[str | None] = mapped_column(Text)
     status: Mapped[str] = mapped_column(Text, server_default="active", nullable=False)
     review_frequency: Mapped[str | None] = mapped_column(Text)  # weekly/monthly/...
-    accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()
-    responsible_lead_id: Mapped[uuid.UUID | None] = _person_fk()
+    # RACI, never empty: the principal unless someone else (`models.owners`).
+    accountable_owner_id: Mapped[uuid.UUID] = owner_fk(index=True)
+    responsible_lead_id: Mapped[uuid.UUID] = owner_fk(index=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+never_empty(Area.accountable_owner_id, Area.responsible_lead_id)
 
 
 class Effort(UUIDPrimaryKey, TimestampMixin, Base):
@@ -135,8 +134,9 @@ class Effort(UUIDPrimaryKey, TimestampMixin, Base):
     # twice, and only one effort of 58 ever carried one.
     # When it stopped being a thing — for a condition, when it resolved.
     ended_date: Mapped[date | None] = mapped_column(Date)
-    accountable_owner_id: Mapped[uuid.UUID | None] = _person_fk()
-    responsible_lead_id: Mapped[uuid.UUID | None] = _person_fk()
+    # RACI, never empty: the principal unless someone else (`models.owners`).
+    accountable_owner_id: Mapped[uuid.UUID] = owner_fk(index=True)
+    responsible_lead_id: Mapped[uuid.UUID] = owner_fk(index=True)
     # How often this expects to be *examined*. Usually null: cadence inherits
     # from the nearest ancestor that declares one (A10).
     review_frequency: Mapped[str | None] = mapped_column(Text)
@@ -150,6 +150,9 @@ class Effort(UUIDPrimaryKey, TimestampMixin, Base):
     involves: Mapped[list[str]] = mapped_column(
         ARRAY(Text), server_default="{}", nullable=False
     )
+
+
+never_empty(Effort.accountable_owner_id, Effort.responsible_lead_id)
 
 
 def subtree(root: object, prune: frozenset[str] = frozenset()):  # noqa: ANN201

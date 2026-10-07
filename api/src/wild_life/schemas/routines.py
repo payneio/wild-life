@@ -114,7 +114,7 @@ class RoutineRead(Entity):
     sort_order: int
     area_id: uuid.UUID | None
     effort_id: uuid.UUID | None
-    responsible_id: uuid.UUID | None
+    responsible_id: uuid.UUID
     status: RoutineStatus
     start_date: date | None
     end_date: date | None

@@ -48,8 +48,8 @@ export function AreaDetail({ entity, onClose }: { entity: Entity; onClose: () =>
           </RecordSection>
 
           <RecordSection title="Ownership">
-            <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" />
-            <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" />
+            <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
+            <F.Ref field="responsible_lead_id" label="Responsible lead" lookup="people" required />
             {/* Set when the area is archived; shown so an archived area explains itself. */}
             <F.DateTime field="archived_at" label="Archived at" />
           </RecordSection>

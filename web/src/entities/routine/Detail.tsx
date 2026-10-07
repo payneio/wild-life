@@ -167,7 +167,7 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
         <F.Ref field="protocol_id" label="Protocol" lookup="protocol" />
         <F.Ref field="area_id" label="Area" lookup="area" />
         <F.Ref field="effort_id" label="Effort" lookup="effort" />
-        <F.Ref field="responsible_id" label="Responsible" lookup="people" />
+        <F.Ref field="responsible_id" label="Responsible" lookup="people" required />
         <F.Text field="tracking_method" label="Tracking method" />
         <F.Textarea field="rationale" label="Why / prescribed by" />
       </RecordSection>

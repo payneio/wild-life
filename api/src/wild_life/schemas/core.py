@@ -40,8 +40,8 @@ class AreaRead(Entity):
     purpose: str | None
     status: AreaStatus
     review_frequency: str | None
-    accountable_owner_id: uuid.UUID | None
-    responsible_lead_id: uuid.UUID | None
+    accountable_owner_id: uuid.UUID
+    responsible_lead_id: uuid.UUID
     archived_at: datetime | None
 
 
@@ -100,8 +100,8 @@ class EffortRead(Entity):
     priority: Priority
     start_date: date | None
     ended_date: date | None
-    accountable_owner_id: uuid.UUID | None
-    responsible_lead_id: uuid.UUID | None
+    accountable_owner_id: uuid.UUID
+    responsible_lead_id: uuid.UUID
     review_frequency: str | None
     category: HealthCategory | None
     involves: list[EntityType]

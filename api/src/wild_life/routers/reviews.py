@@ -1,6 +1,5 @@
 """Routes for reviews + the review dashboard (neglect/drift detection)."""
 
-import uuid
 from datetime import date, datetime, time, timedelta
 from typing import Any
 
@@ -189,13 +188,8 @@ async def review_dashboard(
             Effort.next_action.is_(None),
         ),
     )
-    unclear_ownership = await _rows(
-        session,
-        select(Effort).where(
-            Effort.status.in_(("active", "waiting")),
-            Effort.accountable_owner_id.is_(None),
-        ),
-    )
+    # No "unclear ownership": an effort's accountable owner is never empty —
+    # unset is the principal (`models.owners`) — so the check could not fire.
 
     # Attention failure, not inactivity. This block used to list areas with no
     # open projects or tasks — which is a report about *work*, and the case it
@@ -319,27 +313,8 @@ async def review_dashboard(
     # --- cross-status drift (inconsistency reconciliation queue) -----------
     # No "waiting, no blocker" check: waiting is read off what a task waits on,
     # so a task cannot be waiting with nothing to wait on.
-    # Work somebody is holding with nobody on the hook for it. There is no
-    # `delegated` status any more -- being held is a fact about the conversation
-    # -- so this reads off the register: an open entry whose subject names a task
-    # that has neither a responsible nor an accountable person.
-    held_task_ids = {
-        e["subject"].removeprefix("wild-life:task:")
-        for e in mine
-        if (e.get("subject") or "").startswith("wild-life:task:")
-    }
-    delegated_no_owner = (
-        await _rows(
-            session,
-            select(Task).where(
-                Task.id.in_([uuid.UUID(t) for t in held_task_ids]),
-                Task.responsible_id.is_(None),
-                Task.accountable_owner_id.is_(None),
-            ),
-        )
-        if held_task_ids
-        else []
-    )
+    # No "delegated without owner": responsible and accountable are never
+    # empty (`models.owners`), so held work always has someone on the hook.
     # Finished efforts that still have open tasks directly in them. Directly,
     # not beneath: a completed parent may hold a child that is rightly still
     # going, and that child answers for its own tasks.
@@ -511,7 +486,6 @@ async def review_dashboard(
         "untouched_tasks": [task_row(t) for t in untouched_tasks],
         "stale_efforts": [effort_row(p) for p in stale_efforts],
         "stalled_efforts": [effort_row(p) for p in stalled_efforts],
-        "unclear_ownership": [effort_row(p) for p in unclear_ownership],
         "unexamined_scopes": unexamined_scopes,
         "inert_objectives": inert_objectives,
         "claims_awaiting_evaluation": claims_awaiting_evaluation,
@@ -520,7 +494,6 @@ async def review_dashboard(
         "awaiting_them": awaiting_them,
         "overdue_entries": overdue_entries,
         "quiet_entries": quiet_entries,
-        "delegated_without_owner": [task_row(t) for t in delegated_no_owner],
         "completed_with_open_tasks": [effort_row(p) for p in completed_with_open_tasks],
     }
 

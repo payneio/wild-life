@@ -503,8 +503,10 @@ class TestAssignmentIsItsOwnLifecycle:
         self, client: TestClient, auth_headers: dict, require_db: None
     ) -> None:
         h = auth_headers
+        me = str(settings.self_person_id)
         person = _post(client, h, "/people", name=f"{MARK} delegate")
         t = _post(client, h, "/tasks", title=f"{MARK} delegated work")
+        assert t["responsible_id"] == me and t["accountable_owner_id"] == me
         try:
             r = client.post(
                 f"/tasks/{t['id']}/assignment",
@@ -512,7 +514,7 @@ class TestAssignmentIsItsOwnLifecycle:
                 json={"event": "offer", "person_id": person["id"]},
             )
             assert r.status_code == 200, r.text
-            assert r.json()["task"]["responsible_id"] is None, (
+            assert r.json()["task"]["responsible_id"] == me, (
                 "an offer is a question, not a transfer: responsibility moves "
                 "when they accept, and recording it at the offer put work in an "
                 "agent's queue that it had never agreed to"
@@ -531,7 +533,7 @@ class TestAssignmentIsItsOwnLifecycle:
             )
             assert r.status_code == 200, r.text
             body = r.json()["task"]
-            assert body["responsible_id"] is None, "responsibility returns"
+            assert body["responsible_id"] == me, "responsibility returns to you"
             assert body["ending"] is None, "a decline is not an ending"
         finally:
             client.delete(f"/tasks/{t['id']}", headers=h)

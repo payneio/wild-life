@@ -8,10 +8,8 @@ in a `finally`.
 
 from datetime import date, timedelta
 
-import pytest
 from fastapi.testclient import TestClient
 
-from wild_life.config import settings
 
 MARK = "ZZ-next-action-test"
 
@@ -153,10 +151,6 @@ def test_a_task_whose_earliest_bound_has_not_arrived_is_not_available(
         f.cleanup()
 
 
-@pytest.mark.skipif(
-    settings.self_person_id is None,
-    reason="'held' is read against WILD_LIFE_SELF_PERSON_ID, which this run does not set",
-)
 def test_a_task_held_by_someone_else_is_not_available(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:

@@ -730,16 +730,9 @@
       "AreaRead": {
         "properties": {
           "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
+            "format": "uuid",
+            "title": "Accountable Owner Id",
+            "type": "string"
           },
           "archived_at": {
             "anyOf": [
@@ -779,16 +772,9 @@
             "title": "Purpose"
           },
           "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
+            "format": "uuid",
+            "title": "Responsible Lead Id",
+            "type": "string"
           },
           "review_frequency": {
             "anyOf": [
@@ -1673,16 +1659,9 @@
       "EffortRead": {
         "properties": {
           "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
+            "format": "uuid",
+            "title": "Accountable Owner Id",
+            "type": "string"
           },
           "area_id": {
             "anyOf": [
@@ -1853,16 +1832,9 @@
             "title": "Purpose"
           },
           "responsible_lead_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Lead Id"
+            "format": "uuid",
+            "title": "Responsible Lead Id",
+            "type": "string"
           },
           "review_frequency": {
             "anyOf": [
@@ -9133,13 +9105,6 @@
             "title": "Conditions Without Protocol",
             "type": "array"
           },
-          "delegated_without_owner": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Delegated Without Owner",
-            "type": "array"
-          },
           "docket_reachable": {
             "title": "Docket Reachable",
             "type": "boolean"
@@ -9219,13 +9184,6 @@
             "title": "Stalled Efforts",
             "type": "array"
           },
-          "unclear_ownership": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Unclear Ownership",
-            "type": "array"
-          },
           "unexamined_scopes": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -9248,7 +9206,6 @@
           "untouched_tasks",
           "stale_efforts",
           "stalled_efforts",
-          "unclear_ownership",
           "unexamined_scopes",
           "inert_objectives",
           "claims_awaiting_evaluation",
@@ -9257,7 +9214,6 @@
           "awaiting_them",
           "overdue_entries",
           "quiet_entries",
-          "delegated_without_owner",
           "completed_with_open_tasks",
           "conditions_without_protocol",
           "metrics_overdue",
@@ -10361,16 +10317,9 @@
             "title": "Rationale"
           },
           "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
+            "format": "uuid",
+            "title": "Responsible Id",
+            "type": "string"
           },
           "sort_order": {
             "title": "Sort Order",
@@ -11223,16 +11172,9 @@
             "type": "boolean"
           },
           "accountable_owner_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Accountable Owner Id"
+            "format": "uuid",
+            "title": "Accountable Owner Id",
+            "type": "string"
           },
           "created_at": {
             "format": "date-time",
@@ -11356,16 +11298,9 @@
             "title": "Recurrence"
           },
           "responsible_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Responsible Id"
+            "format": "uuid",
+            "title": "Responsible Id",
+            "type": "string"
           },
           "scheduled_date": {
             "anyOf": [
@@ -19905,7 +19840,7 @@
     },
     "/tasks/mine": {
       "get": {
-        "description": "The caller's *actionable* queue: tasks assigned to them, plus unassigned tasks\nthey should triage (unassigned work at its tightest scope they directly own).\n\nDeliberately NOT the full authority scope \u2014 a task assigned to another agent is\nthat agent's to work, so it never appears here (that would re-surface delegated\nwork and let a scope owner starve a sub-agent's claims). Write authority stays\nbroad via ``owned_scopes`` / ``assert_can_write_task``.",
+        "description": "The caller's *actionable* queue: the open tasks they are responsible for.\n\nThere is no unassigned work to triage: responsibility is never empty \u2014 work\nnobody has taken on is the principal's (`models.owners`) \u2014 and an agent is\noffered work and accepts it rather than picking it out of a scope.\n\nDeliberately NOT the full authority scope \u2014 a task assigned to another agent is\nthat agent's to work, so it never appears here (that would re-surface delegated\nwork and let a scope owner starve a sub-agent's claims). Write authority stays\nbroad via ``owned_scopes`` / ``assert_can_write_task``.",
         "operationId": "tasks_mine",
         "parameters": [
           {

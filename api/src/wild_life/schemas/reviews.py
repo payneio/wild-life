@@ -70,7 +70,6 @@ class ReviewDashboard(BaseModel):
     # at every depth: what `inactive_programs` reported for a program with no
     # active project is the same finding one level up.
     stalled_efforts: list[DashRow]
-    unclear_ownership: list[DashRow]
     # Attention failure, at every altitude. Not "areas with no work in them" —
     # that was inactivity, and it could not see the case that matters: a scope
     # busy with work nobody has looked at. `days_overdue` is against the
@@ -97,7 +96,6 @@ class ReviewDashboard(BaseModel):
     overdue_entries: list[DashRow]
     #: A week of nothing. S21's failure, and only a failure if something counts it.
     quiet_entries: list[DashRow]
-    delegated_without_owner: list[DashRow]
     completed_with_open_tasks: list[DashRow]
     conditions_without_protocol: list[DashRow]
     metrics_overdue: list[DashRow]

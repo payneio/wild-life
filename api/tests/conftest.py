@@ -226,6 +226,60 @@ _TEST_HISTORY = """
 
 
 @pytest.fixture(scope="session", autouse=True)
+def principal_for_the_run(db_error: str | None) -> Generator[None, None, None]:
+    """A principal of the run's own, when the environment names none.
+
+    Accountable and responsible are never empty — unset means the principal
+    (`models.owners`) — so nothing can be created without one. The run makes a
+    `ZZ-self` rather than borrow the real one: then every row a test leaves
+    answering to it is a test row, which is what the check below relies on.
+
+    Set up before `sweep_test_rows` so it is torn down after it: the sweep
+    deletes the test rows that answer to this person, and only then can it go.
+    """
+    if db_error is not None or settings.self_person_id is not None:
+        yield
+        return
+    eng = create_engine(settings.sync_database_url)
+    with eng.begin() as conn:
+        pid = conn.execute(
+            text("INSERT INTO wild_life.people (name) VALUES ('ZZ-self') RETURNING id")
+        ).scalar_one()
+    settings.self_person_id = pid
+    try:
+        yield
+    finally:
+        settings.self_person_id = None
+        with eng.begin() as conn:
+            # A row still answering to the run's principal is a row a test left
+            # behind. Say so rather than fail on the foreign key.
+            held = {
+                f"{table}.{column}": n
+                for table, column in (
+                    ("tasks", "accountable_owner_id"),
+                    ("tasks", "responsible_id"),
+                    ("efforts", "accountable_owner_id"),
+                    ("efforts", "responsible_lead_id"),
+                    ("areas", "accountable_owner_id"),
+                    ("areas", "responsible_lead_id"),
+                    ("routines", "responsible_id"),
+                )
+                if (
+                    n := conn.execute(
+                        text(
+                            f"SELECT count(*) FROM wild_life.{table} "  # noqa: S608
+                            f"WHERE {column} = :p"
+                        ),
+                        {"p": pid},
+                    ).scalar_one()
+                )
+            }
+            assert not held, f"test rows left answering to ZZ-self: {held}"
+            conn.execute(text("DELETE FROM wild_life.people WHERE id = :p"), {"p": pid})
+        eng.dispose()
+
+
+@pytest.fixture(scope="session", autouse=True)
 def sweep_test_rows(db_error: str | None) -> Generator[None, None, None]:
     """Remove anything prefixed `ZZ-` once the run is over.
 

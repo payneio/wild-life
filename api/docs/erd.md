@@ -513,7 +513,10 @@ with `tasks.assignee_id`, `claimed_by_id` and `claimed_at` and the `delegated` /
 separate service; this database keeps the intention and, for every move you make
 through `POST /tasks/{id}/assignment`, an `exchange` moment about the task. The
 endpoint moves `responsible_id` only on `accept`/`redirect` (set) and
-`decline`/`withdraw` (cleared) — an offer does not move responsibility.
+`decline`/`withdraw` (back to the principal) — an offer does not move
+responsibility. Every accountable and responsible column — on `tasks`, `efforts`,
+`areas` and `routines` — is NOT NULL with a `RESTRICT` key (`fc515e3afc15`):
+unset is the principal, `WILD_LIFE_SELF_PERSON_ID`.
 
 `TaskStatus` is now `planned | in_progress` — no `waiting` (`54f99a27944b`), no
 `inbox` (`a832edcd1cff`), and no `completed` or `cancelled` (`41b6f5d9eda7`). A

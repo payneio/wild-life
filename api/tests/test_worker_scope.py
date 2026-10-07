@@ -102,15 +102,14 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
         )
         assert r.status_code == 403, r.text
 
-        # create inside owned effort -> allowed, and left unassigned: inside an
-        # owned scope a worker may file work for others. This read the scope off
-        # fields the filing had already folded away, so it forced self-assignment
-        # everywhere and the branch never ran.
+        # create inside owned effort -> allowed. Naming no one means the worker
+        # itself: responsible is never empty, and left to the default the
+        # agent's own work would land on the principal (`models.owners`).
         child = _post(
             client, wh, "/tasks", title=f"{MARK} child", effort_id=effort["id"]
         )
         made["tasks"].append(child["id"])
-        assert child["responsible_id"] is None
+        assert child["responsible_id"] == person["id"]
 
         # create with no scope -> assignee forced to self
         own = _post(client, wh, "/tasks", title=f"{MARK} own")
@@ -149,9 +148,10 @@ def _ids(client: TestClient, headers: dict, path: str) -> set[str]:
 def test_actionable_queue(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
-    """tasks_mine is the *actionable* queue: assigned-to-me + unassigned-at-tightest-
-    scope-I-directly-own. A task assigned to another agent is never in my queue, even
-    if it's within my authority scope."""
+    """tasks_mine is the *actionable* queue: the open tasks I am responsible for.
+    A task assigned to another agent is never in my queue, even if it's within my
+    authority scope; and work nobody took on is the principal's, not the scope
+    owner's to triage (`models.owners`)."""
     owner = auth_headers
     m: dict[str, list[str]] = {
         "tasks": [],
@@ -206,13 +206,13 @@ def test_actionable_queue(
             responsible_id=planner["id"],
         )
         t_area = _post(
-            client, owner, "/tasks", title=f"{MARK} unassigned-area", area_id=area["id"]
+            client, owner, "/tasks", title=f"{MARK} untaken-area", area_id=area["id"]
         )
         t_proj = _post(
             client,
             owner,
             "/tasks",
-            title=f"{MARK} unassigned-proj",
+            title=f"{MARK} untaken-proj",
             effort_id=proj["id"],
         )
         t_wait = _post(
@@ -261,9 +261,10 @@ def test_actionable_queue(
         assert t_coder["id"] in coder_q
         # assigned-to-me shows for the assignee
         assert t_planner["id"] in planner_q
-        # unassigned triage routes to the tightest direct owner
-        assert t_area["id"] in planner_q and t_area["id"] not in coder_q
-        assert t_proj["id"] in coder_q and t_proj["id"] not in planner_q
+        # work nobody took on is the principal's, whoever owns the scope
+        assert t_area["id"] not in planner_q and t_area["id"] not in coder_q
+        assert t_proj["id"] not in coder_q and t_proj["id"] not in planner_q
+        assert t_proj["responsible_id"] == str(settings.self_person_id)
         # a blocked task is not actionable, even though assigned to me
         assert t_wait["id"] not in planner_q
 

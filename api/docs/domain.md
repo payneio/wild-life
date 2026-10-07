@@ -98,7 +98,12 @@ that is a different failure from anything being overdue.
 
 Accountability and responsibility are distinct and both attach to a scope
 ([RACI](https://en.wikipedia.org/wiki/Responsibility_assignment_matrix)):
-Accountable does not move, Responsible does.
+Accountable does not move, Responsible does. **Neither is ever empty**: unset is
+the principal. "Unassigned" was a third answer the model has no use for — work
+nobody else has taken on is still yours — and an empty value had to be read as
+"yours" by every reader, which the ones that forgot reported as a gap. A
+declined assignment hands responsibility back to the principal for the same
+reason, rather than to no one.
 
 ### Intention
 

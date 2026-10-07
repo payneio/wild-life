@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Hand, HelpCircle, PackageCheck, Undo2, UserPlus } from "lucide-react"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { apiClient } from "@/services/api/client"
+import { useSelfPersonId } from "@/services/api/identity"
 import type { MentionResult } from "@/services/api/mentions"
 import type { Task } from "@/services/api/types"
 
@@ -82,7 +83,11 @@ export function AssignmentBar({ task }: { task: Task }) {
   })
 
   const entry = data?.entry ?? null
-  const held = task.responsible_id ?? null
+  // Held means someone *else* is responsible. Responsible is never empty — it
+  // is you unless someone took it on — so the test is against you, and until
+  // you are known nothing reads as held.
+  const self = useSelfPersonId()
+  const held = self !== undefined && task.responsible_id !== self ? task.responsible_id : null
 
   const send = async (event: Move, personId?: string) => {
     setBusy(true)

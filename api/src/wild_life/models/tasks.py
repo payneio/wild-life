@@ -7,16 +7,15 @@ from sqlalchemy import (
     Boolean,
     Date,
     Float,
-    ForeignKey,
     Index,
     Integer,
     Text,
     Time,
     UniqueConstraint,
     and_,
+    bindparam,
     case,
     exists,
-    false,
     func,
     select,
 )
@@ -28,6 +27,7 @@ from wild_life.db.base import Base
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.moments import Moment
+from wild_life.models.owners import never_empty, owner_fk
 
 
 # A task hangs off exactly one scope — an area or an effort at any depth — or off
@@ -72,16 +72,14 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     position: Mapped[float] = mapped_column(
         Float, server_default="0", nullable=False, index=True
     )
-    accountable_owner_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL")
-    )
+    # RACI's A, and with R below never empty: the principal unless someone else
+    # has taken it on (`models.owners`). Accountable does not move.
+    accountable_owner_id: Mapped[uuid.UUID] = owner_fk()
     # RACI's R, and the only person column left. `assignee_id` sat beside it
     # naming the same person on all 446 rows; the two were never written apart,
     # and *who is holding this right now* is a fact about the conversation, which
     # lives in docket. Responsibility moves when somebody accepts.
-    responsible_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("people.id", ondelete="SET NULL")
-    )
+    responsible_id: Mapped[uuid.UUID] = owner_fk()
     # The earliest end of the commitment's window. `due_date` is the latest;
     # narrowing is the two closing on each other. Distinct from
     # `scheduled_date`, which is when you plan to give it attention — if the
@@ -107,6 +105,9 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     # Claiming is gone. It was a lock for agents racing a shared queue, and an
     # agent no longer reads a queue -- it is offered work and accepts it, which
     # is the same exclusion expressed as agreement rather than as a lock.
+
+
+never_empty(Task.accountable_owner_id, Task.responsible_id)
 
 
 class Dependency(UUIDPrimaryKey, TimestampMixin, Base):
@@ -223,12 +224,12 @@ _open_blocker = exists(
         _edge.blocker_type == "person",
     )
 )
-_held = (
-    and_(
-        Task.responsible_id.isnot(None), Task.responsible_id != settings.self_person_id
-    )
-    if settings.self_person_id is not None
-    else false()
+# Held: someone other than the principal is responsible. Read per query, not
+# captured at import — the principal is configuration, and a value frozen when
+# the module loaded could not follow it. Responsible is never empty
+# (`models.owners`); with no principal configured, nothing reads as held.
+_held = Task.responsible_id != bindparam(
+    "principal", callable_=lambda: settings.self_person_id, type_=UUID(as_uuid=True)
 )
 Task.unavailable_because = column_property(
     case(

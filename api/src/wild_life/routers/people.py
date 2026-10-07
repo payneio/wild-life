@@ -12,11 +12,16 @@ from fastapi import (
     status,
 )
 from fastapi.responses import Response
+from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.config import settings
 from wild_life.db.session import get_session
+from wild_life.models.core import Area, Effort
+from wild_life.models.owners import principal
 from wild_life.models.people import Person
+from wild_life.models.routines import Routine
+from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.people import (
     PersonCreate,
@@ -45,6 +50,38 @@ def _sniff_image(data: bytes) -> str | None:
 
 router = APIRouter()
 
+# Every column that names who answers for a row (`models.owners`).
+_OWNER_COLUMNS = (
+    (Task, ("accountable_owner_id", "responsible_id")),
+    (Effort, ("accountable_owner_id", "responsible_lead_id")),
+    (Area, ("accountable_owner_id", "responsible_lead_id")),
+    (Routine, ("responsible_id",)),
+)
+
+
+async def _hand_back(session: AsyncSession, person_id: UUID) -> None:
+    """Before a person goes, what they answered for comes back to the principal.
+
+    Accountability and responsibility are never empty, so the foreign keys
+    refuse a delete that would leave them so; this is the step that makes the
+    delete possible. The principal cannot be deleted: everything defaults to
+    them, and with no one to default to nothing could be created.
+    """
+    me = principal()
+    if person_id == me:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="this is you — everything unassigned defaults to you, so you stay",
+        )
+    for model, columns in _OWNER_COLUMNS:
+        for column in columns:
+            await session.execute(
+                update(model)
+                .where(getattr(model, column) == person_id)
+                .values({column: me})
+            )
+
+
 router.include_router(
     crud_router(
         prefix="/people",
@@ -54,6 +91,7 @@ router.include_router(
         read_schema=PersonRead,
         update_schema=PersonUpdate,
         order_by=Person.name,
+        on_delete=_hand_back,
     )
 )
 

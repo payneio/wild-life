@@ -40,7 +40,6 @@ const CATS: Cat[] = [
   // rather than of prose — and at every depth, which is why "inactive programs"
   // is gone: a parent with no active child is the same finding one level up.
   { key: "stalled_efforts", title: "No available action", type: "effort", label: (r) => String(r.name ?? ""), sub: within },
-  { key: "unclear_ownership", title: "Unclear ownership", type: "effort", label: (r) => String(r.name ?? ""), sub: within },
   // Attention failure at every altitude, replacing "areas with no work in them".
   // The row already knows which kind it is, so one section covers both and
   // the reader sees them ranked by how late rather than split by type.
@@ -52,7 +51,6 @@ const CATS: Cat[] = [
   { key: "awaiting_me", title: "Somebody is waiting on you", type: "task", label: (r) => String(r.terms ?? r.subject_label ?? "") },
   { key: "overdue_entries", title: "Past the date they promised", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
   { key: "quiet_entries", title: "Quiet for a week", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
-  { key: "delegated_without_owner", title: "Delegated, no owner", type: "task", label: (r) => String(r.title ?? "") },
   { key: "completed_with_open_tasks", title: "Done, but tasks open", type: "effort", label: (r) => String(r.name ?? "") },
   { key: "conditions_without_protocol", title: "Conditions, no protocol", type: "effort", label: (r) => String(r.name ?? "") },
   { key: "metrics_overdue", title: "Metrics due for a reading", type: "metric", label: (r) => String(r.name ?? ""), sub: (r) => (r.latest_entry ? `last ${formatDate(asDay(String(r.latest_entry)))}` : "never measured") },

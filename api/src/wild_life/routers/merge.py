@@ -21,6 +21,7 @@ from sqlalchemy import UniqueConstraint, delete, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wild_life.config import settings
 from wild_life.db.base import Base
 from wild_life.db.session import get_session
 from wild_life.models import (
@@ -287,6 +288,20 @@ async def _sites(model: type[Any]) -> tuple[list, list]:
     return fk, soft
 
 
+def _keep_the_principal(req: "MergeRequest") -> None:
+    """The principal is never the one merged away.
+
+    Everything unassigned defaults to them (`models.owners`), by id; merging
+    their record into a duplicate would leave that id naming a deleted person.
+    Merging the duplicate into them does the same work and keeps it.
+    """
+    if req.type == "person" and req.loser_id == settings.self_person_id:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="this is you — merge the other record into yours instead",
+        )
+
+
 @router.post("/preview", operation_id="merge_preview")
 async def merge_preview(
     req: MergeRequest, session: AsyncSession = Depends(get_session)
@@ -295,6 +310,7 @@ async def merge_preview(
     model = _model_for(req.type)
     if req.survivor_id == req.loser_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Same entity")
+    _keep_the_principal(req)
     counts: dict[str, int] = {}
     total = 0
     fk, soft = await _sites(model)
@@ -329,6 +345,7 @@ async def merge_entities(
     model = _model_for(req.type)
     if req.survivor_id == req.loser_id:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Same entity")
+    _keep_the_principal(req)
     survivor = await session.get(model, req.survivor_id)
     loser = await session.get(model, req.loser_id)
     if survivor is None or loser is None:
