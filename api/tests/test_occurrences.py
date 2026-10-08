@@ -165,9 +165,12 @@ class TestNothingIsCountedTwice:
     ) -> None:
         rule = make_rule(client, auth_headers, cleanup)
         assert len(occurrences(client, auth_headers)) == 4
-        client.patch(
-            f"/routines/{rule['id']}", json={"status": "paused"}, headers=auth_headers
+        r = client.post(
+            "/pauses",
+            json={"routine_id": rule["id"], "starts_on": "2000-01-01"},
+            headers=auth_headers,
         )
+        assert r.status_code == 201, r.text
         assert occurrences(client, auth_headers) == []
 
     def test_the_live_corpus_has_no_duplicate_slots(

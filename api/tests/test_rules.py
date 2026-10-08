@@ -6,11 +6,19 @@ data (``compute_regimen`` unchanged across the generalisation) is checked by
 running it, and is recorded in the migration.
 """
 
+import uuid
 from datetime import UTC, date, datetime
 
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
-from wild_life.rules import anchor_for, expected_days, expected_on, is_live, project
+from wild_life.rules import (
+    Dormancy,
+    anchor_for,
+    expected_days,
+    expected_on,
+    is_live,
+    project,
+)
 
 MON = date(2026, 7, 27)
 TUE = date(2026, 7, 28)
@@ -37,7 +45,7 @@ def rule(**kw) -> Routine:  # noqa: ANN003
 
 
 def protocol(**kw) -> Protocol:  # noqa: ANN003
-    defaults = dict(name="P", paused=False, start_date=None, end_date=None)
+    defaults = dict(name="P", start_date=None, end_date=None)
     return Protocol(**{**defaults, **kw})
 
 
@@ -57,20 +65,57 @@ class TestARuleNeedsNoProtocol:
         assert not is_live(rule(end_date=MON), None, TUE)
 
     def test_a_dormant_status_stops_it(self) -> None:
-        for status in ("paused", "archived", "completed", "cancelled"):
+        for status in ("archived", "completed", "cancelled"):
             assert not is_live(rule(status=status), None, TUE), status
+
+
+PID = uuid.UUID(int=1)
+RID = uuid.UUID(int=2)
+EID = uuid.UUID(int=3)
+KID = uuid.UUID(int=4)
+
+
+def paused(*scopes: tuple[str, uuid.UUID], since: date = MON, until=None) -> Dormancy:  # noqa: ANN001
+    """A dormancy with each scope paused from `since`, open-ended by default."""
+    return Dormancy(
+        spans={s: ((since, until),) for s in scopes}, parents={KID: EID, EID: None}
+    )
+
+
+class TestAPauseIsDated:
+    """S9: a pause is a span, so the days before it keep what they expected."""
+
+    def test_a_paused_rule_expects_nothing_while_paused(self) -> None:
+        r = rule(id=RID)
+        d = paused(("routine", RID), since=TUE)
+        assert is_live(r, None, MON, d), "the day before the pause still expected it"
+        assert not is_live(r, None, TUE, d)
+
+    def test_a_pause_ends(self) -> None:
+        r = rule(id=RID)
+        d = paused(("routine", RID), since=MON, until=MON)
+        assert not is_live(r, None, MON, d)
+        assert is_live(r, None, TUE, d)
+
+    def test_a_pause_on_an_effort_reaches_everything_beneath_it(self) -> None:
+        """Pausing a parent pauses a rule filed on its child, and a protocol's."""
+        d = paused(("effort", EID))
+        assert not is_live(rule(effort_id=KID), None, TUE, d)
+        assert not is_live(rule(), protocol(effort_id=KID), TUE, d)
+        assert is_live(rule(effort_id=KID), None, date(2026, 7, 26), d)
 
 
 class TestAProtocolNarrowsAndNeverWidens:
     def test_a_paused_protocol_stops_a_live_rule(self) -> None:
-        assert not is_live(rule(), protocol(paused=True), TUE)
+        p = protocol(id=PID)
+        assert not is_live(rule(), p, TUE, paused(("protocol", PID)))
 
     def test_the_protocols_window_bounds_it_too(self) -> None:
         assert not is_live(rule(), protocol(start_date=WED), TUE)
 
     def test_a_dormant_rule_is_not_revived_by_a_live_protocol(self) -> None:
         """Direction matters: the container can only ever subtract."""
-        assert not is_live(rule(status="paused"), protocol(), TUE)
+        assert not is_live(rule(status="archived"), protocol(), TUE)
 
 
 class TestTheAnchor:
@@ -97,7 +142,7 @@ class TestSlotsAreFirstClass:
         assert expected_on(rule(), None, TUE) == [""]
 
     def test_expecting_nothing_is_an_empty_list(self) -> None:
-        assert expected_on(rule(status="paused"), None, TUE) == []
+        assert expected_on(rule(status="archived"), None, TUE) == []
 
 
 class TestCadence:
@@ -121,7 +166,7 @@ class TestAdherenceCountsTheScheduleNotItsLiveness:
         past week's denominator and make a missed month look perfect.
         """
         live = rule(days_of_week=["mon", "wed"])
-        dormant = rule(days_of_week=["mon", "wed"], status="paused")
+        dormant = rule(days_of_week=["mon", "wed"], status="archived")
         window = (date(2026, 7, 1), date(2026, 7, 31))
         assert expected_days(live, None, *window) == expected_days(
             dormant, None, *window

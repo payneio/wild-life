@@ -54,10 +54,11 @@ const RECENT_LIMIT = 6
  */
 const SERVER_QUERY_MIN = 3
 
-/** The phase an effort can be picked up in. Someday, waiting, paused and
- *  finished efforts are not — the same line the API draws when it prunes a
- *  parent's reading (`models.core` → `_NOT_LIVE`), so the two surfaces cannot
- *  disagree about what "somewhere you could pick work up" means. */
+/** The phase an effort can be picked up in. Someday, waiting and finished
+ *  efforts are not, and neither is one paused today, itself or above — the
+ *  same line the API draws when it prunes a parent's reading (`models.core` →
+ *  `_NOT_LIVE`, `effort_subtree`), so the two surfaces cannot disagree about
+ *  what "somewhere you could pick work up" means. */
 const LIVE_PHASES = new Set(["active"])
 
 function useLiveWork(): { rows: Row[]; loading: boolean } {
@@ -65,8 +66,14 @@ function useLiveWork(): { rows: Row[]; loading: boolean } {
   const rows = useMemo(() => {
     const all = (data ?? []) as Effort[]
     const byId = new Map(all.map((e) => [e.id, e]))
+    const paused = (e: Effort | undefined): boolean => {
+      for (let at = e, hops = 0; at && hops < 50; at = byId.get(at.parent_id ?? ""), hops++)
+        if (at.paused_since) return true
+      return false
+    }
     const offerable = all.filter(
-      (e) => LIVE_PHASES.has(phaseOf("effort", e.status) ?? "") && e.next_action_task_id,
+      (e) =>
+        LIVE_PHASES.has(phaseOf("effort", e.status) ?? "") && e.next_action_task_id && !paused(e),
     )
     // A parent's next action is often its child's task, read up the tree. The
     // same task offered twice is one choice shown as two, so the effort it

@@ -12,7 +12,6 @@ class ProtocolCreate(BaseModel):
     name: str
     category: str | None = None
     purpose: str | None = None
-    paused: bool = False
     effort_id: uuid.UUID | None = None
     start_date: date | None = None
     end_date: date | None = None
@@ -25,7 +24,6 @@ class ProtocolUpdate(BaseModel):
     name: str | None = None
     category: str | None = None
     purpose: str | None = None
-    paused: bool | None = None
     effort_id: uuid.UUID | None = None
     start_date: date | None = None
     end_date: date | None = None
@@ -35,10 +33,12 @@ class ProtocolUpdate(BaseModel):
 
 
 class ProtocolRead(Entity):
+    #: The first day of the pause covering today — its own, not one inherited
+    #: from above — or null (`models.pauses`).
+    paused_since: date | None
     name: str
     category: str | None
     purpose: str | None
-    paused: bool
     effort_id: uuid.UUID | None
     start_date: date | None
     end_date: date | None

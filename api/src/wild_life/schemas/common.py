@@ -20,12 +20,13 @@ AreaStatus = Literal["active", "inactive", "archived"]
 # state it is in. Nor `archived` or `resolved`: an ending records its cause, and
 # those two named none. `proposed` was the default and meant both "not started"
 # and "not committed", which is how 15 efforts sat in it reported by nothing.
+# Nor `paused`: a pause is a dated span (`models.pauses`), so the weeks before
+# it keep what they expected.
 EffortStatus = Literal[
     "someday",
     "active",
     "monitoring",
     "waiting",
-    "paused",
     "completed",
     "cancelled",
 ]
@@ -55,7 +56,8 @@ Unavailable = Literal["not_yet", "blocked", "held"]
 # `Task.ending` and `api/docs/domain.md` -> *Endings are acts*. Status says only
 # where an open task stands.
 TaskStatus = Literal["planned", "in_progress"]
-RoutineStatus = Literal["active", "paused", "archived"]
+# Not `paused`: a pause is a dated span (`models.pauses`), not a state.
+RoutineStatus = Literal["active", "archived"]
 # Where a metric's readings come from. Hand-logged measurement does not happen
 # here — 19 readings against 404 completed tasks over the same period — so a
 # metric that the app can compute for itself should compute itself.

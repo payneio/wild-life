@@ -100,10 +100,7 @@ def test_a_silence_is_counted_and_a_pause_is_not(
         assert got["missed_in_a_row"] == 4, "the four days since, before today"
 
         # Pausing the effort is a decision, not a lapse (S9).
-        r = client.patch(
-            f"/efforts/{effort['id']}", headers=h, json={"status": "paused"}
-        )
-        assert r.status_code == 200, r.text
+        _post(client, h, "/pauses", effort_id=effort["id"])
         [got] = client.get(
             f"/standing/routines?effort_id={effort['id']}", headers=h
         ).json()

@@ -281,10 +281,11 @@ def test_a_paused_child_is_not_somewhere_to_pick_work_up(
 ) -> None:
     """A paused child's tasks are not available to its parent — and the paused
     child still reads its own, because that is a fact about it whatever its
-    status."""
+    status. Paused is a dated span now, covering today."""
     f = _Fixture(client, auth_headers)
     try:
-        kid = f.child("kid", status="paused")
+        kid = f.child("kid", status="active")
+        _post(client, auth_headers, "/pauses", effort_id=kid["id"])
         f.task("in the paused kid", effort=kid)
         assert f.next_action() is None
         assert f.next_action(kid) == "in the paused kid"

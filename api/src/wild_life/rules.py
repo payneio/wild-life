@@ -23,7 +23,8 @@ Two properties are load-bearing:
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -32,37 +33,110 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from wild_life.models.core import Effort
+from wild_life.models.pauses import Pause
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 
 _WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 
-# Statuses that stop a rule expecting anything. `status` already carries this —
-# adding the `paused` boolean the target shape sketched would have been a second
-# source of truth beside a column that already says `paused`, which is the exact
-# duplication this migration keeps deleting elsewhere.
-_DORMANT = frozenset({"paused", "archived", "completed", "cancelled"})
+# Statuses that stop a rule expecting anything. A pause is not one of them: it
+# is a dated span (`models.pauses`), read by `Dormancy`.
+_DORMANT = frozenset({"archived", "completed", "cancelled"})
 
 
-# Effort statuses under which nothing it holds is expected: paused, not
-# committed to, or over. `monitoring` is not here — a condition you carry still
-# takes its doses — and neither is `waiting`, which is about work, not regimen.
-EFFORT_DORMANT = frozenset({"paused", "someday", "completed", "cancelled"})
+# Effort statuses under which nothing it holds is expected: not committed to,
+# or over. `monitoring` is not here — a condition you carry still takes its
+# doses — and neither is `waiting`, which is about work, not regimen.
+EFFORT_DORMANT = frozenset({"someday", "completed", "cancelled"})
+
+Span = tuple[date, date | None]
 
 
-async def dormant_efforts(session: AsyncSession) -> frozenset:
-    """Efforts that expect nothing: dormant themselves, or inside one that is.
+@dataclass(frozen=True)
+class Dormancy:
+    """What expects nothing, and on which days.
 
-    Pause nests the way efforts do. Pausing an effort, a protocol or a single
+    Two sources, and they differ in kind. An effort someday, completed or
+    cancelled is dormant by *status* — undated, because it says what the effort
+    is. A pause is dated: a span on an effort, a protocol or a routine, so a
+    question about last month gets last month's answer, and pausing now leaves
+    the weeks before it as they were (S9).
+
+    Both nest the way efforts do. Pausing an effort, a protocol or a single
     routine are three scopes of one decision, and a pause declared at the top
-    must not read, a week later, as silence at the bottom (S9).
+    must not read, a week later, as silence at the bottom.
     """
+
+    #: Efforts dormant by status, and everything inside them.
+    efforts: frozenset = frozenset()
+    #: Pause spans by (scope, id).
+    spans: Mapping[tuple[str, object], tuple[Span, ...]] = field(default_factory=dict)
+    #: Each effort's parent, for walking a pause down from an ancestor.
+    parents: Mapping[object, object] = field(default_factory=dict)
+
+    def paused(self, scope: str, id_: object, day: date) -> bool:
+        return any(
+            start <= day and (end is None or day <= end)
+            for start, end in self.spans.get((scope, id_), ())
+        )
+
+    def effort_holds(self, effort_id: object, day: date) -> bool:
+        """Whether nothing filed under this effort is expected on ``day``."""
+        if effort_id is None:
+            return False
+        if effort_id in self.efforts:
+            return True
+        seen: set = set()
+        e = effort_id
+        while e is not None and e not in seen:
+            seen.add(e)
+            if self.paused("effort", e, day):
+                return True
+            e = self.parents.get(e)
+        return False
+
+    def holds(self, rule: Routine, protocol: Protocol | None, day: date) -> bool:
+        """Whether something above the rule — or the rule itself — is dormant."""
+        return (
+            self.paused("routine", rule.id, day)
+            or self.effort_holds(rule.effort_id, day)
+            or (
+                protocol is not None
+                and (
+                    self.paused("protocol", protocol.id, day)
+                    or self.effort_holds(protocol.effort_id, day)
+                )
+            )
+        )
+
+
+AWAKE = Dormancy()
+
+
+async def dormancy(session: AsyncSession) -> Dormancy:
+    """Every pause, and the efforts dormant by status — read once per request."""
     base = (
         select(Effort.id).where(Effort.status.in_(EFFORT_DORMANT)).cte(recursive=True)
     )
     child = aliased(Effort)
     tree = base.union(select(child.id).join(base, child.parent_id == base.c.id))
-    return frozenset((await session.execute(select(tree.c.id))).scalars().all())
+    efforts = frozenset((await session.execute(select(tree.c.id))).scalars().all())
+    spans: dict[tuple[str, object], list[Span]] = {}
+    for p in (await session.execute(select(Pause))).scalars():
+        scope, id_ = (
+            ("effort", p.effort_id)
+            if p.effort_id
+            else ("protocol", p.protocol_id)
+            if p.protocol_id
+            else ("routine", p.routine_id)
+        )
+        spans.setdefault((scope, id_), []).append((p.starts_on, p.ends_on))
+    parents = dict((await session.execute(select(Effort.id, Effort.parent_id))).all())
+    return Dormancy(
+        efforts=efforts,
+        spans={k: tuple(v) for k, v in spans.items()},
+        parents=parents,
+    )
 
 
 def in_window(start: date | None, end: date | None, day: date) -> bool:
@@ -73,25 +147,22 @@ def is_live(
     rule: Routine,
     protocol: Protocol | None,
     day: date,
-    dormant: frozenset = frozenset(),
+    dormant: Dormancy = AWAKE,
 ) -> bool:
     """Whether the rule is in force on ``day``, before asking about cadence.
 
-    ``dormant`` is `dormant_efforts`: a rule filed under a paused effort, or in a
-    protocol that is, expects nothing however live it is itself.
+    ``dormant`` is `dormancy`: a rule paused that day, in a protocol that is,
+    or filed under an effort that is — or one dormant by status — expects
+    nothing however live it is itself.
     """
     if rule.status in _DORMANT:
         return False
-    if rule.effort_id in dormant or (
-        protocol is not None and protocol.effort_id in dormant
-    ):
+    if dormant.holds(rule, protocol, day):
         return False
     if not in_window(rule.start_date, rule.end_date, day):
         return False
     if protocol is not None:
-        return not protocol.paused and in_window(
-            protocol.start_date, protocol.end_date, day
-        )
+        return in_window(protocol.start_date, protocol.end_date, day)
     return True
 
 
@@ -249,7 +320,7 @@ def expected_on(
     rule: Routine,
     protocol: Protocol | None,
     day: date,
-    dormant: frozenset = frozenset(),
+    dormant: Dormancy = AWAKE,
 ) -> list[str]:
     """The slots this rule expects on ``day`` — empty when it expects nothing.
 
@@ -329,7 +400,7 @@ def project(
     protocol: Protocol | None,
     start: date,
     end: date,
-    dormant: frozenset = frozenset(),
+    dormant: Dormancy = AWAKE,
 ) -> list[Occurrence]:
     """Every occurrence this rule expects in [start, end], as instants.
 

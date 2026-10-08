@@ -1642,7 +1642,6 @@
               "active",
               "monitoring",
               "waiting",
-              "paused",
               "completed",
               "cancelled"
             ],
@@ -1806,6 +1805,18 @@
             ],
             "title": "Parent Id"
           },
+          "paused_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Since"
+          },
           "position": {
             "title": "Position",
             "type": "number"
@@ -1865,7 +1876,6 @@
               "active",
               "monitoring",
               "waiting",
-              "paused",
               "completed",
               "cancelled"
             ],
@@ -1882,6 +1892,7 @@
           "id",
           "created_at",
           "updated_at",
+          "paused_since",
           "name",
           "purpose",
           "area_id",
@@ -2100,7 +2111,6 @@
                   "active",
                   "monitoring",
                   "waiting",
-                  "paused",
                   "completed",
                   "cancelled"
                 ],
@@ -7447,6 +7457,220 @@
         "title": "OutcomeUpdate",
         "type": "object"
       },
+      "PauseCreate": {
+        "properties": {
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "protocol_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "routine_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routine Id"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          }
+        },
+        "title": "PauseCreate",
+        "type": "object"
+      },
+      "PauseRead": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "effort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort Id"
+          },
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "protocol_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Protocol Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "routine_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Routine Id"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "updated_at",
+          "effort_id",
+          "protocol_id",
+          "routine_id",
+          "starts_on",
+          "ends_on",
+          "reason"
+        ],
+        "title": "PauseRead",
+        "type": "object"
+      },
+      "PauseUpdate": {
+        "properties": {
+          "ends_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends On"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "starts_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts On"
+          }
+        },
+        "title": "PauseUpdate",
+        "type": "object"
+      },
       "PersonCreate": {
         "properties": {
           "addresses": {
@@ -8278,11 +8502,6 @@
             "title": "Name",
             "type": "string"
           },
-          "paused": {
-            "default": false,
-            "title": "Paused",
-            "type": "boolean"
-          },
           "provider_id": {
             "anyOf": [
               {
@@ -8398,9 +8617,17 @@
             "title": "Name",
             "type": "string"
           },
-          "paused": {
-            "title": "Paused",
-            "type": "boolean"
+          "paused_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Since"
           },
           "provider_id": {
             "anyOf": [
@@ -8447,10 +8674,10 @@
           "id",
           "created_at",
           "updated_at",
+          "paused_since",
           "name",
           "category",
           "purpose",
-          "paused",
           "effort_id",
           "start_date",
           "end_date",
@@ -8530,17 +8757,6 @@
               }
             ],
             "title": "Name"
-          },
-          "paused": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Paused"
           },
           "provider_id": {
             "anyOf": [
@@ -9725,7 +9941,6 @@
             "default": "active",
             "enum": [
               "active",
-              "paused",
               "archived"
             ],
             "title": "Status",
@@ -10337,6 +10552,18 @@
             ],
             "title": "Name"
           },
+          "paused_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paused Since"
+          },
           "preferred_days": {
             "items": {
               "type": "string"
@@ -10424,7 +10651,6 @@
           "status": {
             "enum": [
               "active",
-              "paused",
               "archived"
             ],
             "title": "Status",
@@ -10491,6 +10717,7 @@
           "id",
           "created_at",
           "updated_at",
+          "paused_since",
           "name",
           "medication_id",
           "metric_id",
@@ -10935,7 +11162,6 @@
               {
                 "enum": [
                   "active",
-                  "paused",
                   "archived"
                 ],
                 "type": "string"
@@ -18279,6 +18505,250 @@
         "summary": "Outcome Tasks",
         "tags": [
           "outcomes"
+        ]
+      }
+    },
+    "/pauses": {
+      "get": {
+        "operationId": "pauses_list",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PauseRead"
+                  },
+                  "title": "Response Pauses List",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List All",
+        "tags": [
+          "pauses"
+        ]
+      },
+      "post": {
+        "operationId": "pauses_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PauseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create",
+        "tags": [
+          "pauses"
+        ]
+      }
+    },
+    "/pauses/{item_id}": {
+      "delete": {
+        "operationId": "pauses_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete",
+        "tags": [
+          "pauses"
+        ]
+      },
+      "get": {
+        "operationId": "pauses_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PauseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get One",
+        "tags": [
+          "pauses"
+        ]
+      },
+      "patch": {
+        "operationId": "pauses_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PauseUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PauseRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update",
+        "tags": [
+          "pauses"
+        ]
+      }
+    },
+    "/pauses/{pause_id}/resume": {
+      "post": {
+        "description": "Resume today: the pause ends yesterday, so today expects what it would have.\n\nA pause begun today and lifted today paused nothing, so it is removed rather\nthan kept as a span that ends before it starts.",
+        "operationId": "pauses_resume",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pause_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pause Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PauseRead"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Pauses Resume"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume",
+        "tags": [
+          "pauses"
         ]
       }
     },

@@ -44,6 +44,7 @@ from wild_life.routers import (
     ops,
     organizations,
     outcomes,
+    pauses,
     people,
     place_candidates,
     preferences,
@@ -198,6 +199,7 @@ app.include_router(merge.router)
 app.include_router(search.router)
 app.include_router(routines.router)
 app.include_router(outcomes.router)
+app.include_router(pauses.router)
 app.include_router(metrics.router)
 app.include_router(metric_groups.router)
 app.include_router(calendar_mail.router)

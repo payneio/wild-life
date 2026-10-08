@@ -20,7 +20,6 @@
       "cancelled": "cancelled",
       "completed": "done",
       "monitoring": "active",
-      "paused": "blocked",
       "someday": "backlog",
       "waiting": "blocked"
     },
@@ -41,8 +40,7 @@
     },
     "routine": {
       "active": "active",
-      "archived": "done",
-      "paused": "blocked"
+      "archived": "done"
     },
     "task": {
       "in_progress": "active",

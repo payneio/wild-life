@@ -11,7 +11,7 @@ from wild_life.db.session import get_session
 from wild_life.record_moments import instant, record_routine_instance
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
-from wild_life.rules import dormant_efforts, expected_on, is_live, timed_by_window
+from wild_life.rules import dormancy, expected_on, is_live, timed_by_window
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.routines import (
     DoseLogCreate,
@@ -249,7 +249,7 @@ async def _open_slot(
         if routine.protocol_id
         else None
     )
-    dormant = await dormant_efforts(session)
+    dormant = await dormancy(session)
     # A step timed by a window expects one occurrence whenever it is live —
     # the window decides when it is owed, not which days it may be done on.
     expected = (

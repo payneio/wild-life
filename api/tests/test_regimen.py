@@ -1,7 +1,7 @@
 """The derived daily regimen: protocol steps drive Today, nothing hand-synced.
 
 Every routine is a step of a protocol; a step is in force iff its protocol is
-**not paused** and today is inside the protocol's window. On top of that each step
+**not paused that day** and the day is inside the protocol's window. On top of that each step
 carries an FHIR-style cadence (days-of-week, every-N-days). Needs the castle Postgres.
 """
 
@@ -75,11 +75,17 @@ def test_regimen_derivation(
         assert _slots(_regimen(client, h, today), drug["id"]) == {"wake", "bedtime"}
 
         # ...pausing the protocol takes its steps off Today — no med edit needed.
-        r = client.patch(f"/protocols/{proto['id']}", headers=h, json={"paused": True})
-        assert r.status_code == 200, r.text
+        pause = _post(
+            client, h, "/pauses", protocol_id=proto["id"], starts_on="2026-07-01"
+        )
         assert _slots(_regimen(client, h, today), drug["id"]) == set()
         assert _slots(_regimen(client, h, today), vitamin["id"]) == {"breakfast"}
-        client.patch(f"/protocols/{proto['id']}", headers=h, json={"paused": False})
+        # Dated: the day before it began still expected the steps.
+        assert _slots(_regimen(client, h, "2026-06-30"), drug["id"]) == {
+            "wake",
+            "bedtime",
+        }
+        client.delete(f"/pauses/{pause['id']}", headers=h)
 
         # A protocol whose window has ended hides its steps.
         client.patch(

@@ -152,6 +152,9 @@ async def review_dashboard(
     # Compared as an instant, at the start of the local day: the date is taken in
     # this process's zone (`models.core`), and the database's is UTC.
     stale_from = datetime.combine(stale_before, time.min).astimezone()
+    # Paused today — itself or anything above it — expects nothing, so it is
+    # neither stale nor stalled. A pause is a decision, not a neglect (S9).
+    dormant = await rules.dormancy(session)
     stale_efforts = await _rows(
         session,
         select(Effort).where(
@@ -178,6 +181,10 @@ async def review_dashboard(
             Effort.next_action.is_(None),
         ),
     )
+    stale_efforts = [e for e in stale_efforts if not dormant.effort_holds(e.id, today)]
+    stalled_efforts = [
+        e for e in stalled_efforts if not dormant.effort_holds(e.id, today)
+    ]
     # No "unclear ownership": an effort's accountable owner is never empty —
     # unset is the principal (`models.owners`) — so the check could not fire.
 
@@ -289,17 +296,17 @@ async def review_dashboard(
     # now, so this reads "a diagnosis you are carrying with no protocol in flight" —
     # the same signal, expressed against the merged object, at any depth.
     active_protocol_effort_ids = {
-        pid
-        for (pid,) in (
+        eid
+        for (pid, eid) in (
             await session.execute(
-                select(Protocol.effort_id).where(
-                    Protocol.paused.is_(False),
+                select(Protocol.id, Protocol.effort_id).where(
                     Protocol.effort_id.isnot(None),
                     or_(Protocol.start_date.is_(None), Protocol.start_date <= today),
                     or_(Protocol.end_date.is_(None), Protocol.end_date >= today),
                 )
             )
         ).all()
+        if not dormant.paused("protocol", pid, today)
     }
     conditions_without_protocol = [
         {"id": str(p.id), "name": p.name, "status": p.status}
@@ -364,7 +371,6 @@ async def review_dashboard(
 
     # Low medication adherence over the trailing window (done vs expected doses).
     adh_start = today - timedelta(days=ADHERENCE_DAYS)
-    dormant = await rules.dormant_efforts(session)
     low_adherence = []
     for r in await _rows(
         session,

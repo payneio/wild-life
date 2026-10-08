@@ -121,6 +121,9 @@ class RoutineUpdate(BaseModel):
 
 
 class RoutineRead(Entity):
+    #: The first day of the pause covering today — its own, not one inherited
+    #: from above — or null (`models.pauses`).
+    paused_since: date | None
     name: str | None
     medication_id: uuid.UUID | None
     metric_id: uuid.UUID | None

@@ -119,8 +119,6 @@ export const MEDICATION_FIELDS: FieldSpec[] = [
 export const PROTOCOL_FIELDS: FieldSpec[] = [
   { name: "name", label: "Name" },
   { name: "category", label: "Category" },
-  { name: "paused", label: "Paused", type: "checkbox" },
-  { name: "area_id", label: "Area", type: "entity", lookup: "area" },
   { name: "effort_id", label: "Effort", type: "entity", lookup: "effort" },
   { name: "duration", label: "Duration", placeholder: "4-6 wk" },
   { name: "start_date", label: "Start", type: "date" },
@@ -196,7 +194,7 @@ export const ROUTINE_FIELDS: FieldSpec[] = [
   { name: "interval_days", label: "Every N days", type: "number", placeholder: "1" },
   { name: "area_id", label: "Area", type: "entity", lookup: "area" },
   { name: "responsible_id", label: "Responsible", type: "entity", lookup: "people" },
-  { name: "status", label: "Status", type: "select", options: ["active", "paused", "archived"] },
+  { name: "status", label: "Status", type: "select", options: ["active", "archived"] },
   { name: "start_date", label: "Start", type: "date" },
   { name: "end_date", label: "End", type: "date" },
 ]

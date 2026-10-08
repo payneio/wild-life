@@ -10,7 +10,7 @@ intervention.
 import uuid
 from datetime import date
 
-from sqlalchemy import Boolean, Date, ForeignKey, Text
+from sqlalchemy import Date, ForeignKey, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -22,8 +22,9 @@ class Protocol(UUIDPrimaryKey, TimestampMixin, Base):
     """A named recurring plan bundling steps (Routines).
 
     Lifecycle derives from the window: ``planned`` (start in the future), ``active``
-    (in-window), ``completed`` (past end). ``paused`` is the one non-derivable state —
-    a deliberate suspension inside the window — and the only stored lifecycle bit.
+    (in-window), ``completed`` (past end). A deliberate suspension inside the
+    window is a dated `Pause`, not a bit here, so suspending it now does not
+    rewrite the weeks before.
     """
 
     __tablename__ = "protocols"
@@ -31,9 +32,6 @@ class Protocol(UUIDPrimaryKey, TimestampMixin, Base):
     name: Mapped[str] = mapped_column(Text, nullable=False)
     category: Mapped[str | None] = mapped_column(Text)
     purpose: Mapped[str | None] = mapped_column(Text)
-    paused: Mapped[bool] = mapped_column(
-        Boolean, server_default="false", nullable=False
-    )
     # The effort it serves. There is no `area_id` beside it: every protocol had
     # one and none had an area without one, so it only ever restated what the
     # effort already says.

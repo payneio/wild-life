@@ -70,7 +70,13 @@ could do now. **A pause nests**: an effort paused, put off or ended expects
 nothing it holds — no step of its protocols, no routine filed on it — and
 neither does anything inside it, because pausing an effort, a protocol and a
 single routine are one decision at three scopes. A declared pause therefore
-never reads, later, as the silence of a lapse. Moving between them is how one
+never reads, later, as the silence of a lapse. **A pause is dated** — from a
+day, until a day or until you resume — and not a state: a state flipped today
+rewrites every week before it, so last month's missed doses would vanish the
+moment you paused, and a pause a year ago could no longer explain the silence
+it covered. It is a span, as FHIR's *on-hold* and openEHR's *suspended* are
+states with a history, and it is the one way to say paused at all three scopes;
+a status that also said it would be a second writer of one fact. Moving between them is how one
 effort changes character and keeps one history: a lipids effort is monitored, then pushed on, then monitored again.
 The push itself — a statin trial, a twelve-week exercise block — is a protocol
 or a handful of tasks filed on the effort, not an effort of its own: an effort

@@ -3,6 +3,7 @@ import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { EffortBoard } from "@/components/detail/planning"
 import { OutcomesHere } from "@/components/OutcomesHere"
+import { Pauses } from "@/components/Pauses"
 import { InHeader, Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
@@ -17,7 +18,7 @@ import type { Effort, Entity } from "@/services/api/types"
 
 const F = recordFields<Effort>()
 
-type Act = "status" | "move" | "handoff" | "dates" | "review" | "priority" | "clinical"
+type Act = "status" | "pause" | "move" | "handoff" | "dates" | "review" | "priority" | "clinical"
 
 /**
  * An effort is anything you have decided to give attention to — a campaign you
@@ -82,7 +83,6 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
 
 const STATUS_TONE: Record<string, "plain" | "accent" | "warn"> = {
   monitoring: "accent",
-  paused: "warn",
   waiting: "warn",
 }
 
@@ -99,8 +99,10 @@ function EffortActs({ effort }: { effort: Effort }) {
     "accountable_owner_id",
     "responsible_lead_id",
     "category",
+    "paused_since",
   ])
   const status = row.status as Effort["status"]
+  const pausedSince = row.paused_since as CalendarDay | null
   const started = row.start_date as CalendarDay | null
   const ended = row.ended_date as CalendarDay | null
   const accountable = row.accountable_owner_id as string
@@ -115,6 +117,11 @@ function EffortActs({ effort }: { effort: Effort }) {
           status !== "active" && (
             <Fact key="status" tone={STATUS_TONE[status] ?? "plain"} onOpen={go("status")}>
               {status}
+            </Fact>
+          ),
+          pausedSince && (
+            <Fact key="paused" tone="warn" onOpen={go("pause")}>
+              Paused since {dayLabel(pausedSince)}
             </Fact>
           ),
           <ReviewFact key="review" type="effort" id={effort.id} onOpen={go("review")} />,
@@ -157,6 +164,7 @@ function EffortActs({ effort }: { effort: Effort }) {
           <MoreActs
             items={[
               ["Status", go("status")],
+              [pausedSince ? "Resume…" : "Pause…", go("pause")],
               ["Move to…", go("move")],
               ["Hand off…", go("handoff")],
               ["Dates", go("dates")],
@@ -172,6 +180,12 @@ function EffortActs({ effort }: { effort: Effort }) {
         {/* What is expected of you now: work (active), held without work
             (monitoring), not committed to (someday). */}
         <F.Select field="status" label="Status" options={EFFORT_STATUS} />
+      </Sheet>
+      <Sheet open={open === "pause"} title={pausedSince ? "Paused" : "Pause"} onClose={close}>
+        {/* Everything inside it — protocols, routines, child efforts — expects
+            nothing while it is paused, and the days before keep what they
+            expected. */}
+        <Pauses scope="effort" id={effort.id} folded={false} />
       </Sheet>
       <Sheet open={open === "move"} title="Move to…" onClose={close}>
         {/* One home: an area at the top, another effort inside it — one field,

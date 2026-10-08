@@ -43,6 +43,17 @@ export const DERIVED_FROM: Record<string, readonly string[]> = {
   // hidden for a minute.
   routines: ["regimen"],
   protocols: ["regimen"],
+  // A pause changes what is expected — today's regimen, how a step stands,
+  // adherence, whether an effort reads stalled — and each scope's own
+  // `paused_since`, without touching any of their rows.
+  pauses: [
+    "efforts",
+    "protocols",
+    "routines",
+    "regimen",
+    "metric-entries",
+    "review-dashboard",
+  ],
   // An effort's `next_action` is the first available task in it or beneath it,
   // computed per read. Completing, ranking or deferring a task changes it
   // without touching the `efforts` row, so S45's "no available action" would

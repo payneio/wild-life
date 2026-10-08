@@ -121,7 +121,7 @@ async def routine_standing(
     ).all()
     if not rows:
         return []
-    dormant = await rules.dormant_efforts(session)
+    dormant = await rules.dormancy(session)
     today = date.today()
     since = today - timedelta(days=LOOKBACK_DAYS)
     # Done as each kind is met: a check-off, or a measurement step's reading.

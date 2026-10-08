@@ -22,7 +22,6 @@ export const LIFECYCLE = {
     "cancelled": "cancelled",
     "completed": "done",
     "monitoring": "active",
-    "paused": "blocked",
     "someday": "backlog",
     "waiting": "blocked",
   },
@@ -44,7 +43,6 @@ export const LIFECYCLE = {
   "routine": {
     "active": "active",
     "archived": "done",
-    "paused": "blocked",
   },
   "task": {
     "in_progress": "active",

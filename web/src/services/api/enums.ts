@@ -64,7 +64,6 @@ export const EFFORT_STATUS = [
   // the launcher and every parent's next action.
   "someday",
   "waiting",
-  "paused",
   "completed",
   "cancelled",
 ] as const satisfies readonly EffortStatus[]
@@ -88,7 +87,6 @@ export const OUTCOME_KIND = [
 
 export const ROUTINE_STATUS = [
   "active",
-  "paused",
   "archived",
 ] as const satisfies readonly RoutineStatus[]
 

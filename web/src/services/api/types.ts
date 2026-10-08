@@ -55,6 +55,7 @@ export type MomentLink = S["MomentLinkRead"]
 export type Review = S["ReviewRead"]
 export type Medication = S["MedicationRead"]
 export type Protocol = S["ProtocolRead"]
+export type Pause = S["PauseRead"]
 export type InsurancePlan = S["InsurancePlanRead"]
 export type Allergy = S["AllergyRead"]
 

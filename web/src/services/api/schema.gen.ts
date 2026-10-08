@@ -1702,6 +1702,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/pauses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["pauses_list"];
+        put?: never;
+        /** Create */
+        post: operations["pauses_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/pauses/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["pauses_get"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["pauses_delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["pauses_update"];
+        trace?: never;
+    };
+    "/pauses/{pause_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resume
+         * @description Resume today: the pause ends yesterday, so today expects what it would have.
+         *
+         *     A pause begun today and lifted today paused nothing, so it is removed rather
+         *     than kept as a span that ends before it starts.
+         */
+        post: operations["pauses_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/people": {
         parameters: {
             query?: never;
@@ -3278,7 +3338,7 @@ export interface components {
              * @default active
              * @enum {string}
              */
-            status: "someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
+            status: "someday" | "active" | "monitoring" | "waiting" | "completed" | "cancelled";
         };
         /** EffortRead */
         EffortRead: {
@@ -3317,6 +3377,8 @@ export interface components {
             next_action_task_id: string | null;
             /** Parent Id */
             parent_id: string | null;
+            /** Paused Since */
+            paused_since: CalendarDay | null;
             /** Position */
             position: number;
             /**
@@ -3339,7 +3401,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled";
+            status: "someday" | "active" | "monitoring" | "waiting" | "completed" | "cancelled";
             /**
              * Updated At
              * Format: date-time
@@ -3375,7 +3437,7 @@ export interface components {
             /** Start Date */
             start_date?: CalendarDay | null;
             /** Status */
-            status?: ("someday" | "active" | "monitoring" | "waiting" | "paused" | "completed" | "cancelled") | null;
+            status?: ("someday" | "active" | "monitoring" | "waiting" | "completed" | "cancelled") | null;
         };
         /**
          * Evaluation
@@ -4994,6 +5056,63 @@ export interface components {
             /** Status */
             status?: ("active" | "achieved" | "paused" | "dropped") | null;
         };
+        /** PauseCreate */
+        PauseCreate: {
+            /** Effort Id */
+            effort_id?: string | null;
+            /** Ends On */
+            ends_on?: CalendarDay | null;
+            /** Protocol Id */
+            protocol_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Routine Id */
+            routine_id?: string | null;
+            /** Starts On */
+            starts_on?: CalendarDay | null;
+        };
+        /** PauseRead */
+        PauseRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /** Effort Id */
+            effort_id: string | null;
+            /** Ends On */
+            ends_on: CalendarDay | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Protocol Id */
+            protocol_id: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Routine Id */
+            routine_id: string | null;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: CalendarDay;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: Instant;
+        };
+        /** PauseUpdate */
+        PauseUpdate: {
+            /** Ends On */
+            ends_on?: CalendarDay | null;
+            /** Reason */
+            reason?: string | null;
+            /** Starts On */
+            starts_on?: CalendarDay | null;
+        };
         /** PersonCreate */
         PersonCreate: {
             /**
@@ -5235,11 +5354,6 @@ export interface components {
             end_date?: CalendarDay | null;
             /** Name */
             name: string;
-            /**
-             * Paused
-             * @default false
-             */
-            paused: boolean;
             /** Provider Id */
             provider_id?: string | null;
             /** Purpose */
@@ -5271,8 +5385,8 @@ export interface components {
             id: string;
             /** Name */
             name: string;
-            /** Paused */
-            paused: boolean;
+            /** Paused Since */
+            paused_since: CalendarDay | null;
             /** Provider Id */
             provider_id: string | null;
             /** Purpose */
@@ -5299,8 +5413,6 @@ export interface components {
             end_date?: CalendarDay | null;
             /** Name */
             name?: string | null;
-            /** Paused */
-            paused?: boolean | null;
             /** Provider Id */
             provider_id?: string | null;
             /** Purpose */
@@ -5642,7 +5754,7 @@ export interface components {
              * @default active
              * @enum {string}
              */
-            status: "active" | "paused" | "archived";
+            status: "active" | "archived";
             /** Timezone */
             timezone?: string | null;
             /**
@@ -5809,6 +5921,8 @@ export interface components {
             months: number[];
             /** Name */
             name: string | null;
+            /** Paused Since */
+            paused_since: CalendarDay | null;
             /** Preferred Days */
             preferred_days: string[];
             /** Preferred Time */
@@ -5834,7 +5948,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "active" | "paused" | "archived";
+            status: "active" | "archived";
             /** Timezone */
             timezone: string | null;
             /** Timing */
@@ -5926,7 +6040,7 @@ export interface components {
             /** Start Date */
             start_date?: CalendarDay | null;
             /** Status */
-            status?: ("active" | "paused" | "archived") | null;
+            status?: ("active" | "archived") | null;
             /** Timezone */
             timezone?: string | null;
             /** Timing */
@@ -10312,6 +10426,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pauses_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseRead"][];
+                };
+            };
+        };
+    };
+    pauses_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pauses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pauses_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pauses_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PauseUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pauses_resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pause_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PauseRead"] | null;
                 };
             };
             /** @description Validation Error */

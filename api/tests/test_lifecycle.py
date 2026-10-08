@@ -42,7 +42,9 @@ STATUS_UNIONS: dict[str, Any] = {
 def test_phase_mapping() -> None:
     assert phase_of("task", "planned") == "backlog"
     assert phase_of("task", "in_progress") == "active"
-    assert phase_of("effort", "paused") == "blocked"
+    assert phase_of("effort", "waiting") == "blocked"
+    # A pause is a dated span, not a status (`models.pauses`).
+    assert phase_of("effort", "paused") is None
     # Held without expecting work is still live — never stalled, never over.
     assert phase_of("effort", "monitoring") == "active"
     assert phase_of("task", "bogus") is None

@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { RoutineDetail as RoutineConsistency } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
+import { Pauses } from "@/components/Pauses"
 import { RuleTiming } from "@/components/RuleTiming"
 import { Repeat } from "lucide-react"
 import { SLOTS, WEEKDAYS } from "@/lib/slots"
@@ -76,6 +77,11 @@ function SeriesDetail({ entity, onClose }: { entity: Entity; onClose: () => void
         <F.Number field="week_of_month" label="Which week (−1 = last)" />
         <F.MultiSelect field="timing" label="Times of day" options={SLOTS} />
         <F.Number field="expected_minutes" label="Runs for (minutes)" />
+      </RecordSection>
+
+      {/* A break in the series — a month off therapy — without ending it. */}
+      <RecordSection title="Pause">
+        <Pauses scope="routine" id={entity.id} />
       </RecordSection>
 
       <RecordSection title="In force">
@@ -154,6 +160,10 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
       </RecordSection>
 
       <RoutineConsistency entity={entity} />
+
+      <RecordSection title="Pause">
+        <Pauses scope="routine" id={entity.id} />
+      </RecordSection>
 
       <RecordSection title="Schedule">
         <RuleTiming />

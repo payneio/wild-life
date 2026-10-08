@@ -272,10 +272,7 @@ def test_routine_adherence_counts_each_routine_each_day(
             protocol_id=paused["id"],
         )
         made["routines"] += [s["id"] for s in steps] + [idle["id"]]
-        r = client.patch(
-            f"/protocols/{paused['id']}", headers=owner, json={"paused": True}
-        )
-        assert r.status_code == 200, r.text
+        _post(client, owner, "/pauses", protocol_id=paused["id"], starts_on=start)
         monday = date.today() - timedelta(days=date.today().weekday() + 7)
         for n in range(7):
             for s in steps:

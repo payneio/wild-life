@@ -303,7 +303,8 @@ function ChildGroup({
 }) {
   // Open only where you are working: live, and something happened in it in
   // the last fortnight (S49's horizon). A quiet child is one line until asked.
-  const live = effort.status === "active" || effort.status === "monitoring"
+  const live =
+    (effort.status === "active" || effort.status === "monitoring") && !effort.paused_since
   const recent =
     !!effort.last_activity_date && (daysFromToday(asDay(effort.last_activity_date)) ?? -99) >= -14
   const [open, setOpen] = useState(live && recent)

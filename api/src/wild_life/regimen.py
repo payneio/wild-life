@@ -26,7 +26,7 @@ from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 from wild_life.rules import expected_days as _rule_expected_days
 from wild_life.rules import (
-    dormant_efforts,
+    dormancy,
     expected_on,
     is_due,
     is_live,
@@ -89,7 +89,7 @@ async def compute_regimen(session: AsyncSession, day: date) -> list[RegimenEntry
         fulfilment.EVER,
     )
 
-    dormant = await dormant_efforts(session)
+    dormant = await dormancy(session)
     seen: dict[tuple, RegimenEntry] = {}
     for routine, med, proto, metric_name, panel_name in rows:
         if routine.kind not in REGIMEN_KINDS:

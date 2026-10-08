@@ -36,7 +36,6 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
         # available is the expected state, not a failure.
         "monitoring": "active",
         "waiting": "blocked",
-        "paused": "blocked",
         "completed": "done",
         "cancelled": "cancelled",
     },
@@ -54,7 +53,6 @@ LIFECYCLE: dict[str, dict[str, LifecyclePhase]] = {
     },
     "routine": {
         "active": "active",
-        "paused": "blocked",
         "archived": "done",
     },
     "allergy": {

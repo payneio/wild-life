@@ -91,6 +91,9 @@ class EffortUpdate(BaseModel):
 
 
 class EffortRead(Entity):
+    #: The first day of the pause covering today — its own, not one inherited
+    #: from above — or null (`models.pauses`).
+    paused_since: date | None
     name: str
     purpose: str | None
     area_id: uuid.UUID | None

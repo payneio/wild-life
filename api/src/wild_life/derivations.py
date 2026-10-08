@@ -145,7 +145,7 @@ async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Poin
     ).all()
     if not rows:
         return []
-    dormant = await rules.dormant_efforts(session)
+    dormant = await rules.dormancy(session)
     weeks = _week_starts()
     # Done as each kind is met — a check-off, or for a measurement step the
     # reading itself (`fulfilment.py`).
@@ -166,8 +166,8 @@ async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Poin
                 # Per routine and day: counting distinct *dates* across every
                 # routine capped "done" at seven a week while "expected" summed
                 # them all, so a perfect week of twenty routines read 5%. A
-                # pause is undated state, so pausing now also clears past
-                # weeks; a protocol's end date is the dated way to stop.
+                # pause is dated, so a week before it still expected what it
+                # expected (`rules.Dormancy`).
                 # S27: a day you decided to skip leaves the count; it was
                 # not a lapse.
                 if marks.is_skipped(r.id, day):

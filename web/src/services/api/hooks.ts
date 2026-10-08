@@ -48,11 +48,14 @@ import type {
   RoutineInstance,
   SeriesPoint,
   Task,
+  Pause,
 } from "@/services/api/types"
 
 // --- CRUD resources ---
 export const areas = createCrud<Area>("areas")
 export const efforts = createCrud<Effort>("efforts")
+/** Dated spans in which an effort, a protocol or a routine expects nothing. */
+export const pauses = createCrud<Pause>("pauses")
 export const tasks = createCrud<Task>("tasks")
 export const people = createCrud<Person>("people")
 export const organizations = createCrud<Organization>("organizations")
@@ -994,5 +997,14 @@ export function useDeleteOccurrence() {
       void qc.invalidateQueries({ queryKey: ["moments"] })
       void qc.invalidateQueries({ queryKey: ["routines"] })
     },
+  })
+}
+
+/** Resume a pause today: it ends yesterday, or — begun today — is removed. */
+export function useResumePause() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (id: string) => apiClient.post(`/pauses/${id}/resume`, {}),
+    onSuccess: () => invalidate("pauses", "efforts", "protocols", "routines", "regimen"),
   })
 }

@@ -188,7 +188,7 @@ async def live_measurement_steps(
             .where(Routine.kind == "measurement")
         )
     ).all()
-    dormant = await rules.dormant_efforts(session)
+    dormant = await rules.dormancy(session)
     return [(r, p) for r, p in rows if rules.is_live(r, p, today, dormant)]
 
 
