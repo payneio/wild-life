@@ -10,6 +10,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wild_life.db.session import get_session
 from wild_life.derivations import series_for
 from wild_life.models.intentions import TaskObjective
+from wild_life.models.metric_groups import GroupMember, MetricGroup
+from wild_life.models.routines import Routine
 from wild_life.models.metrics import Metric, MetricEntry
 from wild_life.models.outcomes import Outcome, OutcomeTarget
 from wild_life.models.tasks import Task
@@ -124,10 +126,25 @@ async def _evaluate_target(
 ) -> dict:
     """One target, judged as an outcome with a single metric always was."""
     metric = await session.get(Metric, t.metric_id)
+    # Where its reading comes from: a panel some measurement step reads it
+    # through, so recording it opens the sitting — the draw or the check-in —
+    # rather than a lone value cut from it.
+    panel = (
+        await session.execute(
+            select(MetricGroup.id, MetricGroup.name)
+            .join(GroupMember, GroupMember.group_id == MetricGroup.id)
+            .join(Routine, Routine.metric_group_id == MetricGroup.id)
+            .where(GroupMember.metric_id == t.metric_id)
+            .order_by(MetricGroup.name)
+            .limit(1)
+        )
+    ).first()
     result: dict = {
         "target_id": t.id,
         "metric_id": t.metric_id,
         "metric_name": metric.name if metric else "?",
+        "panel_id": panel.id if panel else None,
+        "panel_name": panel.name if panel else None,
         "unit": metric.unit if metric else None,
         "state": "no_readings",
         "latest_value": None,

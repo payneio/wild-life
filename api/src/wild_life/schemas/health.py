@@ -1,7 +1,7 @@
 """Pydantic schemas for the health domain."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -137,7 +137,7 @@ class RegimenEntry(BaseModel):
 
     routine_id: uuid.UUID
     label: str  # medication name, or the activity/habit text
-    kind: str  # medication / supplement / activity / routine
+    kind: str  # medication / supplement / activity / routine / measurement
     slot: str  # a med's time-of-day, or "" for a slotless habit
     # Required-but-nullable: `regimen.py` always supplies all five, so the
     # response always carries the keys. Defaults here would tell clients the
@@ -147,3 +147,10 @@ class RegimenEntry(BaseModel):
     unit: str | None  # the dose unit (mg/ml/…)
     source_protocol_id: uuid.UUID | None
     source_protocol_name: str | None
+    # A measurement step: what it reads, and the reading that met it today —
+    # read off the readings, never checked off (`fulfilment.py`).
+    metric_id: uuid.UUID | None
+    metric_group_id: uuid.UUID | None
+    measured_at: datetime | None
+    #: How many metrics the panel asks for — "Weekly check-in · 12" (S52).
+    panel_size: int | None

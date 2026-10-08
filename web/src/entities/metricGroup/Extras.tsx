@@ -4,6 +4,7 @@ import { EntityRef } from "@/components/graph/EntityRef"
 import { EntityRefField } from "@/components/graph/EntityRefField"
 import { Button, EmptyState, Input } from "@/components/ui/primitives"
 import { dayOf, instantToLocalInput, localInputToInstant, nowInstant } from "@/lib/date"
+import { showActionToast } from "@/lib/toast"
 import { formatDate } from "@/lib/utils"
 import {
   metrics as metricsCrud,
@@ -72,36 +73,7 @@ function outOfBand(metric: Metric, value: number): boolean {
  */
 export function GroupCapture({ group }: { group: MetricGroup }) {
   const { ordered } = useMembers(group)
-  const record = useRecordReading()
   const [open, setOpen] = useState(false)
-  // Capture already knows *when* — you are entering something you just measured
-  // — so this is prefilled and only touched to back-date an old report.
-  const [when, setWhen] = useState(() => instantToLocalInput(nowInstant()))
-  const [context, setContext] = useState("")
-  const [values, setValues] = useState<Record<string, string>>({})
-
-  const filled = ordered.filter((m) => values[m.id]?.trim())
-
-  function submit() {
-    if (filled.length === 0) return
-    record.mutate(
-      {
-        groupId: group.id,
-        recorded_at: localInputToInstant(when) ?? nowInstant(),
-        context: context.trim() || null,
-        values: filled.map((m) => ({ metric_id: m.id, value: Number(values[m.id]) })),
-      },
-      {
-        onSuccess: () => {
-          setValues({})
-          setContext("")
-          setWhen(instantToLocalInput(nowInstant()))
-          setOpen(false)
-        },
-      },
-    )
-  }
-
   if (ordered.length === 0) return null
 
   return (
@@ -121,49 +93,106 @@ export function GroupCapture({ group }: { group: MetricGroup }) {
           {ordered.length} {ordered.length === 1 ? "metric" : "metrics"}, recorded as one act.
         </p>
       ) : (
-        <div className="space-y-3 rounded-lg border border-slate-200 p-3">
-          <div className="flex flex-wrap gap-2">
-            <Input
-              type="datetime-local"
-              value={when}
-              onChange={(e) => setWhen(e.target.value)}
-              className="w-auto"
-            />
-            <Input
-              className="min-w-40 flex-1"
-              placeholder="context — fasting, home cuff…"
-              value={context}
-              onChange={(e) => setContext(e.target.value)}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {ordered.map((m) => (
-              <label key={m.id} className="flex items-center gap-2 text-sm">
-                <span className="min-w-0 flex-1 truncate text-slate-600" title={m.name}>
-                  {m.name}
-                  {m.unit && <span className="ml-1 text-xs text-slate-400">{m.unit}</span>}
-                </span>
-                <Input
-                  type="number"
-                  className="w-24"
-                  value={values[m.id] ?? ""}
-                  onChange={(e) => setValues((v) => ({ ...v, [m.id]: e.target.value }))}
-                  onKeyDown={(e) => e.key === "Enter" && submit()}
-                />
-              </label>
-            ))}
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-400">
-              {filled.length} of {ordered.length} filled — blanks are not recorded.
-            </span>
-            <Button variant="secondary" disabled={filled.length === 0} onClick={submit}>
-              Record
-            </Button>
-          </div>
+        <div className="rounded-lg border border-slate-200 p-3">
+          <PanelSitting group={group} onDone={() => setOpen(false)} />
         </div>
       )}
     </Section>
+  )
+}
+
+/**
+ * One sitting of a panel — a draw or a check-in — as a form: when, what was
+ * true of the whole act, and a box per metric. The panel page, Today and an
+ * outcome's measures all record through this, so a reading is the same act
+ * wherever it starts (`api/docs/domain.md` → Rule: a step is met by the reading).
+ *
+ * A self-rating shows its anchors under its name: the meaning of a number you
+ * give drifts, and the anchors are what hold it still.
+ */
+export function PanelSitting({ group, onDone }: { group: MetricGroup; onDone: () => void }) {
+  const { ordered } = useMembers(group)
+  const record = useRecordReading()
+  // Capture already knows *when* — you are entering something you just measured
+  // — so this is prefilled and only touched to back-date an old report.
+  const [when, setWhen] = useState(() => instantToLocalInput(nowInstant()))
+  const [context, setContext] = useState("")
+  const [values, setValues] = useState<Record<string, string>>({})
+
+  const filled = ordered.filter((m) => values[m.id]?.trim())
+
+  function submit() {
+    if (filled.length === 0) return
+    record.mutate(
+      {
+        groupId: group.id,
+        recorded_at: localInputToInstant(when) ?? nowInstant(),
+        context: context.trim() || null,
+        values: filled.map((m) => ({ metric_id: m.id, value: Number(values[m.id]) })),
+      },
+      {
+        onSuccess: () => {
+          showActionToast(
+            `Recorded ${filled.length} ${filled.length === 1 ? "value" : "values"} — ${group.name}`,
+          )
+          setValues({})
+          setContext("")
+          setWhen(instantToLocalInput(nowInstant()))
+          onDone()
+        },
+      },
+    )
+  }
+
+  if (ordered.length === 0)
+    return <EmptyState>Nothing in this panel yet — add its metrics on the panel's page.</EmptyState>
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        <Input
+          type="datetime-local"
+          value={when}
+          onChange={(e) => setWhen(e.target.value)}
+          className="w-auto"
+        />
+        <Input
+          className="min-w-40 flex-1"
+          placeholder="context — fasting, home cuff…"
+          value={context}
+          onChange={(e) => setContext(e.target.value)}
+        />
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {ordered.map((m) => (
+          <label key={m.id} className="flex items-center gap-2 text-sm">
+            <span className="min-w-0 flex-1 text-slate-600" title={m.name}>
+              <span className="block truncate">
+                {m.name}
+                {m.unit && <span className="ml-1 text-xs text-slate-400">{m.unit}</span>}
+              </span>
+              {m.scale && <span className="block text-xs text-slate-400">{m.scale}</span>}
+            </span>
+            <Input
+              type="number"
+              inputMode="decimal"
+              className="w-24"
+              value={values[m.id] ?? ""}
+              onChange={(e) => setValues((v) => ({ ...v, [m.id]: e.target.value }))}
+              onKeyDown={(e) => e.key === "Enter" && submit()}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="flex items-center justify-between">
+        <span className="text-xs text-slate-400">
+          {filled.length} of {ordered.length} filled — blanks are not recorded.
+        </span>
+        <Button disabled={filled.length === 0 || record.isPending} onClick={submit}>
+          Record
+        </Button>
+      </div>
+    </div>
   )
 }
 

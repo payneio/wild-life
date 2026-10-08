@@ -31,6 +31,7 @@ from datetime import date, datetime
 
 from sqlalchemy import (
     Boolean,
+    CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
@@ -51,7 +52,16 @@ from wild_life.models.owners import never_empty, owner_fk
 
 class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     __tablename__ = "routines"
-    __table_args__ = (Index("uq_routines_source_ref", "source_ref", unique=True),)
+    __table_args__ = (
+        Index("uq_routines_source_ref", "source_ref", unique=True),
+        # A measurement step reads exactly one thing, and nothing else reads one.
+        CheckConstraint(
+            "CASE WHEN kind = 'measurement' "
+            "THEN num_nonnulls(metric_id, metric_group_id) = 1 "
+            "ELSE metric_id IS NULL AND metric_group_id IS NULL END",
+            name="ck_routines_measurement_reads_one",
+        ),
+    )
 
     # What this rule is called. Null for a medication schedule, where the label is
     # the medication's name and storing a copy would be a second thing to keep
@@ -73,6 +83,20 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     protocol_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),
         ForeignKey("protocols.id", ondelete="CASCADE"),
+        index=True,
+    )
+    # What a `measurement` step reads: one metric, or one panel read at a
+    # sitting. It is *fulfilled by the reading* — `fulfilment.py` reads the
+    # entries, so recording from Today, an outcome or the panel itself meets it
+    # the same way, and no check-off row restates that a reading exists
+    # (`api/docs/domain.md` → Rule). RESTRICT: a step left reading nothing would
+    # expect a reading nobody can record.
+    metric_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("metrics.id", ondelete="RESTRICT"), index=True
+    )
+    metric_group_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("metric_groups.id", ondelete="RESTRICT"),
         index=True,
     )
     # The MomentKind this rule generates — `dose`, `activity`, `occasion`, `work`.

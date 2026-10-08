@@ -3471,10 +3471,7 @@ export interface components {
              * Format: date-time
              */
             recorded_at: Instant;
-            /**
-             * Values
-             * @default []
-             */
+            /** Values */
             values: components["schemas"]["ReadingValue"][];
         };
         /** GroupReadingRead */
@@ -5408,8 +5405,16 @@ export interface components {
             kind: string;
             /** Label */
             label: string;
+            /** Measured At */
+            measured_at: Instant | null;
             /** Medication Id */
             medication_id: string | null;
+            /** Metric Group Id */
+            metric_group_id: string | null;
+            /** Metric Id */
+            metric_id: string | null;
+            /** Panel Size */
+            panel_size: number | null;
             /**
              * Routine Id
              * Format: uuid
@@ -5597,6 +5602,10 @@ export interface components {
             kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
             /** Medication Id */
             medication_id?: string | null;
+            /** Metric Group Id */
+            metric_group_id?: string | null;
+            /** Metric Id */
+            metric_id?: string | null;
             /**
              * Months
              * @default []
@@ -5784,6 +5793,10 @@ export interface components {
             kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
             /** Medication Id */
             medication_id: string | null;
+            /** Metric Group Id */
+            metric_group_id: string | null;
+            /** Metric Id */
+            metric_id: string | null;
             /** Months */
             months: number[];
             /** Name */
@@ -5868,6 +5881,10 @@ export interface components {
             kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
             /** Medication Id */
             medication_id?: string | null;
+            /** Metric Group Id */
+            metric_group_id?: string | null;
+            /** Metric Id */
+            metric_id?: string | null;
             /** Months */
             months?: number[] | null;
             /** Name */
@@ -5978,6 +5995,10 @@ export interface components {
             pace_actual: number | null;
             /** Pace Required */
             pace_required: number | null;
+            /** Panel Id */
+            panel_id: string | null;
+            /** Panel Name */
+            panel_name: string | null;
             /** Previous Value */
             previous_value: number | null;
             /** Progress */

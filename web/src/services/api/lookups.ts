@@ -4,6 +4,7 @@ import {
   locations,
   outcomes,
   medications,
+  metricGroups,
   metrics,
   organizations,
   people,
@@ -24,6 +25,7 @@ export type LookupKey =
   | "people"
   | "outcome"
   | "metric"
+  | "panel"
   | "organization"
   | "location"
   | "medication"
@@ -55,6 +57,7 @@ export const useTaskLookup = () => useLookup(tasks.useList, "title")
 export const usePeopleLookup = () => useLookup(people.useList, "name")
 export const useOutcomeLookup = () => useLookup(outcomes.useList, "statement")
 export const useMetricLookup = () => useLookup(metrics.useList, "name")
+export const usePanelLookup = () => useLookup(metricGroups.useList, "name")
 export const useOrganizationLookup = () => useLookup(organizations.useList, "name")
 export const useLocationLookup = () => useLookup(locations.useList, "name")
 export const useMedicationLookup = () => useLookup(medications.useList, "name")

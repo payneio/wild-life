@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from wild_life.schemas.common import Entity, EntityType
 
@@ -71,7 +71,10 @@ class GroupReadingCreate(BaseModel):
 
     recorded_at: datetime
     context: str | None = None
-    values: list[ReadingValue] = []
+    # At least one: a sitting that produced no value is a measurement moment
+    # with nothing measured, which `test_moment_invariants` forbids — and it
+    # would meet a measurement step with no reading behind it.
+    values: list[ReadingValue] = Field(min_length=1)
 
 
 class GroupReadingUpdate(BaseModel):

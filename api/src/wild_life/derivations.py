@@ -26,11 +26,11 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import rules
+from wild_life import fulfilment, rules
 from wild_life.hierarchy import efforts_in_area, efforts_under, tasks_rooted_at
 from wild_life.models.metrics import Metric, MetricEntry
 from wild_life.models.protocols import Protocol
-from wild_life.models.routines import Routine, RoutineInstance
+from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
 
 # How far back a derived series runs. Half a year of weeks is enough to see a
@@ -147,21 +147,9 @@ async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Poin
         return []
     dormant = await rules.dormant_efforts(session)
     weeks = _week_starts()
-    marks = (
-        await session.execute(
-            select(
-                RoutineInstance.routine_id,
-                RoutineInstance.scheduled_date,
-                RoutineInstance.status,
-            ).where(
-                RoutineInstance.routine_id.in_([r.id for r, _ in rows]),
-                RoutineInstance.scheduled_date >= weeks[0],
-            )
-        )
-    ).all()
-    done = {(rid, day) for rid, day, st in marks if st == "done"}
-    # S27: a day you decided to skip leaves the count; it was not a lapse.
-    skipped = {(rid, day) for rid, day, st in marks if st == "skipped"}
+    # Done as each kind is met — a check-off, or for a measurement step the
+    # reading itself (`fulfilment.py`).
+    marks = await fulfilment.marks(session, [r for r, _ in rows], weeks[0])
 
     today = date.today()
     points: list[Point] = []
@@ -180,13 +168,15 @@ async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Poin
                 # them all, so a perfect week of twenty routines read 5%. A
                 # pause is undated state, so pausing now also clears past
                 # weeks; a protocol's end date is the dated way to stop.
-                if (r.id, day) in skipped:
+                # S27: a day you decided to skip leaves the count; it was
+                # not a lapse.
+                if marks.is_skipped(r.id, day):
                     continue
                 if rules.is_live(r, protocol, day, dormant) and rules.is_due(
                     r, anchor, day
                 ):
                     expected += 1
-                    kept += (r.id, day) in done
+                    kept += marks.is_done(r.id, day)
         if expected == 0:
             continue  # nothing was due — a blank, not a zero
         points.append(Point(_stamp(week), round(100.0 * kept / expected, 1)))

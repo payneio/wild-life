@@ -2273,16 +2273,17 @@
             "type": "string"
           },
           "values": {
-            "default": [],
             "items": {
               "$ref": "#/components/schemas/ReadingValue"
             },
+            "minItems": 1,
             "title": "Values",
             "type": "array"
           }
         },
         "required": [
-          "recorded_at"
+          "recorded_at",
+          "values"
         ],
         "title": "GroupReadingCreate",
         "type": "object"
@@ -8806,6 +8807,18 @@
             "title": "Label",
             "type": "string"
           },
+          "measured_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured At"
+          },
           "medication_id": {
             "anyOf": [
               {
@@ -8817,6 +8830,41 @@
               }
             ],
             "title": "Medication Id"
+          },
+          "metric_group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Group Id"
+          },
+          "metric_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
+          },
+          "panel_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Panel Size"
           },
           "routine_id": {
             "format": "uuid",
@@ -8871,7 +8919,11 @@
           "amount",
           "unit",
           "source_protocol_id",
-          "source_protocol_name"
+          "source_protocol_name",
+          "metric_id",
+          "metric_group_id",
+          "measured_at",
+          "panel_size"
         ],
         "title": "RegimenEntry",
         "type": "object"
@@ -9553,6 +9605,30 @@
             ],
             "title": "Medication Id"
           },
+          "metric_group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Group Id"
+          },
+          "metric_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
+          },
           "months": {
             "default": [],
             "items": {
@@ -10195,6 +10271,30 @@
             ],
             "title": "Medication Id"
           },
+          "metric_group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Group Id"
+          },
+          "metric_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
+          },
           "months": {
             "items": {
               "type": "integer"
@@ -10347,6 +10447,8 @@
           "updated_at",
           "name",
           "medication_id",
+          "metric_id",
+          "metric_group_id",
           "protocol_id",
           "kind",
           "amount",
@@ -10588,6 +10690,30 @@
               }
             ],
             "title": "Medication Id"
+          },
+          "metric_group_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Group Id"
+          },
+          "metric_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
           },
           "months": {
             "anyOf": [
@@ -10964,6 +11090,29 @@
             ],
             "title": "Pace Required"
           },
+          "panel_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Panel Id"
+          },
+          "panel_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Panel Name"
+          },
           "previous_value": {
             "anyOf": [
               {
@@ -11056,6 +11205,8 @@
           "metric_id",
           "metric_name",
           "unit",
+          "panel_id",
+          "panel_name",
           "state",
           "latest_value",
           "latest_at",

@@ -19,6 +19,9 @@ class RoutineCreate(BaseModel):
         None  # the label; null for a dose, which is named by its medication
     )
     medication_id: uuid.UUID | None = None
+    # What a measurement step reads — one metric or one panel, never both.
+    metric_id: uuid.UUID | None = None
+    metric_group_id: uuid.UUID | None = None
     # A container a rule may belong to, not what makes it a rule. Optional since
     # the generalisation: a weekly habit used to have to invent a protocol.
     protocol_id: uuid.UUID | None = None
@@ -63,13 +66,25 @@ class RoutineCreate(BaseModel):
         which has no medication and nothing else to infer from, gets written.
         """
         if self.kind is None:
-            self.kind = "dose" if self.medication_id is not None else "activity"
+            if self.medication_id is not None:
+                self.kind = "dose"
+            elif self.metric_id is not None or self.metric_group_id is not None:
+                self.kind = "measurement"
+            else:
+                self.kind = "activity"
+        reads = (self.metric_id is not None) + (self.metric_group_id is not None)
+        if (self.kind == "measurement") != (reads == 1) or reads > 1:
+            raise ValueError(
+                "a measurement step reads exactly one metric or panel, and only it does"
+            )
         return self
 
 
 class RoutineUpdate(BaseModel):
     name: str | None = None
     medication_id: uuid.UUID | None = None
+    metric_id: uuid.UUID | None = None
+    metric_group_id: uuid.UUID | None = None
     protocol_id: uuid.UUID | None = None
     kind: MomentKind | None = None
     amount: float | None = None
@@ -99,6 +114,8 @@ class RoutineUpdate(BaseModel):
 class RoutineRead(Entity):
     name: str | None
     medication_id: uuid.UUID | None
+    metric_id: uuid.UUID | None
+    metric_group_id: uuid.UUID | None
     protocol_id: uuid.UUID | None
     kind: MomentKind
     amount: float | None

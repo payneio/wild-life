@@ -16,6 +16,7 @@ import {
   useEffortLookup,
   useTaskLookup,
   useProtocolLookup,
+  usePanelLookup,
   type LookupKey,
 } from "@/services/api/lookups"
 import type { EntityType, Priority } from "@/services/api/types"
@@ -52,6 +53,7 @@ const LOOKUP_HOOKS = {
   people: usePeopleLookup,
   outcome: useOutcomeLookup,
   metric: useMetricLookup,
+  panel: usePanelLookup,
   organization: useOrganizationLookup,
   location: useLocationLookup,
   medication: useMedicationLookup,

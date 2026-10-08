@@ -107,7 +107,10 @@ describe("protocol steps", () => {
 
     // One PATCH, not two: a half-applied switch would leave a step that is both
     // a dose and an activity.
-    expect(update).toHaveBeenCalledWith({ id: "step-1", body: { name: null } })
+    expect(update).toHaveBeenCalledWith({
+      id: "step-1",
+      body: { name: null, metric_id: null, metric_group_id: null },
+    })
   })
 
   it("opens a just-added step as a dose, and lets the toggle move", async () => {
@@ -142,7 +145,13 @@ describe("protocol steps", () => {
     // invisible and uneditable — the failure `coverage.test.tsx` exists for.
     expect(update).toHaveBeenCalledWith({
       id: "step-2",
-      body: { medication_id: null, amount: null, unit: null },
+      body: {
+        medication_id: null,
+        amount: null,
+        unit: null,
+        metric_id: null,
+        metric_group_id: null,
+      },
     })
     expect(screen.getByPlaceholderText("500")).toBeInTheDocument()
   })

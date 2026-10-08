@@ -3,6 +3,7 @@ import { Check, Plus, SkipForward } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Card } from "@/components/ui/primitives"
 import { LogStepModalFor, type StepTarget } from "@/components/LogStepModal"
+import { RecordSheet } from "@/components/RecordSheet"
 import {
   routineInstances,
   useSkipRoutine,
@@ -14,8 +15,13 @@ import { ymd } from "@/lib/format"
 import { slotRank } from "@/lib/slots"
 import type { RegimenEntry } from "@/services/api/types"
 
+// A dose says how much; a panel says how many readings it asks for (S52).
 const rowLabel = (e: RegimenEntry): string =>
-  e.amount != null ? `${e.label} · ${e.amount}${e.unit ? ` ${e.unit}` : ""}` : e.label
+  e.amount != null
+    ? `${e.label} · ${e.amount}${e.unit ? ` ${e.unit}` : ""}`
+    : e.panel_size
+      ? `${e.label} · ${e.panel_size}`
+      : e.label
 
 const rowSub = (e: RegimenEntry): string | undefined => {
   const parts: string[] = []
@@ -33,6 +39,7 @@ function CheckRow({
   onLog,
   onSkip,
   skipped,
+  toggleTitle,
 }: {
   label: string
   sub?: string
@@ -42,6 +49,8 @@ function CheckRow({
   onLog?: () => void
   onSkip?: () => void
   skipped?: boolean
+  /** What the box does, when it is not a tick — a measurement opens its reading. */
+  toggleTitle?: string
 }) {
   // The checkbox toggles the scheduled completion; the label opens the routine's
   // detail; the trailing "+" opens the full log — a time, an amount for a dose,
@@ -50,7 +59,7 @@ function CheckRow({
     <div className="group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-100">
       <button
         onClick={onToggle}
-        title={done ? "Mark not done" : "Mark done"}
+        title={toggleTitle ?? (done ? "Mark not done" : "Mark done")}
         className={cn(
           "flex h-5 w-5 shrink-0 items-center justify-center rounded-md border",
           done ? "border-indigo-600 bg-indigo-600 text-on-accent" : "border-slate-300",
@@ -126,6 +135,7 @@ export function TodayRhythms() {
   const removeInstance = routineInstances.useRemove()
   const skip = useSkipRoutine()
   const [logTarget, setLogTarget] = useState<StepTarget | null>(null)
+  const [reading, setReading] = useState<RegimenEntry | null>(null)
 
   // The server derives what's due today (cadence + protocol/med liveness), so
   // there's nothing to filter here — just render and toggle.
@@ -155,6 +165,21 @@ export function TodayRhythms() {
     })
   }
 
+  // A measurement step is met by its reading, never by a tick (the API refuses
+  // one), so its box opens the reading — the panel's sitting or the metric's
+  // value — and shows done once a reading today exists.
+  const measured = (e: RegimenEntry) => e.measured_at != null
+  const isDone = (e: RegimenEntry) =>
+    e.kind === "measurement" ? measured(e) : doneByKey.has(`${e.routine_id}:${e.slot}`)
+  const linkFor = (e: RegimenEntry) =>
+    e.medication_id
+      ? `/medications/${e.medication_id}`
+      : e.metric_group_id
+        ? `/panels/${e.metric_group_id}`
+        : e.metric_id
+          ? `/metrics/${e.metric_id}`
+          : `/routines/${e.routine_id}`
+
   const section = (title: string, items: RegimenEntry[]) =>
     items.length > 0 ? (
       <div className="mb-3 last:mb-0">
@@ -166,10 +191,11 @@ export function TodayRhythms() {
             key={`${e.routine_id}:${e.slot}`}
             label={rowLabel(e)}
             sub={rowSub(e)}
-            done={doneByKey.has(`${e.routine_id}:${e.slot}`)}
-            to={e.medication_id ? `/medications/${e.medication_id}` : `/routines/${e.routine_id}`}
-            onToggle={() => toggle(e)}
-            onLog={() => openLog(e)}
+            done={isDone(e)}
+            to={linkFor(e)}
+            onToggle={() => (e.kind === "measurement" ? setReading(e) : toggle(e))}
+            toggleTitle={e.kind === "measurement" ? (measured(e) ? "Record again" : "Record") : undefined}
+            onLog={e.kind === "measurement" ? undefined : () => openLog(e)}
             skipped={skippedByKey.has(`${e.routine_id}:${e.slot}`)}
             onSkip={() => {
               const reason = window.prompt(`Skipping ${e.label} — why?`)
@@ -188,13 +214,21 @@ export function TodayRhythms() {
 
   const meds = entries.filter((e) => e.kind === "medication" || e.kind === "supplement")
   const rest = entries.filter((e) => e.kind === "activity" || e.kind === "routine")
+  const readings = entries.filter((e) => e.kind === "measurement")
 
   return (
     <Card className="p-4">
       <div className="mb-2 text-sm font-semibold text-slate-700">Today's rhythms</div>
       {section("Medications", meds)}
       {section("Routines", rest)}
+      {section("Measurements", readings)}
       <LogStepModalFor target={logTarget} onClose={() => setLogTarget(null)} />
+      <RecordSheet
+        open={reading != null}
+        onClose={() => setReading(null)}
+        metricId={reading?.metric_id}
+        panelId={reading?.metric_group_id}
+      />
     </Card>
   )
 }

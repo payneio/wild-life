@@ -32,7 +32,51 @@ async def _record_instance(session: AsyncSession, inst: RoutineInstance) -> None
     there were 38.
     """
     routine = await session.get(Routine, inst.routine_id) if inst.routine_id else None
+    _refuse_check_off(routine, inst.status)
     await record_routine_instance(session, inst, routine)
+
+
+def _refuse_check_off(routine: Routine | None, status_: str) -> None:
+    """A measurement step is met by its reading, so it cannot be ticked.
+
+    A tick beside the reading would be a second writer of one fact — and the
+    two would disagree the day a reading came in from an outcome instead
+    (`fulfilment.py`). Skipping it is still a decision, and still allowed.
+    """
+    if routine is not None and routine.kind == "measurement" and status_ == "done":
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="a measurement step is met by recording its reading",
+        )
+
+
+# The kinds a step's content decides. `occasion` and `work` are stated by the
+# surface that makes them and have nothing to infer from.
+_STEP_KINDS = frozenset({"dose", "activity", "measurement"})
+
+
+async def _kind_follows_what_it_is_of(
+    session: AsyncSession, routine: Routine, sent: dict
+) -> None:
+    """A step's kind is read off what it is *of*, on every write — not only the first.
+
+    `RoutineCreate` derives it, but a step is added empty and filled in after,
+    so a step that later named a medication stayed an `activity` and would
+    have recorded its doses as activities. Stated outright, the kind wins.
+    """
+    if sent.get("kind") is not None or routine.kind not in _STEP_KINDS:
+        return
+    if routine.metric_id is not None and routine.metric_group_id is not None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="a measurement step reads one metric or one panel, not both",
+        )
+    if routine.medication_id is not None:
+        routine.kind = "dose"
+    elif routine.metric_id is not None or routine.metric_group_id is not None:
+        routine.kind = "measurement"
+    else:
+        routine.kind = "activity"
 
 
 router = APIRouter()
@@ -46,6 +90,7 @@ router.include_router(
         read_schema=RoutineRead,
         update_schema=RoutineUpdate,
         order_by=Routine.name,
+        before_write=_kind_follows_what_it_is_of,
     )
 )
 router.include_router(
@@ -211,6 +256,7 @@ async def log_intake(
         routine = await session.get(Routine, payload.routine_id)
         if routine is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Routine not found")
+        _refuse_check_off(routine, "done")
     medication_id = payload.medication_id or (
         routine.medication_id if routine else None
     )

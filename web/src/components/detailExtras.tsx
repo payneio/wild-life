@@ -6,7 +6,7 @@ import { SubRecord } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { SLOTS, WEEKDAYS } from "@/lib/slots"
-import { Button, EmptyState, Input } from "@/components/ui/primitives"
+import { Button, EmptyState, Input, Select } from "@/components/ui/primitives"
 import {
   compareInstants,
   dayLabel,
@@ -17,6 +17,8 @@ import {
 } from "@/lib/date"
 import {
   metricEntries,
+  metricGroups,
+  metrics,
   routines,
   useMetricEntries,
   useMetricSeries,
@@ -138,10 +140,11 @@ export function MetricExtra({ entity }: { entity: Entity }) {
   )
 }
 
-// --- Protocol: dosed + behavioral steps -------------------------------------
-// A step is *either* a medication (a cataloged drug/OTC/supplement you track and
-// can check off) *or* an activity (a behavior like "walk after dinner"). The
-// toggle picks one so you never fill both.
+// --- Protocol: doses, activities and measurements --------------------------
+// A step is one of three: a medication (a cataloged drug/OTC/supplement you
+// track and can check off), an activity (a behavior like "walk after dinner"),
+// or a measurement (a metric or a panel you read, met by the reading). The
+// toggle picks one so you never fill two.
 
 // One-line "when" summary for a routine: times of day + cadence.
 function stepMeta(it: Routine): string {
@@ -214,7 +217,7 @@ export function ProtocolExtra({ entity }: { entity: Entity }) {
   )
 }
 
-type StepKindValue = "dose" | "activity"
+type StepKindValue = "dose" | "activity" | "measurement"
 
 /**
  * What a step *is*: naming a medication makes it a dose, prose makes it an
@@ -231,6 +234,7 @@ type StepKindValue = "dose" | "activity"
  */
 function stepKind(step: Routine, intent: StepKindValue): StepKindValue {
   if (step.medication_id != null) return "dose"
+  if (step.metric_id != null || step.metric_group_id != null) return "measurement"
   if (step.name != null) return "activity"
   return intent
 }
@@ -252,6 +256,9 @@ function StepRow({
   )
   const kind = stepKind(step, intent)
   const isDose = step.medication_id != null
+  // Named by what it reads, as a dose is by its medication — unless it has a
+  // name of its own.
+  const reads = step.metric_group_id ?? step.metric_id
   return (
     <li className="border-b border-slate-50 py-1.5">
       <div className="flex items-start justify-between gap-2">
@@ -267,6 +274,10 @@ function StepRow({
             </span>
           ) : step.name ? (
             <span className="font-medium">{step.name}</span>
+          ) : reads ? (
+            <span className="font-medium">
+              <RefName kind={step.metric_group_id ? "panel" : "metric"} id={reads} />
+            </span>
           ) : (
             <span className="font-medium text-slate-400">(step)</span>
           )}
@@ -295,6 +306,12 @@ function StepRow({
                 <R.Ref field="medication_id" label="Medication" lookup="medication" />
                 <R.Number field="amount" label="Amount" placeholder="500" />
                 <R.Text field="unit" label="Unit" placeholder="mg" />
+              </>
+            ) : kind === "measurement" ? (
+              <>
+                {/* One or the other: a lone metric, or a panel read at one
+                    sitting. Choosing one clears the other. */}
+                <StepReads />
               </>
             ) : (
               <R.Text field="name" label="Name" full placeholder="e.g. Walk after dinner" />
@@ -333,20 +350,78 @@ function StepKind({
         options={[
           { value: "dose", label: "Dose" },
           { value: "activity", label: "Activity" },
+          { value: "measurement", label: "Measurement" },
         ]}
         value={value}
         onChange={(v: StepKindValue) => {
           onChange(v)
+          // Clear the other kinds' columns; the server reads the kind off
+          // what is left (`routers/routines.py`).
+          const reads = { metric_id: null, metric_group_id: null }
+          const dose = { medication_id: null, amount: null, unit: null }
           save(
             v === "dose"
-              ? { name: null }
-              : { medication_id: null, amount: null, unit: null },
+              ? { name: null, ...reads }
+              : v === "activity"
+                ? { ...dose, ...reads }
+                : { name: null, ...dose },
           )
         }}
       />
     </div>
   )
 }
+/**
+ * What a measurement step reads: a metric, or a panel — never both. One picker
+ * over both, panels first, because the sitting is usually the act (a check-in,
+ * a draw) and a lone metric the exception.
+ */
+function StepReads() {
+  const { row, save } = useFields(["metric_id", "metric_group_id"])
+  const metricsQ = metrics.useList({ limit: "500", sort: "name" })
+  const panelsQ = metricGroups.useList({ limit: "200", sort: "name" })
+  const value = row.metric_group_id
+    ? `panel:${row.metric_group_id}`
+    : row.metric_id
+      ? `metric:${row.metric_id}`
+      : ""
+  return (
+    <label className="block sm:col-span-2">
+      <span className="mb-1 block text-xs font-medium text-slate-500">Reads</span>
+      <Select
+        value={value}
+        onChange={(e) => {
+          const [type, id] = e.target.value.split(":")
+          save({
+            metric_id: type === "metric" ? id : null,
+            metric_group_id: type === "panel" ? id : null,
+          })
+        }}
+      >
+        <option value="" disabled>
+          Choose a panel or a metric…
+        </option>
+        <optgroup label="Panels">
+          {(panelsQ.data ?? []).map((p) => (
+            <option key={p.id} value={`panel:${p.id}`}>
+              {p.name}
+            </option>
+          ))}
+        </optgroup>
+        <optgroup label="Metrics">
+          {(metricsQ.data ?? [])
+            .filter((m) => m.source !== "derived")
+            .map((m) => (
+              <option key={m.id} value={`metric:${m.id}`}>
+                {m.name}
+              </option>
+            ))}
+        </optgroup>
+      </Select>
+    </label>
+  )
+}
+
 // --- Organization: members --------------------------------------------------
 export function OrganizationExtra({ entity }: { entity: Entity }) {
   return (

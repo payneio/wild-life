@@ -11,6 +11,7 @@ export const LOOKUP_TO_TYPE: Record<LookupKey, EntityType> = {
   people: "person",
   outcome: "outcome",
   metric: "metric",
+  panel: "metric_group",
   organization: "organization",
   location: "location",
   medication: "medication",

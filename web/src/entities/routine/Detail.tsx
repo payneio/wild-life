@@ -163,6 +163,12 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
         <F.Ref field="medication_id" label="Medication" lookup="medication" />
       </RecordSection>
 
+      {/* A measurement step reads one of these, and is met by its reading. */}
+      <RecordSection title="Measurement">
+        <F.Ref field="metric_id" label="Metric" lookup="metric" />
+        <F.Ref field="metric_group_id" label="Panel" lookup="panel" />
+      </RecordSection>
+
       <RecordSection title="Context">
         <F.Ref field="protocol_id" label="Protocol" lookup="protocol" />
         <F.Ref field="area_id" label="Area" lookup="area" />

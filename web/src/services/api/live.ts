@@ -27,13 +27,15 @@ export const appEventHandlers: Record<string, (e: Envelope) => void> = {}
  * SSE path instead of tempting a mutation to invalidate on its own behalf.
  */
 export const DERIVED_FROM: Record<string, readonly string[]> = {
-  "metric-entries": ["outcomes"],
+  // A reading also meets a measurement step, so it changes what Today says is
+  // done and how the step stands, without touching a `routine_instances` row.
+  "metric-entries": ["outcomes", "regimen", "routines"],
   // Hyphens, not underscores: the lookup happens *after* `entity_type` is
   // normalised (`replace(/_/g, "-")`), so a key written the table's way can
   // never match. `group_readings` sat here unreachable — its dependants were
   // rescued only accidentally, because recording a panel also writes the entry
   // rows through the ORM.
-  "group-readings": ["metric-entries", "outcomes"],
+  "group-readings": ["metric-entries", "outcomes", "regimen", "routines"],
   // What is due today is computed from the rules and the protocols that own
   // them, so changing either changes the answer without touching a
   // `routine_instances` row. Nothing invalidated this at all: a protocol edited

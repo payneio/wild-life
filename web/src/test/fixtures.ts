@@ -271,6 +271,8 @@ export const ROUTINE: Routine = {
   // protocol is a container that narrows it rather than what makes it a rule.
   protocol_id: "22222222-2222-2222-2222-222222222222",
   medication_id: null,
+  metric_id: null,
+  metric_group_id: null,
   responsible_id: ME,
   amount: null,
   unit: null,

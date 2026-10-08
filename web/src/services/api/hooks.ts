@@ -308,8 +308,10 @@ export function useRecordReading() {
         context: v.context ?? null,
         values: v.values,
       }),
-    // The entries land in metric-entries, which is what charts and outcomes read.
-    onSuccess: () => invalidate("group-readings", "metric-entries", "outcomes"),
+    // The entries land in metric-entries, which is what charts and outcomes
+    // read; the sitting may also meet a measurement step on Today.
+    onSuccess: () =>
+      invalidate("group-readings", "metric-entries", "outcomes", "regimen", "routines"),
   })
 }
 

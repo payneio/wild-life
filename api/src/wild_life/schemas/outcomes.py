@@ -97,6 +97,10 @@ class TargetEvaluation(BaseModel):
     metric_id: uuid.UUID
     metric_name: str
     unit: str | None
+    #: The panel a measurement step reads this metric through, when there is
+    #: one — where its reading is recorded.
+    panel_id: uuid.UUID | None
+    panel_name: str | None
     #: met / breached (standards); achieved / on_pace / behind / overdue /
     #: in_progress (target-kind); no_readings.
     state: str

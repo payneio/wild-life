@@ -22,10 +22,10 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import rules
+from wild_life import fulfilment, rules
 from wild_life.attention import Attention, scope_ref
 from wild_life.db.session import get_session
 from wild_life.schemas.outcomes import OutcomeRead
@@ -33,7 +33,7 @@ from wild_life.hierarchy import efforts_in_area, efforts_under
 from wild_life.models.core import Area, Effort
 from wild_life.models.outcomes import Outcome
 from wild_life.models.protocols import Protocol
-from wild_life.models.routines import Routine, RoutineInstance
+from wild_life.models.routines import Routine
 
 router = APIRouter(prefix="/standing", tags=["standing"])
 
@@ -121,37 +121,8 @@ async def routine_standing(
     dormant = await rules.dormant_efforts(session)
     today = date.today()
     since = today - timedelta(days=LOOKBACK_DAYS)
-    ids = [r.id for r, _ in rows]
-    marks = (
-        await session.execute(
-            select(
-                RoutineInstance.routine_id,
-                RoutineInstance.scheduled_date,
-                RoutineInstance.status,
-            ).where(
-                RoutineInstance.routine_id.in_(ids),
-                RoutineInstance.scheduled_date >= since,
-            )
-        )
-    ).all()
-    done: dict[uuid.UUID, set[date]] = {}
-    decided: dict[uuid.UUID, set[date]] = {}
-    for rid, day, st in marks:
-        (done if st == "done" else decided).setdefault(rid, set()).add(day)
-    last_ever = dict(
-        (
-            await session.execute(
-                select(
-                    RoutineInstance.routine_id, func.max(RoutineInstance.scheduled_date)
-                )
-                .where(
-                    RoutineInstance.routine_id.in_(ids),
-                    RoutineInstance.status == "done",
-                )
-                .group_by(RoutineInstance.routine_id)
-            )
-        ).all()
-    )
+    # Done as each kind is met: a check-off, or a measurement step's reading.
+    marks = await fulfilment.marks(session, [r for r, _ in rows], since)
 
     out: list[RoutineStanding] = []
     for routine, protocol in rows:
@@ -163,12 +134,12 @@ async def routine_standing(
             day = today - timedelta(days=1)
             anchor = rules.anchor_for(routine, protocol)
             while day >= max(since, anchor):
-                if day in done.get(routine.id, set()):
+                if marks.is_done(routine.id, day):
                     break
                 if rules.is_live(routine, protocol, day, dormant) and rules.is_due(
                     routine, anchor, day
                 ):
-                    if day not in decided.get(routine.id, set()):
+                    if not marks.is_skipped(routine.id, day):
                         missed += 1
                 day -= timedelta(days=1)
         out.append(
@@ -177,7 +148,7 @@ async def routine_standing(
                 protocol_id=routine.protocol_id,
                 medication_id=routine.medication_id,
                 live=live,
-                last_done=last_ever.get(routine.id),
+                last_done=marks.last_done.get(routine.id),
                 missed_in_a_row=missed,
             )
         )

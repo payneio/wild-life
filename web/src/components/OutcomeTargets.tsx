@@ -4,20 +4,17 @@ import { useQueryClient } from "@tanstack/react-query"
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Pencil, Plus, Trash2 } from "lucide-react"
 import { useFields } from "@/components/record/context"
 import { Sheet } from "@/components/Sheet"
+import { RecordSheet } from "@/components/RecordSheet"
 import { TrendChart } from "@/components/TrendChart"
-import { Button, Input, Select, Textarea } from "@/components/ui/primitives"
+import { Button, Input, Select } from "@/components/ui/primitives"
 import { apiClient } from "@/services/api/client"
-import { metricEntries, metrics, useMetricSeries, useOutcomeEvaluation } from "@/services/api/hooks"
+import { metrics, useMetricSeries, useOutcomeEvaluation } from "@/services/api/hooks"
 import { routeFor } from "@/services/api/routes"
 import { formatBand, formatInstant } from "@/lib/format"
 import {
   agoLabel,
-  instantToLocalInput,
-  localInputToInstant,
-  nowInstant,
   type Instant,
 } from "@/lib/date"
-import { showActionToast } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 import type { components } from "@/services/api/schema.gen"
 import type { Metric, Outcome } from "@/services/api/types"
@@ -189,9 +186,15 @@ function TargetCard({
           unit={metric?.unit}
         />
       )}
-      <Sheet open={open === "record"} title={metric ? `Record ${metric.name}` : "Record"} onClose={() => setOpen(null)}>
-        {metric && <ReadingSheet metric={metric} target={target} onDone={() => setOpen(null)} />}
-      </Sheet>
+      {/* Recorded where its reading comes from: the panel a measurement step
+          reads it through — the draw, the check-in — or else on its own. */}
+      <RecordSheet
+        open={open === "record"}
+        onClose={() => setOpen(null)}
+        metricId={target.metric_id}
+        panelId={ev?.panel_id ?? null}
+        needs={band ?? undefined}
+      />
       <Sheet open={open === "edit"} title="Change this measure" onClose={() => setOpen(null)}>
         <TargetForm outcome={outcome} target={target} onDone={() => setOpen(null)} />
       </Sheet>
@@ -263,79 +266,6 @@ function TargetForm({
       )}
       <Button disabled={!metricId} onClick={save}>
         {target ? "Save" : "Add"}
-      </Button>
-    </>
-  )
-}
-
-/** A reading, now unless you say otherwise, with a word about it if you like. */
-function ReadingSheet({
-  metric,
-  target,
-  onDone,
-}: {
-  metric: Metric
-  target: Target
-  onDone: () => void
-}) {
-  const create = metricEntries.useCreate()
-  const remove = metricEntries.useRemove()
-  const qc = useQueryClient()
-  const [value, setValue] = useState("")
-  const [when, setWhen] = useState(instantToLocalInput(nowInstant()))
-  const [note, setNote] = useState("")
-  const save = () => {
-    const n = Number(value)
-    if (value.trim() === "" || Number.isNaN(n)) return
-    create.mutate(
-      {
-        metric_id: metric.id,
-        value: n,
-        recorded_at: localInputToInstant(when) ?? nowInstant(),
-        context: note.trim() || null,
-      },
-      {
-        onSuccess: (entry) => {
-          setValue("")
-          setNote("")
-          onDone()
-          // The verdict reads the metric; refresh it now rather than waiting on
-          // the stream — a 1 where a 2 was left "out of range" saying "out of
-          // range", and the page looked as if nothing had happened.
-          void qc.invalidateQueries({ queryKey: ["outcomes"] })
-          const band = formatBand(target.target_min, target.target_max)
-          showActionToast(`Recorded ${n}${band ? ` — needs ${band}` : ""}`, {
-            label: "Undo",
-            onClick: () => remove.mutate(entry.id),
-          })
-        },
-      },
-    )
-  }
-  return (
-    <>
-      {metric.scale && <p className="text-xs text-slate-500">{metric.scale}</p>}
-      <div className="flex items-center gap-2">
-        <Input
-          type="number"
-          inputMode="decimal"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && save()}
-          placeholder="Value"
-          className="w-32"
-        />
-        {metric.unit && <span className="text-sm text-slate-500">{metric.unit}</span>}
-      </div>
-      <Input
-        type="datetime-local"
-        value={when}
-        max={instantToLocalInput(nowInstant())}
-        onChange={(e) => setWhen(e.target.value)}
-      />
-      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" rows={2} />
-      <Button disabled={create.isPending || value.trim() === ""} onClick={save}>
-        Record
       </Button>
     </>
   )
