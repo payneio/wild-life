@@ -2498,7 +2498,7 @@ export interface paths {
         put?: never;
         /**
          * Complete Task
-         * @description Finish a task. A recurring one reveals its next occurrence.
+         * @description Finish a task.
          */
         post: operations["tasks_complete"];
         delete?: never;
@@ -4098,8 +4098,6 @@ export interface components {
              * @default false
              */
             meaningful_change_pct: boolean;
-            /** Measurement Frequency */
-            measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
             name: string;
             /** Numerator Metric Id */
@@ -4269,8 +4267,6 @@ export interface components {
             meaningful_change: number | null;
             /** Meaningful Change Pct */
             meaningful_change_pct: boolean;
-            /** Measurement Frequency */
-            measurement_frequency: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
             name: string;
             /** Numerator Metric Id */
@@ -4310,8 +4306,6 @@ export interface components {
             meaningful_change?: number | null;
             /** Meaningful Change Pct */
             meaningful_change_pct?: boolean | null;
-            /** Measurement Frequency */
-            measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
             name?: string | null;
             /** Numerator Metric Id */
@@ -5495,8 +5489,6 @@ export interface components {
             inert_objectives: components["schemas"]["DashRow"][];
             /** Low Adherence */
             low_adherence: components["schemas"]["DashRow"][];
-            /** Metrics Overdue */
-            metrics_overdue: components["schemas"]["DashRow"][];
             /** Outcomes Overdue */
             outcomes_overdue: components["schemas"]["DashRow"][];
             /** Overdue Entries */
@@ -5505,6 +5497,8 @@ export interface components {
             overdue_tasks: components["schemas"]["DashRow"][];
             /** Quiet Entries */
             quiet_entries: components["schemas"]["DashRow"][];
+            /** Readings Overdue */
+            readings_overdue: components["schemas"]["DashRow"][];
             /** Stale Efforts */
             stale_efforts: components["schemas"]["DashRow"][];
             /** Stalled Efforts */
@@ -6093,8 +6087,6 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "medium" | "high" | "urgent";
-            /** Recurrence */
-            recurrence?: string | null;
             /** Responsible Id */
             responsible_id?: string | null;
             /** Scheduled Date */
@@ -6190,8 +6182,6 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "medium" | "high" | "urgent";
-            /** Recurrence */
-            recurrence: string | null;
             /**
              * Responsible Id
              * Format: uuid
@@ -6242,8 +6232,6 @@ export interface components {
             position?: number | null;
             /** Priority */
             priority?: ("low" | "medium" | "high" | "urgent") | null;
-            /** Recurrence */
-            recurrence?: string | null;
             /** Responsible Id */
             responsible_id?: string | null;
             /** Scheduled Date */

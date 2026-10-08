@@ -6,7 +6,6 @@ nothing diverged and nothing failed. These tests make the divergence explicit.
 """
 
 import uuid
-from datetime import date, timedelta
 
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -132,53 +131,5 @@ def test_advanced_by_counts_the_edge_that_has_a_writer(
             "contribution is not satisfaction: a task serving the claim must "
             "not change whether the claim holds"
         )
-    finally:
-        _sweep(**made)
-
-
-def test_recurrence_carries_both_ends_of_the_window(
-    client: TestClient, auth_headers: dict, require_db: None
-) -> None:
-    """Completing a recurring task shifts `not_before` with `due_date`.
-
-    `not_before` was added to `tasks` after `_spawn_next_occurrence` was written
-    and was not carried, so each cycle dropped the earliest-start bound and the
-    next occurrence became available immediately. No recurring task carries one
-    yet, which is exactly why this is cheap to pin now.
-    """
-    owner = auth_headers
-    made: dict[str, list[str]] = {"tasks": []}
-    try:
-        start = date.today()
-        task = _post(
-            client,
-            owner,
-            "/tasks",
-            title=f"{MARK} weekly",
-            recurrence="weekly",
-            not_before=start.isoformat(),
-            due_date=(start + timedelta(days=3)).isoformat(),
-            scheduled_date=start.isoformat(),
-        )
-        made["tasks"].append(task["id"])
-
-        r = client.post(f"/tasks/{task['id']}/complete", headers=owner, json={})
-        assert r.status_code == 200, r.text
-
-        successors = [
-            t
-            for t in client.get(
-                "/tasks", headers=owner, params={"q": MARK, "limit": 500}
-            ).json()
-            if t["title"] == f"{MARK} weekly" and t["id"] != task["id"]
-        ]
-        assert len(successors) == 1, "expected exactly one next occurrence"
-        nxt = successors[0]
-        made["tasks"].append(nxt["id"])
-
-        assert nxt["not_before"] == (start + timedelta(days=7)).isoformat(), (
-            "the window's opening bound was dropped or not shifted with the close"
-        )
-        assert nxt["due_date"] == (start + timedelta(days=10)).isoformat()
     finally:
         _sweep(**made)

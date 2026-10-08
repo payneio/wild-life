@@ -5,7 +5,6 @@ import {
   Clock,
   Pause,
   Play,
-  Repeat,
   RotateCcw,
   CalendarDays,
 } from "lucide-react"
@@ -53,7 +52,6 @@ type Act =
   | "waits"
   | "handoff"
   | "move"
-  | "repeat"
   | "estimate"
   | "priority"
   | "drop"
@@ -64,7 +62,6 @@ const MORE: [Act, string][] = [
   ["waits", "Waits on…"],
   ["handoff", "Hand off…"],
   ["move", "Move to…"],
-  ["repeat", "Repeat"],
   ["estimate", "Estimate"],
   ["priority", "Priority"],
   ["drop", "Drop"],
@@ -92,7 +89,6 @@ export function TaskWork({ task }: { task: Task }) {
     "scheduled_time",
     "not_before",
     "due_date",
-    "recurrence",
     "estimated_minutes",
     "priority",
     "responsible_id",
@@ -161,12 +157,6 @@ export function TaskWork({ task }: { task: Task }) {
     !!row.acceptance_required && (
       <Fact key="accept" onOpen={go("handoff")}>
         Needs acceptance
-      </Fact>
-    ),
-    !!row.recurrence && (
-      <Fact key="rep" onOpen={go("repeat")}>
-        <Repeat size={11} className="mr-1 inline" />
-        Repeats {String(row.recurrence)}
       </Fact>
     ),
     !!row.estimated_minutes && (
@@ -265,10 +255,6 @@ export function TaskWork({ task }: { task: Task }) {
 
       <Sheet open={open === "move"} title="Move to…" onClose={close}>
         <F.Root label="Filed in" typeField="scope_type" idField="scope_id" types={TASK_SCOPES} />
-      </Sheet>
-
-      <Sheet open={open === "repeat"} title="Repeat" onClose={close}>
-        <F.Recurrence field="recurrence" label="Repeats" />
       </Sheet>
 
       <Sheet open={open === "estimate"} title="Estimate" onClose={close}>

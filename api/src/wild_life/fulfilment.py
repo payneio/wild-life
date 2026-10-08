@@ -27,8 +27,10 @@ from datetime import date, datetime, time
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life.models.metric_groups import GroupReading
+from wild_life import rules
+from wild_life.models.metric_groups import GroupMember, GroupReading
 from wild_life.models.metrics import MetricEntry
+from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
 
 
@@ -172,4 +174,49 @@ async def marks(
             prior = out.measured_at.get((rid, day))
             if prior is None or at > prior:
                 out.measured_at[(rid, day)] = at
+    return out
+
+
+async def live_measurement_steps(
+    session: AsyncSession, today: date
+) -> list[tuple[Routine, Protocol | None]]:
+    """Every measurement step in force today, with its protocol."""
+    rows = (
+        await session.execute(
+            select(Routine, Protocol)
+            .outerjoin(Protocol, Protocol.id == Routine.protocol_id)
+            .where(Routine.kind == "measurement")
+        )
+    ).all()
+    dormant = await rules.dormant_efforts(session)
+    return [(r, p) for r, p in rows if rules.is_live(r, p, today, dormant)]
+
+
+async def reading_periods(session: AsyncSession, today: date) -> dict[uuid.UUID, int]:
+    """For each metric a live step asks for, how long a reading of it is current.
+
+    Read directly, or through a panel it belongs to; when several steps ask,
+    the most frequent sets it. A metric no step asks for has no entry — its
+    readings never go stale, because nothing said how often to take them.
+    """
+    steps = await live_measurement_steps(session, today)
+    members: dict[uuid.UUID, list[uuid.UUID]] = {}
+    panels = {r.metric_group_id for r, _ in steps if r.metric_group_id}
+    if panels:
+        for gid, mid in (
+            await session.execute(
+                select(GroupMember.group_id, GroupMember.metric_id).where(
+                    GroupMember.group_id.in_(panels)
+                )
+            )
+        ).all():
+            members.setdefault(gid, []).append(mid)
+    out: dict[uuid.UUID, int] = {}
+    for r, _ in steps:
+        period = rules.period_days(r)
+        if period is None:
+            continue
+        reads = [r.metric_id] if r.metric_id else members.get(r.metric_group_id, [])
+        for mid in reads:
+            out[mid] = min(period, out.get(mid, period))
     return out

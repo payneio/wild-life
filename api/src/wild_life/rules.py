@@ -219,6 +219,32 @@ def window(
     return Window(opens=opens, closes=closes)
 
 
+def period_days(rule: Routine) -> int | None:
+    """How many days one occurrence of the rule stands for — how long what it
+    asks for is current before the next is owed.
+
+    A reading taken for a weekly step is a week's answer; one for "every 3–12
+    months" is good for twelve. This is what a measure's freshness is read
+    from now that a metric carries no frequency of its own: the step that asks
+    for the reading is the one place its schedule is said. None when the rule
+    names no period — a from-start one-off, or a since-last with no maximum.
+    """
+    if rule.from_start_days is not None:
+        return None
+    if rule.since_last_min_days is not None or rule.since_last_max_days is not None:
+        return rule.since_last_max_days
+    if rule.months or rule.day_of_month is not None or rule.week_of_month is not None:
+        per_month = (
+            len(rule.days_of_week)
+            if rule.week_of_month is not None and rule.days_of_week
+            else 1
+        )
+        return -(-365 // ((len(rule.months) or 12) * per_month))
+    if rule.days_of_week:
+        return -(-7 // len(rule.days_of_week))
+    return rule.interval_days or 1
+
+
 def expected_on(
     rule: Routine,
     protocol: Protocol | None,

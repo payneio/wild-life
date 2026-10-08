@@ -4337,24 +4337,6 @@
             "title": "Meaningful Change Pct",
             "type": "boolean"
           },
-          "measurement_frequency": {
-            "anyOf": [
-              {
-                "enum": [
-                  "daily",
-                  "weekly",
-                  "monthly",
-                  "quarterly",
-                  "yearly"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Measurement Frequency"
-          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -4852,24 +4834,6 @@
             "title": "Meaningful Change Pct",
             "type": "boolean"
           },
-          "measurement_frequency": {
-            "anyOf": [
-              {
-                "enum": [
-                  "daily",
-                  "weekly",
-                  "monthly",
-                  "quarterly",
-                  "yearly"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Measurement Frequency"
-          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -4956,7 +4920,6 @@
           "unit",
           "reference_min",
           "reference_max",
-          "measurement_frequency",
           "data_source",
           "scale",
           "meaningful_change",
@@ -5071,24 +5034,6 @@
               }
             ],
             "title": "Meaningful Change Pct"
-          },
-          "measurement_frequency": {
-            "anyOf": [
-              {
-                "enum": [
-                  "daily",
-                  "weekly",
-                  "monthly",
-                  "quarterly",
-                  "yearly"
-                ],
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Measurement Frequency"
           },
           "name": {
             "anyOf": [
@@ -9139,13 +9084,6 @@
             "title": "Low Adherence",
             "type": "array"
           },
-          "metrics_overdue": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Metrics Overdue",
-            "type": "array"
-          },
           "outcomes_overdue": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -9172,6 +9110,13 @@
               "$ref": "#/components/schemas/DashRow"
             },
             "title": "Quiet Entries",
+            "type": "array"
+          },
+          "readings_overdue": {
+            "items": {
+              "$ref": "#/components/schemas/DashRow"
+            },
+            "title": "Readings Overdue",
             "type": "array"
           },
           "stale_efforts": {
@@ -9219,7 +9164,7 @@
           "quiet_entries",
           "completed_with_open_tasks",
           "conditions_without_protocol",
-          "metrics_overdue",
+          "readings_overdue",
           "outcomes_overdue",
           "low_adherence"
         ],
@@ -11541,17 +11486,6 @@
             "title": "Priority",
             "type": "string"
           },
-          "recurrence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recurrence"
-          },
           "responsible_id": {
             "anyOf": [
               {
@@ -11843,17 +11777,6 @@
             "title": "Priority",
             "type": "string"
           },
-          "recurrence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recurrence"
-          },
           "responsible_id": {
             "format": "uuid",
             "title": "Responsible Id",
@@ -11961,7 +11884,6 @@
           "scheduled_date",
           "scheduled_time",
           "estimated_minutes",
-          "recurrence",
           "unavailable_because",
           "acceptance_required",
           "position",
@@ -12094,17 +12016,6 @@
               }
             ],
             "title": "Priority"
-          },
-          "recurrence": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recurrence"
           },
           "responsible_id": {
             "anyOf": [
@@ -21108,7 +21019,7 @@
     },
     "/tasks/{item_id}/complete": {
       "post": {
-        "description": "Finish a task. A recurring one reveals its next occurrence.",
+        "description": "Finish a task.",
         "operationId": "tasks_complete",
         "parameters": [
           {

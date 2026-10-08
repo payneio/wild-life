@@ -92,7 +92,6 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     # renders as a timed block, else the task is an all-day chip on scheduled_date.
     scheduled_time: Mapped[time | None] = mapped_column(Time)
     estimated_minutes: Mapped[int | None] = mapped_column(Integer)
-    recurrence: Mapped[str | None] = mapped_column(Text)  # daily/weekly/monthly/...
     # No `blocked_by_task_id`, no `waiting_on`, no `waiting` status: "waiting on
     # something" was said five ways and the next action read two of them. It is
     # now read, never set — see `Task.unavailable_because` below.

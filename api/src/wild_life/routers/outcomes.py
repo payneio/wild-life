@@ -1,6 +1,6 @@
 """Routes for outcomes, and the evaluation that says where each one stands."""
 
-from datetime import date, datetime, timezone
+from datetime import date
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
 from wild_life.derivations import series_for
+from wild_life.fulfilment import reading_periods
 from wild_life.models.intentions import TaskObjective
 from wild_life.models.metric_groups import GroupMember, MetricGroup
 from wild_life.models.routines import Routine
@@ -46,14 +47,12 @@ router.include_router(
 
 extra = APIRouter(prefix="/outcomes", tags=["outcomes"])
 
-# How long past its cadence a reading may be before the verdict stops trusting it.
-STALE_GRACE = {
-    "daily": 2,
-    "weekly": 10,
-    "monthly": 45,
-    "quarterly": 120,
-    "yearly": 450,
-}
+
+def stale_after(period: int) -> int:
+    """Days a reading is trusted when the step asking for it recurs every
+    `period` days: the period and half again, so a weekly check-in done a few
+    days late is late, not stale — and a daily one missed once is neither."""
+    return period + max(1, period // 2)
 
 
 async def _get_outcome(session: AsyncSession, outcome_id: UUID) -> Outcome:
@@ -122,7 +121,11 @@ def _direction(
 
 
 async def _evaluate_target(
-    session: AsyncSession, outcome: Outcome, t: OutcomeTarget, today: date
+    session: AsyncSession,
+    outcome: Outcome,
+    t: OutcomeTarget,
+    today: date,
+    periods: dict[UUID, int],
 ) -> dict:
     """One target, judged as an outcome with a single metric always was."""
     metric = await session.get(Metric, t.metric_id)
@@ -185,10 +188,12 @@ async def _evaluate_target(
     result["previous_value"] = previous
     result["direction"] = _direction(metric, t, value, previous)
 
-    cadence = metric.measurement_frequency
-    grace = STALE_GRACE.get(cadence) if cadence else None
-    if grace is not None:
-        result["is_stale"] = (datetime.now(timezone.utc) - recorded_at).days > grace
+    # Stale against the step that asks for it: a metric no step reads has no
+    # schedule to fall behind (`fulfilment.reading_periods`).
+    period = periods.get(t.metric_id)
+    if period is not None:
+        age = (today - recorded_at.astimezone().date()).days
+        result["is_stale"] = age > stale_after(period)
 
     if outcome.kind == "standard":
         result["state"] = (
@@ -284,8 +289,10 @@ async def evaluate_outcome(
             result["state"] = "achieved"
         return result
 
+    periods = await reading_periods(session, today)
     judged = [
-        await _evaluate_target(session, outcome, t, today) for t in outcome.targets
+        await _evaluate_target(session, outcome, t, today, periods)
+        for t in outcome.targets
     ]
     result["targets"] = judged
 

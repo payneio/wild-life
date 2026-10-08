@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { EntityRefField } from "@/components/graph/EntityRefField"
-import { RecurrenceEditor } from "@/components/RecurrenceEditor"
 import { RootField } from "@/components/graph/RootField"
 import { AttendeeEditor } from "@/components/calendar/AttendeeEditor"
 import { MentionText } from "@/components/MentionText"
@@ -473,15 +472,6 @@ export function RecordRef({
         intent={intent}
         createDefaults={createDefaults ?? rootOf(row)}
       />
-    </Wrap>
-  )
-}
-
-export function RecordRecurrence({ field, label }: { field: string; label?: string }) {
-  const { value, save } = useField(field)
-  return (
-    <Wrap label={label} full>
-      <RecurrenceEditor value={value ? String(value) : ""} onChange={(v) => save(v || null)} />
     </Wrap>
   )
 }

@@ -52,7 +52,8 @@ const CATS: Cat[] = [
   { key: "quiet_entries", title: "Quiet for a week", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
   { key: "completed_with_open_tasks", title: "Done, but tasks open", type: "effort", label: (r) => String(r.name ?? "") },
   { key: "conditions_without_protocol", title: "Conditions, no protocol", type: "effort", label: (r) => String(r.name ?? "") },
-  { key: "metrics_overdue", title: "Metrics due for a reading", type: "metric", label: (r) => String(r.name ?? ""), sub: (r) => (r.latest_entry ? `last ${formatDate(asDay(String(r.latest_entry)))}` : "never measured") },
+  // Asked for by a measurement step and not had — the step says how often.
+  { key: "readings_overdue", title: "Readings overdue", type: "routine", label: (r) => String(r.name ?? ""), sub: (r) => `due ${formatDate(asDay(String(r.due)))} · ${r.latest_entry ? `last ${formatDate(asDay(String(r.latest_entry)))}` : "never measured"}` },
   { key: "outcomes_overdue", title: "Targets past due", type: "outcome", label: (r) => String(r.name ?? "") },
   { key: "low_adherence", title: "Low med adherence", type: "routine", label: (r) => String(r.label ?? ""), sub: (r) => `${r.done ?? 0}/${r.expected ?? 0} days` },
 ]

@@ -93,6 +93,7 @@ class ReviewDashboard(BaseModel):
     quiet_entries: list[DashRow]
     completed_with_open_tasks: list[DashRow]
     conditions_without_protocol: list[DashRow]
-    metrics_overdue: list[DashRow]
+    #: Measurement steps whose reading is past due — the step says how often.
+    readings_overdue: list[DashRow]
     outcomes_overdue: list[DashRow]
     low_adherence: list[DashRow]

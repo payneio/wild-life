@@ -1,7 +1,6 @@
-"""Task routes: personal/delegated queues + recurrence bookkeeping."""
+"""Task routes: personal/delegated queues and the acts that end a task."""
 
-import calendar as _cal
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 from typing import Literal, get_args
 from uuid import UUID
 
@@ -93,73 +92,6 @@ def _resolve_statuses(spec: str) -> ColumnElement[bool]:
     # No terms (a spec of only commas) matches nothing, which is the honest
     # answer to "none of these".
     return or_(*terms) if terms else Task.id.is_(None)
-
-
-def _add_months(d: date, months: int) -> date:
-    month = d.month - 1 + months
-    year = d.year + month // 12
-    month = month % 12 + 1
-    day = min(d.day, _cal.monthrange(year, month)[1])
-    return date(year, month, day)
-
-
-def _next_date(base: date, recurrence: str) -> date | None:
-    r = recurrence.strip().lower()
-    mapping = {
-        "daily": timedelta(days=1),
-        "weekly": timedelta(weeks=1),
-        "biweekly": timedelta(weeks=2),
-        "fortnightly": timedelta(weeks=2),
-    }
-    if r in mapping:
-        return base + mapping[r]
-    if r == "monthly":
-        return _add_months(base, 1)
-    if r == "quarterly":
-        return _add_months(base, 3)
-    if r in ("yearly", "annually"):
-        return _add_months(base, 12)
-    if r.startswith("every ") and r.endswith(" days"):
-        try:
-            return base + timedelta(days=int(r[6:-5]))
-        except ValueError:
-            return None
-    return None
-
-
-def _spawn_next_occurrence(task: Task) -> Task | None:
-    """On completing a recurring task, build its next occurrence."""
-    if not task.recurrence:
-        return None
-    anchor = task.scheduled_date or task.due_date
-    if anchor is None:
-        return None
-    nxt = _next_date(anchor, task.recurrence)
-    if nxt is None:
-        return None
-    shift = (nxt - anchor).days
-    return Task(
-        title=task.title,
-        description=task.description,
-        status="planned",
-        scope_type=task.scope_type,
-        scope_id=task.scope_id,
-        priority=task.priority,
-        accountable_owner_id=task.accountable_owner_id,
-        responsible_id=task.responsible_id,
-        scheduled_date=nxt if task.scheduled_date else None,
-        # Both ends of the window move together. `not_before` was added after
-        # this function and was not carried, so a recurring task with an
-        # earliest-start bound lost it on every cycle — the next occurrence
-        # became available immediately instead of when it should.
-        not_before=(task.not_before + timedelta(days=shift))
-        if task.not_before
-        else None,
-        due_date=(task.due_date + timedelta(days=shift)) if task.due_date else None,
-        estimated_minutes=task.estimated_minutes,
-        recurrence=task.recurrence,
-        acceptance_required=task.acceptance_required,
-    )
 
 
 # Tightest first — the scope a caller means when they supply more than one. Kept
@@ -454,7 +386,7 @@ async def complete_task(
     session: AsyncSession = Depends(get_session),
     identity: Identity = Depends(current_identity),
 ) -> Task:
-    """Finish a task. A recurring one reveals its next occurrence."""
+    """Finish a task."""
     task = await _task_to_end(session, item_id, identity)
     if task.ending == "discharged" and payload.by in (None, task.ended_by):
         return task
@@ -464,13 +396,7 @@ async def complete_task(
         if act is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Moment not found")
         at = act.started_at
-    # Only the first finish spawns: re-finishing a task already ended some other
-    # way would otherwise reveal a second next occurrence.
-    nxt = _spawn_next_occurrence(task) if task.ending is None else None
     await end_task(session, task, "discharges", at=at, by=payload.by)
-    if nxt is not None:
-        nxt.position = await start_position(session, nxt)
-        session.add(nxt)
     await session.flush()
     await session.refresh(task)
     return task

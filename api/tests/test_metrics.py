@@ -96,115 +96,82 @@ def test_two_readings_the_same_day_stay_distinct(
             client.delete(f"/areas/{aid}", headers=owner)
 
 
-def test_measurement_frequency_is_a_closed_enum(
+def test_review_dashboard_flags_readings_a_step_is_owed(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
-    """It used to be free text parsed by substring match, so "biweekly" silently
-    meant weekly and "every other day" meant daily. Now the API says no."""
+    """How often a metric is read is said by the step that asks for it. Three
+    cases that must differ: never read, read long ago, read just now."""
     owner = auth_headers
     metrics: list[str] = []
     areas: list[str] = []
+    steps: list[str] = []
     try:
-        m = _rooted_metric(client, owner, areas, name=f"{MARK} enum")
-        metrics.append(m["id"])
-
-        bad = client.patch(
-            f"/metrics/{m['id']}",
-            headers=owner,
-            json={"measurement_frequency": "twice a week-ish"},
-        )
-        assert bad.status_code == 422, bad.text
-
-        ok = client.patch(
-            f"/metrics/{m['id']}",
-            headers=owner,
-            json={"measurement_frequency": "weekly"},
-        )
-        assert ok.status_code == 200, ok.text
-        assert ok.json()["measurement_frequency"] == "weekly"
-    finally:
-        for mid in metrics:
-            client.delete(f"/metrics/{mid}", headers=owner)
-        for aid in areas:
-            client.delete(f"/areas/{aid}", headers=owner)
-
-
-def test_review_dashboard_flags_metrics_overdue_for_a_reading(
-    client: TestClient, auth_headers: dict, require_db: None
-) -> None:
-    """The one thing measurement_frequency does. Three cases that must differ:
-    never read, read long ago, read just now."""
-    owner = auth_headers
-    metrics: list[str] = []
-    areas: list[str] = []
-    try:
-        never = _rooted_metric(
-            client,
-            owner,
-            areas,
-            name=f"{MARK} never",
-            measurement_frequency="weekly",
-        )
-        stale = _rooted_metric(
-            client,
-            owner,
-            areas,
-            name=f"{MARK} stale",
-            measurement_frequency="weekly",
-        )
-        fresh = _rooted_metric(
-            client,
-            owner,
-            areas,
-            name=f"{MARK} fresh",
-            measurement_frequency="weekly",
-        )
-        metrics += [never["id"], stale["id"], fresh["id"]]
+        made = {
+            k: _rooted_metric(client, owner, areas, name=f"{MARK} {k}")
+            for k in ("never", "stale", "fresh")
+        }
+        metrics += [m["id"] for m in made.values()]
+        started = (datetime.now(UTC) - timedelta(days=30)).date().isoformat()
+        step = {
+            k: _post(
+                client,
+                owner,
+                "/routines",
+                metric_id=m["id"],
+                area_id=m["entity_id"],
+                interval_days=7,
+                start_date=started,
+            )
+            for k, m in made.items()
+        }
+        steps += [r["id"] for r in step.values()]
 
         now = datetime.now(UTC)
-        _post(
-            client,
-            owner,
-            "/metric-entries",
-            metric_id=stale["id"],
-            value=1,
-            recorded_at=(now - timedelta(days=30)).isoformat(),
-        )
-        _post(
-            client,
-            owner,
-            "/metric-entries",
-            metric_id=fresh["id"],
-            value=1,
-            recorded_at=now.isoformat(),
-        )
+        for k, when in (("stale", now - timedelta(days=30)), ("fresh", now)):
+            _post(
+                client,
+                owner,
+                "/metric-entries",
+                metric_id=made[k]["id"],
+                value=1,
+                recorded_at=when.isoformat(),
+            )
 
         dash = client.get("/review-dashboard", headers=owner).json()
-        overdue = {row["id"] for row in dash["metrics_overdue"]}
-        assert never["id"] in overdue, "a metric never read is overdue"
-        assert stale["id"] in overdue, "30 days without a weekly reading is overdue"
-        assert fresh["id"] not in overdue, "read today — nothing to nag about"
+        overdue = {row["id"] for row in dash["readings_overdue"]}
+        assert step["never"]["id"] in overdue, "a weekly step never met is overdue"
+        assert step["stale"]["id"] in overdue, "30 days since a weekly reading"
+        assert step["fresh"]["id"] not in overdue, "read today — nothing owed"
     finally:
+        for rid in steps:
+            client.delete(f"/routines/{rid}", headers=owner)
         for mid in metrics:
             client.delete(f"/metrics/{mid}", headers=owner)
         for aid in areas:
             client.delete(f"/areas/{aid}", headers=owner)
 
 
-def test_a_metric_with_no_cadence_is_never_nagged_about(
+def test_a_metric_no_step_asks_for_is_never_nagged_about(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
-    """Blank cadence is the "don't remind me" option, and most metrics use it."""
+    """Most metrics are read when there is something to read. With no step
+    asking, an old reading is just an old reading."""
     owner = auth_headers
     metrics: list[str] = []
     areas: list[str] = []
     try:
         m = _rooted_metric(client, owner, areas, name=f"{MARK} quiet")
         metrics.append(m["id"])
-        assert m["measurement_frequency"] is None
-
+        _post(
+            client,
+            owner,
+            "/metric-entries",
+            metric_id=m["id"],
+            value=1,
+            recorded_at=(datetime.now(UTC) - timedelta(days=400)).isoformat(),
+        )
         dash = client.get("/review-dashboard", headers=owner).json()
-        assert m["id"] not in {row["id"] for row in dash["metrics_overdue"]}
+        assert m["name"] not in {row["name"] for row in dash["readings_overdue"]}
     finally:
         for mid in metrics:
             client.delete(f"/metrics/{mid}", headers=owner)

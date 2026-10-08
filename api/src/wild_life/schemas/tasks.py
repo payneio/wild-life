@@ -42,7 +42,6 @@ class TaskCreate(BaseModel):
     scheduled_date: date | None = None
     scheduled_time: time | None = None
     estimated_minutes: int | None = None
-    recurrence: str | None = None
     acceptance_required: bool = False
     # Absent means "rank me last"; the router fills it in.
     position: float | None = None
@@ -84,7 +83,6 @@ class TaskUpdate(BaseModel):
     scheduled_date: date | None = None
     scheduled_time: time | None = None
     estimated_minutes: int | None = None
-    recurrence: str | None = None
     acceptance_required: bool | None = None
     # Reordering normally goes through /move, which computes this from the
     # neighbours. Exposed here for an importer that already knows the number.
@@ -105,7 +103,6 @@ class TaskRead(Entity):
     scheduled_date: date | None
     scheduled_time: time | None
     estimated_minutes: int | None
-    recurrence: str | None
     # Read-only: why an open task is not something you could pick up now —
     # `not_yet`, `blocked` or `held` — or null if it is. Derived per read
     # (`models.tasks`); change it by changing what it reads.

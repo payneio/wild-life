@@ -56,9 +56,6 @@ Unavailable = Literal["not_yet", "blocked", "held"]
 # where an open task stands.
 TaskStatus = Literal["planned", "in_progress"]
 RoutineStatus = Literal["active", "paused", "archived"]
-# How often a metric is expected to be read. Its one effect: the review dashboard
-# flags a metric whose latest entry is older than this (see routers/reviews.py).
-MeasurementFrequency = Literal["daily", "weekly", "monthly", "quarterly", "yearly"]
 # Where a metric's readings come from. Hand-logged measurement does not happen
 # here — 19 readings against 404 completed tasks over the same period — so a
 # metric that the app can compute for itself should compute itself.

@@ -294,7 +294,7 @@ def test_deliverable_is_no_longer_a_kind(
     assert r.status_code == 422
 
 
-def test_a_reading_past_its_cadence_is_stale(
+def test_a_reading_past_its_steps_period_is_stale(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
     """The lipid panel that sat 17 months should not read as a live verdict."""
@@ -313,9 +313,17 @@ def test_a_reading_past_its_cadence_is_stale(
             entity_type="area",
             entity_id=area["id"],
             unit="mg/dL",
-            measurement_frequency="quarterly",
         )
         metrics.append(m["id"])
+        # The schedule is the step's: a panel drawn every 3 months at most.
+        step = _post(
+            client,
+            owner,
+            "/routines",
+            metric_id=m["id"],
+            area_id=area["id"],
+            since_last_max_days=92,
+        )
         o = _post(
             client,
             owner,
@@ -341,6 +349,7 @@ def test_a_reading_past_its_cadence_is_stale(
         assert got["state"] == "stale"
         assert got["targets"][0]["state"] == "met"
         assert got["targets"][0]["is_stale"] is True
+        client.delete(f"/routines/{step['id']}", headers=owner)
     finally:
         _cleanup(client, owner, "outcomes", outcomes)
         _cleanup(client, owner, "metrics", metrics)

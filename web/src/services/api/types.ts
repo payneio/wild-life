@@ -89,7 +89,6 @@ export type TaskStatus = Task["status"]
 export type EndingCause = NonNullable<Task["ending"]>
 export type DropCause = S["TaskDrop"]["cause"]
 export type RoutineStatus = Routine["status"]
-export type MeasurementFrequency = NonNullable<Metric["measurement_frequency"]>
 export type RoutineInstanceStatus = RoutineInstance["status"]
 export type OutcomeStatus = Outcome["status"]
 export type OutcomeKind = Outcome["kind"]

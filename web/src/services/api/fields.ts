@@ -10,7 +10,6 @@ import {
   ALLERGY_STATUS,
   ALLERGY_TYPE,
   HEALTH_CATEGORY,
-  MEASUREMENT_FREQUENCIES,
   MED_TYPE,
   MOMENT_KIND,
   ORG_STATUS,
@@ -72,7 +71,6 @@ export const TASK_FIELDS: FieldSpec[] = [
   { name: "due_date", label: "Due", type: "date" },
   { name: "estimated_minutes", label: "Estimate (min)", type: "number" },
   { name: "context", label: "Context", placeholder: "@home, @calls" },
-  { name: "recurrence", label: "Recurrence", placeholder: "daily / weekly / monthly" },
   { name: "waiting_on", label: "Waiting on" },
   { name: "acceptance_required", label: "Requires acceptance", type: "checkbox" },
 ]
@@ -187,7 +185,6 @@ export const METRIC_FIELDS: FieldSpec[] = [
   { name: "unit", label: "Unit" },
   { name: "reference_min", label: "Normal from", type: "number" },
   { name: "reference_max", label: "Normal to", type: "number" },
-  { name: "measurement_frequency", label: "Reading cadence", type: "select", options: MEASUREMENT_FREQUENCIES },
   { name: "data_source", label: "Data source" },
   { name: "scale", label: "How to read it", type: "textarea", full: true },
 ]

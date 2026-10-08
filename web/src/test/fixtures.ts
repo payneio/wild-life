@@ -52,7 +52,6 @@ export const TASK: Task = {
   not_before: null,
   scheduled_time: "09:30" as WallTime,
   estimated_minutes: 45,
-  recurrence: null,
   unavailable_because: null,
   acceptance_required: false,
   ending: null,
@@ -184,7 +183,6 @@ export const METRIC: Metric = {
   unit: "bpm",
   reference_min: null,
   reference_max: 65,
-  measurement_frequency: "daily",
   data_source: "Watch",
   scale: null,
   meaningful_change: null,
@@ -351,7 +349,6 @@ export const VARIANTS: Record<string, Entity[]> = {
       source: "derived",
       derivation: "task_throughput",
       unit: "tasks/week",
-      measurement_frequency: null,
     } satisfies Metric,
     // A ratio reads two other metrics, so it renders operand pickers that no
     // other shape does.
@@ -361,7 +358,6 @@ export const VARIANTS: Record<string, Entity[]> = {
       source: "derived",
       derivation: "ratio",
       unit: null,
-      measurement_frequency: null,
       numerator_metric_id: "00000000-0000-0000-0000-0000000000b1",
       denominator_metric_id: "00000000-0000-0000-0000-0000000000b2",
     } satisfies Metric,

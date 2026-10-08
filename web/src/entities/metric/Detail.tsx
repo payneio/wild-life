@@ -5,9 +5,8 @@ import { apiClient } from "@/services/api/client"
 import { MetricExtra } from "@/components/detailExtras"
 import { MetricSourceField } from "@/entities/metric/SourceField"
 import { recordFields } from "@/components/record/typed"
-import { FREQUENCY_LABEL, MEASUREMENT_FREQUENCIES } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
-import type { Entity, MeasurementFrequency, Metric, Outcome } from "@/services/api/types"
+import type { Entity, Metric, Outcome } from "@/services/api/types"
 
 const F = recordFields<Metric>()
 
@@ -25,22 +24,6 @@ export function MetricDetail({ entity, onClose }: { entity: Entity; onClose: () 
           because a derived metric with no computation reads nothing and a manual
           one with a computation is a contradiction — the API rejects both. */}
       <MetricSourceField entity={entity} />
-
-      {/* Cadence only means something for a reading someone has to take. A
-          derived metric reads itself, so there is nobody to remind. */}
-      {!derived && (
-        <RecordSection>
-          {/* Reads as a sentence — "Remind me if no reading for: a week" — because
-              the only thing this field does is put the metric on the review
-              dashboard's overdue list. Blank (the "—" option) means never. */}
-          <F.Select
-            field="measurement_frequency"
-            label="Remind me if no reading for"
-            options={MEASUREMENT_FREQUENCIES}
-            optionLabel={(o) => FREQUENCY_LABEL[o as MeasurementFrequency]}
-          />
-        </RecordSection>
-      )}
 
       {/* The externally defined normal band — a lab range, a guideline. What
           *I* am aiming for is a claim, and claims live on an Outcome. */}

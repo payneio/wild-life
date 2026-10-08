@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import rules, regimen
+from wild_life import fulfilment, regimen, rules
 from wild_life.attention import Attention, scope_ref
 from wild_life import docket
 from wild_life.db.session import get_session
@@ -16,7 +16,8 @@ from wild_life.models.core import Effort
 from wild_life.models.outcomes import Outcome
 from wild_life.models.health import Medication
 from wild_life.models.protocols import Protocol
-from wild_life.models.metrics import Metric, MetricEntry
+from wild_life.models.metric_groups import MetricGroup
+from wild_life.models.metrics import Metric
 from wild_life.models.routines import Routine, RoutineInstance
 from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
@@ -31,17 +32,6 @@ from wild_life.models.reviews import Review
 
 # Trailing window for medication-adherence review.
 ADHERENCE_DAYS = 14
-
-
-# How long a reading stays fresh, per MeasurementFrequency. An exact lookup, not
-# a guess: the field is a closed enum, so an unknown value is a bug, not prose.
-FREQUENCY_DAYS: dict[str, int] = {
-    "daily": 1,
-    "weekly": 7,
-    "monthly": 30,
-    "quarterly": 90,
-    "yearly": 365,
-}
 
 
 router = APIRouter()
@@ -323,37 +313,35 @@ async def review_dashboard(
         if p.id not in active_protocol_effort_ids
     ]
 
-    # Metrics overdue for a reading (measurement_frequency vs latest entry).
-    metrics_overdue = []
-    for m in await _rows(
-        session,
-        select(Metric).where(
-            Metric.measurement_frequency.isnot(None),
-            # A derived metric reads itself; there is nobody to nag.
-            Metric.source == "manual",
-        ),
-    ):
-        interval = FREQUENCY_DAYS.get(m.measurement_frequency or "")
-        if interval is None:
+    # Readings a measurement step asks for and has not had. The step is where
+    # "how often" is said (S52, S53); a metric no step reads is never overdue,
+    # because nothing asked for it.
+    steps = await fulfilment.live_measurement_steps(session, today)
+    marks = await fulfilment.marks(session, [r for r, _ in steps], fulfilment.EVER)
+    names = dict((await session.execute(select(Metric.id, Metric.name))).all()) | dict(
+        (await session.execute(select(MetricGroup.id, MetricGroup.name))).all()
+    )
+    readings_overdue = []
+    for r, protocol in steps:
+        last = marks.last_resolved(r.id, today)
+        if rules.timed_by_window(r):
+            owed = rules.window(r, protocol, last)
+            due = owed.closes if owed is not None else None
+        else:
+            period = rules.period_days(r)
+            base = last or rules.anchor_for(r, protocol)
+            due = base + timedelta(days=period) if period is not None else None
+        if due is None or due >= today:
             continue
-        latest = await session.scalar(
-            select(func.max(MetricEntry.recorded_at)).where(
-                MetricEntry.metric_id == m.id
-            )
+        latest = marks.last_done.get(r.id)
+        readings_overdue.append(
+            {
+                "id": str(r.id),
+                "name": r.name or names.get(r.metric_id or r.metric_group_id, "?"),
+                "due": due.isoformat(),
+                "latest_entry": latest.isoformat() if latest else None,
+            }
         )
-        # `recorded_at` comes back in UTC; `today` is local. Compare like for
-        # like, or an evening reading reads as next-day and stays "fresh" a day
-        # too long.
-        latest_day = latest.astimezone().date() if latest else None
-        if latest_day is None or latest_day < today - timedelta(days=interval):
-            metrics_overdue.append(
-                {
-                    "id": str(m.id),
-                    "name": m.name,
-                    "measurement_frequency": m.measurement_frequency,
-                    "latest_entry": latest.isoformat() if latest else None,
-                }
-            )
 
     # Targets past their date without having been achieved. Standards have no
     # date to be past, and a deliverable's date lives on the work, not the claim.
@@ -437,7 +425,7 @@ async def review_dashboard(
     return {
         "generated_for": today.isoformat(),
         "conditions_without_protocol": conditions_without_protocol,
-        "metrics_overdue": metrics_overdue,
+        "readings_overdue": readings_overdue,
         "outcomes_overdue": outcomes_overdue,
         "low_adherence": low_adherence,
         "overdue_tasks": [task_row(t) for t in overdue_tasks],

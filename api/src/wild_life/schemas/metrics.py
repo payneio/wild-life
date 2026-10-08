@@ -10,7 +10,6 @@ from wild_life.schemas.common import (
     DerivationKey,
     Entity,
     EntityType,
-    MeasurementFrequency,
     MetricSource,
 )
 
@@ -24,7 +23,6 @@ class MetricCreate(BaseModel):
     unit: str | None = None
     reference_min: float | None = None
     reference_max: float | None = None
-    measurement_frequency: MeasurementFrequency | None = None
     data_source: str | None = None
     scale: str | None = None
     meaningful_change: float | None = None
@@ -69,7 +67,6 @@ class MetricUpdate(BaseModel):
     unit: str | None = None
     reference_min: float | None = None
     reference_max: float | None = None
-    measurement_frequency: MeasurementFrequency | None = None
     data_source: str | None = None
     scale: str | None = None
     meaningful_change: float | None = None
@@ -87,7 +84,6 @@ class MetricRead(Entity):
     unit: str | None
     reference_min: float | None
     reference_max: float | None
-    measurement_frequency: MeasurementFrequency | None
     data_source: str | None
     scale: str | None
     #: The smallest real change; a target's direction is claimed only past it.

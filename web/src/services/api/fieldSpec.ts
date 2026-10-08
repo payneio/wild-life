@@ -26,7 +26,6 @@ export type FieldType =
   | "attendees"
   | "multiselect"
   | "time"
-  | "recurrence"
 
 export interface FieldSpec {
   name: string

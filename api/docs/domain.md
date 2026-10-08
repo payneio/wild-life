@@ -304,8 +304,11 @@ quarter to nag ([OmniFocus](https://support.omnigroup.com/of2-catch-up/)'s
 week", as a clinical trial's
 [schedule of activities](https://database.ich.org/sites/default/files/ICH_Step4_M11_Final_Template_2025_1119.pdf)
 times its assessments from Day 1. No calendar standard can say the second or the
-third; both stay computed, by reading the last fulfilment or the start. *As
-needed* is not a timing: it is permission and a ceiling. A rate with no fixed
+third; both stay computed, by reading the last fulfilment or the start. Chained
+succession — where only finishing this one says when the next is owed — is the
+second timing, so a commitment that recurs is a rule like any other: there is one
+way to say that something recurs, not one for tasks and another for the rest.
+*As needed* is not a timing: it is permission and a ceiling. A rate with no fixed
 days — "three times a week" — is declined until something needs it, because it
 moves *missed* to the period's end.
 
@@ -487,16 +490,6 @@ Either they are one concept with two names, or they are the RACI *R* and a
 narrower "who is holding this right now" — in which case nothing has ever
 written them apart. Until it is settled, any read that routes work must accept
 both, because a writer that moves only one is otherwise invisible.
-
-**Is a recurring task the same thing as a rule?** A rule states what recurs and
-its occurrences are computed, never materialised. `tasks.recurrence` is a
-separate mechanism with its own vocabulary and its own parser, which
-materialises the next occurrence as a row when the current one completes.
-Chained succession is a legitimate pattern and may be the right answer for
-commitments specifically — a rule projects occasions, whereas only completing a
-task tells you when the next one is due. But two cadence vocabularies is one
-more than the model claims to have, and nothing has decided whether that is a
-distinction or a duplication.
 
 **Whose attention did a moment consume?** A moment has a duration and no actor.
 That is a saving while one person writes every moment, and a defect the first

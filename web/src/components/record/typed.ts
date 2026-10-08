@@ -7,7 +7,6 @@ import {
   RecordMarkdown,
   RecordNumber,
   RecordPhone,
-  RecordRecurrence,
   RecordRef,
   RecordHome,
   RecordRoot,
@@ -75,7 +74,6 @@ export function recordFields<T>() {
       } & (null extends T[K2] ? { required?: false } : { required: true }),
     ) => ReactNode,
     Phone: RecordPhone as (p: { field: K; label?: string; placeholder?: string }) => ReactNode,
-    Recurrence: RecordRecurrence as (p: { field: K; label?: string }) => ReactNode,
     MultiSelect: RecordMultiSelect as (p: {
       field: K
       label?: string

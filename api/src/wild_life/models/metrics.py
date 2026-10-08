@@ -33,9 +33,9 @@ class Metric(UUIDPrimaryKey, TimestampMixin, Base):
     # for is a claim, and claims live on Outcome.
     reference_min: Mapped[float | None] = mapped_column(Float)
     reference_max: Mapped[float | None] = mapped_column(Float)
-    measurement_frequency: Mapped[str | None] = mapped_column(
-        Text
-    )  # MeasurementFrequency; drives the review dashboard's overdue check
+    # No reading frequency. How often a metric is read is said once, by the
+    # measurement step that asks for it (`fulfilment.reading_periods`); a
+    # frequency here was a schedule nothing kept.
     data_source: Mapped[str | None] = mapped_column(Text)
     # Operands for a `ratio`/`percent` derivation. Explicit columns rather than a
     # parameter blob: a ratio takes exactly two metrics, and naming them as FKs
