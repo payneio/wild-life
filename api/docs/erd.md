@@ -9,7 +9,7 @@
 > you read it to find fault with. How many rows a table happens to hold is
 > evidence about past guesses, not about what the model needs, and putting it
 > here invited exactly that confusion. `domain.md` says what the concepts mean;
-> this one says what Postgres actually holds — all 51 tables, nothing elided.
+> this one says what Postgres actually holds — all 52 tables, nothing elided.
 
 ## How to read the diagrams
 
@@ -87,6 +87,8 @@ flowchart TB
     MT -. scope .-> ATT
     T --> O
     M --> T
+    O -->|targets| MT
+    R -->|measurement steps read| MT
 ```
 
 ---
@@ -259,8 +261,10 @@ erDiagram
         uuid effort_id FK
         uuid protocol_id FK "nullable since 1ec77e09ce82"
         uuid medication_id FK
+        uuid metric_id FK "what a measurement step reads"
+        uuid metric_group_id FK "or the panel it reads"
         uuid responsible_id FK
-        text status "active | paused | archived"
+        text status "active | archived"
         text frequency
         array preferred_days
         text preferred_time
@@ -271,6 +275,10 @@ erDiagram
         integer day_of_month
         integer week_of_month
         text timezone "the zone the cadence is stated in"
+        integer since_last_min_days "window timing: not before"
+        integer since_last_max_days "window timing: due within"
+        integer from_start_days "window timing: offset from the start"
+        integer from_start_window_days "give or take"
         date start_date
         date end_date
         integer expected_minutes
@@ -305,6 +313,17 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    pauses {
+        uuid id PK
+        uuid effort_id FK "exactly one of the three"
+        uuid protocol_id FK
+        uuid routine_id FK
+        date starts_on
+        date ends_on "null until resumed"
+        text reason
+        timestamptz created_at
+        timestamptz updated_at
+    }
 
     routines ||--o{ rule_links : "concerns"
     routines ||--o{ routine_instances : "logged as"
@@ -315,7 +334,20 @@ erDiagram
     medications ||--o{ routines : "dosed by"
     medications ||--o{ routine_instances : "taken as"
     people ||--o{ routines : "responsible"
+    metrics ||--o{ routines : "read by (measurement)"
+    metric_groups ||--o{ routines : "read by (measurement)"
+    routines ||--o{ pauses : "paused"
+    protocols ||--o{ pauses : "paused"
+    efforts ||--o{ pauses : "paused"
 ```
+
+A rule is timed one way, and three CHECKs say so: on the calendar, since the
+last time, or from the start (`ck_routines_one_timing`,
+`ck_routines_window_needs_offset`, `ck_routines_window_not_calendar`). A
+measurement step reads exactly one metric or panel, and nothing else reads one
+(`ck_routines_measurement_reads_one`). Whether a step was met is not stored for
+a measurement: the reading is the record. `pauses` holds every pause as a span,
+one scope each (`ck_pauses_one_scope`, `ck_pauses_ordered`).
 
 `rule_links` carries the same four roles as `moment_links`, against the same
 unconstrained `entity_type`. The typed `area_id`/`effort_id`/`medication_id`
@@ -335,7 +367,8 @@ can go in one statement. `position` ranks siblings, as `tasks.position` does.
 
 Efforts replaced the two-rung `programs`/`projects` ladder on 2026-10-01
 (`d735514`). `status` (`EffortStatus`: `active | monitoring | someday | waiting |
-paused | completed | cancelled`) says what is expected of you now; whether an
+completed | cancelled`) says what is expected of you now — a pause is a dated
+row in `pauses`, not a status (`c429f27fec43`); whether an
 effort can finish is read off the target outcomes homed on it, and an effort has
 no date of its own to finish by (`target_date` dropped in `155d1bcdf234`). The health facet — `category` (`HealthCategory`) and
 `involves` — is carried at any depth; a condition is an effort in the Health area.
@@ -438,7 +471,6 @@ erDiagram
         date scheduled_date "when I mean to touch it"
         time scheduled_time
         integer estimated_minutes
-        text recurrence
         float position
         timestamptz created_at
         timestamptz updated_at
@@ -451,10 +483,6 @@ erDiagram
         text entity_type "soft scope reference"
         uuid entity_id "soft"
         text status
-        uuid metric_id FK
-        float target_min
-        float target_max
-        float baseline
         date not_before
         date by_when
         timestamptz satisfied_at
@@ -463,12 +491,14 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
-    outcome_evaluations {
+    outcome_targets {
         uuid id PK
-        uuid outcome_id FK
-        timestamptz evaluated_at
-        boolean holds "the truth history of a standing claim"
-        text note
+        uuid outcome_id FK "CASCADE"
+        uuid metric_id FK "RESTRICT"
+        float target_min "at least"
+        float target_max "at most"
+        float baseline "where a target-kind started"
+        float position
         timestamptz created_at
         timestamptz updated_at
     }
@@ -500,8 +530,8 @@ erDiagram
 
     tasks ||--o{ task_objectives : "serves"
     outcomes ||--o{ task_objectives : "served by"
-    outcomes ||--o{ outcome_evaluations : "judged at review"
-    outcomes }o--o| metrics : "measured by"
+    outcomes ||--o{ outcome_targets : "met when every one is"
+    metrics ||--o{ outcome_targets : "measured by"
     moments ||--o{ intention_moments : "generates / ends"
     people ||--o{ tasks : "accountable / responsible"
 ```
@@ -534,8 +564,11 @@ retired into it on 2026-10-02 (`54f99a27944b`). Whether a task is waiting is
 not stored: `Task.unavailable_because` reads `not_yet`, `blocked` or `held` off
 `not_before`, the edges and `responsible_id` on every read.
 
-`task_objectives` (means-end, M:N) and `outcome_evaluations` (the truth history
-of a standing claim) both have API writers and web components that call them.
+`task_objectives` is means-end, M:N. An outcome holds its targets in
+`outcome_targets` (`4242be113b6d`) and is met only when every one is; its truth
+is read off the targets' readings and never stored — `outcome_evaluations`, the
+judgements recorded at review, were dropped when every evaluable outcome got a
+metric.
 
 ---
 
@@ -650,7 +683,6 @@ erDiagram
         date start_date
         date end_date
         text duration
-        boolean paused "the one stored lifecycle bit"
         text adjustments
         timestamptz created_at
         timestamptz updated_at
@@ -717,7 +749,8 @@ erDiagram
         uuid denominator_metric_id FK
         float reference_min
         float reference_max
-        text measurement_frequency
+        float meaningful_change "past it, a direction is claimed"
+        boolean meaningful_change_pct "a % of the last reading"
         text data_source
         text scale
         timestamptz created_at
@@ -766,6 +799,10 @@ erDiagram
     metrics ||--o{ metric_entries : "recorded as"
     metrics ||--o{ metrics : "numerator / denominator"
 ```
+
+`metric_groups` is called *Panels* everywhere a person reads it. A metric has
+no reading frequency (`d57b64d64daa`): how often it is read is said by the
+measurement step that asks for it (`routines.metric_id`/`metric_group_id`).
 
 **Measurement is stored on both sides, and the moment side is derived.**
 `record_moments.py` writes the moment from the metric write, in one transaction:
