@@ -1,3 +1,4 @@
+import { TrendChart } from "@/components/TrendChart"
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpToLine, Check, ChevronDown, ChevronRight } from "lucide-react"
@@ -24,7 +25,6 @@ import type {
 import {
   Heatmap,
   Section,
-  Sparkline,
   StatTile,
   Timeline,
 } from "@/components/detail/kit"
@@ -454,9 +454,9 @@ export function OutcomeDetail({ entity }: { entity: Entity }) {
         </p>
       )}
 
-      {outcome.metric_id && entries.length >= 2 && (
-        <Section title={`Trend · ${metric ?? "metric"}`}>
-          <Sparkline entries={entries} />
+      {outcome.metric_id && entries.length >= 1 && (
+        <Section title={`Readings · ${metric ?? "metric"}`}>
+          <TrendChart entries={entries} min={evaluation.target_min} max={evaluation.target_max} />
         </Section>
       )}
     </div>

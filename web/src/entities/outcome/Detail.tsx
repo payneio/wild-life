@@ -1,4 +1,5 @@
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { Gauge, Plus } from "lucide-react"
 import { Fact, Facts, MoreActs } from "@/components/acts"
 import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
@@ -13,6 +14,7 @@ import { dayLabel, instantToLocalInput, isPast, localInputToInstant, nowInstant,
 import { OUTCOME_KIND, OUTCOME_STATUS } from "@/services/api/enums"
 import { metricEntries, metrics, useOutcomeEvaluation } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
+import { showActionToast } from "@/lib/toast"
 import type { Entity, Metric, Outcome } from "@/services/api/types"
 
 const F = recordFields<Outcome>()
@@ -139,7 +141,7 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
       </div>
 
       <Sheet open={open === "reading"} title={metric ? `Record ${metric.name}` : "Record"} onClose={close}>
-        {metric && <ReadingSheet metric={metric} onDone={close} />}
+        {metric && <ReadingSheet metric={metric} outcome={outcome} onDone={close} />}
       </Sheet>
       <Sheet open={open === "measure"} title="Measure by" onClose={close}>
         <p className="text-xs text-slate-500">
@@ -182,8 +184,18 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
 }
 
 /** A reading, now unless you say otherwise, with a word about it if you like. */
-function ReadingSheet({ metric, onDone }: { metric: Metric; onDone: () => void }) {
+function ReadingSheet({
+  metric,
+  outcome,
+  onDone,
+}: {
+  metric: Metric
+  outcome: Outcome
+  onDone: () => void
+}) {
   const create = metricEntries.useCreate()
+  const remove = metricEntries.useRemove()
+  const qc = useQueryClient()
   const [value, setValue] = useState("")
   const [when, setWhen] = useState(instantToLocalInput(nowInstant()))
   const [note, setNote] = useState("")
@@ -198,10 +210,24 @@ function ReadingSheet({ metric, onDone }: { metric: Metric; onDone: () => void }
         context: note.trim() || null,
       },
       {
-        onSuccess: () => {
+        onSuccess: (entry) => {
           setValue("")
           setNote("")
           onDone()
+          // The verdict reads the metric; refresh it now rather than waiting on
+          // the stream. Recording a 1 where a 2 was left "Breached" saying
+          // "Breached" and the page looked as if nothing had happened.
+          void qc.invalidateQueries({ queryKey: ["outcomes"] })
+          const band = [
+            outcome.target_min != null ? `at least ${outcome.target_min}` : null,
+            outcome.target_max != null ? `at most ${outcome.target_max}` : null,
+          ]
+            .filter(Boolean)
+            .join(", ")
+          showActionToast(`Recorded ${n}${band ? ` — needs ${band}` : ""}`, {
+            label: "Undo",
+            onClick: () => remove.mutate(entry.id),
+          })
         },
       },
     )
