@@ -1614,37 +1614,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/outcomes/{outcome_id}/evaluations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Evaluations
-         * @description The truth history, newest first.
-         */
-        get: operations["outcomes_evaluations"];
-        put?: never;
-        /**
-         * Evaluate
-         * @description Record whether a claim held, at a moment (A3).
-         *
-         *     The judgement is yours; the system only asks and remembers. A *target* is
-         *     discharged once and `satisfied_at` says so; a *standard* can become false
-         *     again, so it accumulates these instead of ever being completed.
-         *
-         *     `holds` may be null — "looked, could not tell" is a different answer from
-         *     "no", and it is the one that most wants following up.
-         */
-        post: operations["outcomes_evaluate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/outcomes/{outcome_id}/tasks": {
         parameters: {
             query?: never;
@@ -3371,10 +3340,6 @@ export interface components {
             inert: boolean;
             /** Is Stale */
             is_stale: boolean;
-            /** Last Holds */
-            last_holds?: boolean | null;
-            /** Last Judged At */
-            last_judged_at?: Instant | null;
             /** Latest At */
             latest_at: Instant | null;
             /** Latest Value */
@@ -4843,53 +4808,6 @@ export interface components {
             /** Target Min */
             target_min?: number | null;
         };
-        /**
-         * OutcomeEvaluationCreate
-         * @description One judgement of whether a claim held.
-         *
-         *     `evaluated_at` defaults to now; supplying it is for recording a judgement
-         *     made at a review you are writing up afterwards.
-         */
-        OutcomeEvaluationCreate: {
-            /** Evaluated At */
-            evaluated_at?: Instant | null;
-            /** Holds */
-            holds?: boolean | null;
-            /** Note */
-            note?: string | null;
-        };
-        /** OutcomeEvaluationRead */
-        OutcomeEvaluationRead: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: Instant;
-            /**
-             * Evaluated At
-             * Format: date-time
-             */
-            evaluated_at: Instant;
-            /** Holds */
-            holds: boolean | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Note */
-            note: string | null;
-            /**
-             * Outcome Id
-             * Format: uuid
-             */
-            outcome_id: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: Instant;
-        };
         /** OutcomeRead */
         OutcomeRead: {
             /** Baseline */
@@ -5453,8 +5371,6 @@ export interface components {
             awaiting_me: components["schemas"]["DashRow"][];
             /** Awaiting Them */
             awaiting_them: components["schemas"]["DashRow"][];
-            /** Claims Awaiting Evaluation */
-            claims_awaiting_evaluation: components["schemas"]["DashRow"][];
             /** Completed With Open Tasks */
             completed_with_open_tasks: components["schemas"]["DashRow"][];
             /** Conditions Without Protocol */
@@ -10048,72 +9964,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Evaluation"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    outcomes_evaluations: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                outcome_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OutcomeEvaluationRead"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    outcomes_evaluate: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                outcome_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OutcomeEvaluationCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OutcomeEvaluationRead"];
                 };
             };
             /** @description Validation Error */

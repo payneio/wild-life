@@ -128,14 +128,23 @@ columns because they fail separately.
 performed. Satisfaction follows **monotonicity, not altitude**: a monotonic claim
 ("the paper is published") is satisfied at a moment and stays satisfied; a
 non-monotonic one ("no important relationship neglected", "LDL under 100") has a
-truth history, is evaluated by metric or at review, and is never completed.
+truth history — its metric's readings — and is never completed.
 Altitude does not decide which — areas attract non-monotonic claims only because
 areas never end.
 
-**An outcome must be evaluable to be live.** One with neither a metric nor a
-review cadence is *inert*: nothing can ever change its truth value. Inert claims
-are permitted — a claim you cannot yet measure is worth capturing — but they are
-reported as inert rather than carried silently among claims that mean something.
+**An outcome's truth has one writer: its metric.** A judgement you would make is
+a reading too — a rating you record, 1–10 against a threshold, is a metric like
+any other — so there is no second verdict beside the number to disagree with it.
+This follows patient-reported outcome measures ([PROMIS](https://www.healthmeasures.net/explore-measurement-systems/promis)),
+where a person rating their own state is the instrument, and it buys what a bare
+"holds / doesn't" never had: a trend. "Couldn't tell" is not kept as an answer;
+an outcome that keeps resisting a rating is usually two outcomes in one sentence,
+and splitting it is the remedy.
+
+**An outcome must be evaluable to be live.** One with no metric is *inert*:
+nothing can ever change its truth value. Inert outcomes are permitted — one you
+cannot yet measure is worth capturing — but they are reported as inert rather
+than carried silently among outcomes that mean something.
 
 **Contribution is not satisfaction.** A task may serve one or more outcomes, M:N
 and optional; not everything you do serves a declared end. Drafting, editing and

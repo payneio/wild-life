@@ -2,8 +2,8 @@
 
 S20: a review starts from the period since the last one, so the scope must be
 able to say when that was. S9: a lapse is findable from the effort, and a pause
-you declared reads differently from a silence. S18/S19: a claim says how you
-last judged it, and whether anything could ever change its truth.
+you declared reads differently from a silence. S19: an outcome says whether
+anything could ever change its truth.
 
 Needs the castle Postgres; rows carry the ZZ- prefix.
 """
@@ -97,47 +97,57 @@ def test_a_silence_is_counted_and_a_pause_is_not(
         client.delete(f"/areas/{area['id']}", headers=h)
 
 
-def test_a_claim_says_how_it_was_judged_and_whether_it_can_be(
+def test_an_outcome_with_no_metric_is_inert(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
+    """S19. A judgement you would make is a metric too — a self-rating — so an
+    outcome with none can never change its truth."""
     h = auth_headers
-    quiet = _post(client, h, "/areas", name=f"{MARK} no cadence")
-    watched = _post(
-        client, h, "/areas", name=f"{MARK} weekly", review_frequency="weekly"
+    area = _post(client, h, "/areas", name=f"{MARK} inert area")
+    metric = _post(
+        client,
+        h,
+        "/metrics",
+        name=f"{MARK} calm, 1-10",
+        entity_type="area",
+        entity_id=area["id"],
     )
-    inert = _post(
+    bare = _post(
         client,
         h,
         "/outcomes",
-        statement=f"{MARK} nothing asks",
+        statement=f"{MARK} nothing measures this",
         kind="standard",
         entity_type="area",
-        entity_id=quiet["id"],
+        entity_id=area["id"],
     )
-    live = _post(
+    rated = _post(
         client,
         h,
         "/outcomes",
-        statement=f"{MARK} asked weekly",
+        statement=f"{MARK} calm at home",
         kind="standard",
         entity_type="area",
-        entity_id=watched["id"],
+        entity_id=area["id"],
+        metric_id=metric["id"],
+        target_min=6,
     )
     try:
-        assert client.get(f"/outcomes/{inert['id']}/evaluation", headers=h).json()[
+        assert client.get(f"/outcomes/{bare['id']}/evaluation", headers=h).json()[
             "inert"
         ]
-        got = client.get(f"/outcomes/{live['id']}/evaluation", headers=h).json()
-        assert got["inert"] is False and got["last_judged_at"] is None
-        _post(client, h, f"/outcomes/{live['id']}/evaluations", holds=None)
-        got = client.get(f"/outcomes/{live['id']}/evaluation", headers=h).json()
-        assert got["last_judged_at"] is not None
-        assert got["last_holds"] is None, "couldn't tell is an answer, not a no"
+        got = client.get(f"/outcomes/{rated['id']}/evaluation", headers=h).json()
+        assert got["inert"] is False
+        # The judgement endpoints are gone: the metric is the one writer.
+        r = client.post(
+            f"/outcomes/{rated['id']}/evaluations", headers=h, json={"holds": True}
+        )
+        assert r.status_code in (404, 405)
     finally:
-        for o in (inert, live):
+        for o in (bare, rated):
             client.delete(f"/outcomes/{o['id']}", headers=h)
-        for a in (quiet, watched):
-            client.delete(f"/areas/{a['id']}", headers=h)
+        client.delete(f"/metrics/{metric['id']}", headers=h)
+        client.delete(f"/areas/{area['id']}", headers=h)
 
 
 def test_outcomes_around_read_the_tree_both_ways(

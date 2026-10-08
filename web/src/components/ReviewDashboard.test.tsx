@@ -30,7 +30,6 @@ const empty = Object.fromEntries(
     "stalled_efforts",
     "unexamined_scopes",
     "inert_objectives",
-    "claims_awaiting_evaluation",
     "awaiting_me",
     "awaiting_them",
     "overdue_entries",

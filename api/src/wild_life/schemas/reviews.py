@@ -78,11 +78,6 @@ class ReviewDashboard(BaseModel):
     # Claims nothing can ever evaluate: no metric, and no cadence anywhere above
     # them to be judged at.
     inert_objectives: list[DashRow]
-    # Standing claims whose last judgement is older than their scope's cadence.
-    # A standard is never completed, so what it needs is a prompt rather than a
-    # deadline — and a review is where the prompt belongs, because looking at a
-    # scope *is* when its claims get a truth value.
-    claims_awaiting_evaluation: list[DashRow]
     # What is owed between parties, read from docket rather than from three
     # tables that disagreed. `docket_reachable` is reported because an empty
     # inbox and an unanswerable question are different facts, and a review that

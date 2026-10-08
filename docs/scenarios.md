@@ -188,15 +188,14 @@ looked at — because they are different failures with different remedies.
 
 **S18 · The claim that is never done.** "No important relationship neglected." It
 is true or false today and can become false again.
-*Must work:* answer it in one click, with three answers available — holds,
-doesn't, can't tell — and have the answer join a history rather than close
-anything.
+*Must work:* record how it stands in one gesture from where you are looking at
+it — a rating you give it is a reading like any other — and have the reading join
+a history, with a trend, rather than close anything.
 *Guards:* a claim with a deadline, which is the wrong prompt for something never
-done; and "can't tell" collapsed into "no", which hides the claims that are badly
-worded.
+done; and a second verdict beside the metric that can disagree with it — the
+holds / doesn't / can't-tell judgements, retired 2026-10-07, would have.
 
-**S19 · The objective nothing can measure.** You capture a claim with neither a
-metric nor a review cadence.
+**S19 · The objective nothing can measure.** You capture a claim with no metric.
 *Must work:* keep it, and report it as inert — nothing can ever change its truth
 value — rather than carry it silently among claims that mean something.
 

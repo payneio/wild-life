@@ -7,12 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life.attention import Attention, scope_ref
 from wild_life.db.session import get_session
 from wild_life.derivations import series_for
 from wild_life.models.intentions import TaskObjective
 from wild_life.models.metrics import Metric, MetricEntry
-from wild_life.models.outcomes import Outcome, OutcomeEvaluation
+from wild_life.models.outcomes import Outcome
 from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
 from wild_life.record_moments import record_finish
@@ -20,8 +19,6 @@ from wild_life.schemas.tasks import TaskRead
 from wild_life.schemas.outcomes import (
     Evaluation,
     OutcomeCreate,
-    OutcomeEvaluationCreate,
-    OutcomeEvaluationRead,
     OutcomeRead,
     OutcomeUpdate,
 )
@@ -130,27 +127,10 @@ async def evaluate_outcome(
     if outcome.by_when is not None:
         result["days_remaining"] = (outcome.by_when - today).days
 
-    # The judgement history's newest entry: what S18 answers in one click, and
-    # what a claim with no metric has instead of a reading.
-    last = (
-        await session.execute(
-            select(OutcomeEvaluation)
-            .where(OutcomeEvaluation.outcome_id == outcome_id)
-            .order_by(OutcomeEvaluation.evaluated_at.desc())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    if last is not None:
-        result["last_judged_at"] = last.evaluated_at
-        result["last_holds"] = last.holds
-
     if outcome.metric_id is None:
-        # S19: with no metric, only a review can change its truth — and with
-        # no cadence on its scope or above, nothing will ever ask.
-        att = await Attention.load(session)
-        result["inert"] = (
-            att.cadence(scope_ref(outcome.entity_type, outcome.entity_id)) is None
-        )
+        # S19: nothing can ever change its truth. A judgement you would make
+        # is a metric too — a rating you record — so no metric means inert.
+        result["inert"] = True
         return result
 
     metric = await session.get(Metric, outcome.metric_id)
@@ -248,62 +228,10 @@ async def evaluate_outcome(
 router.include_router(extra)
 
 
-evaluations = APIRouter(prefix="/outcomes", tags=["outcomes"])
+served = APIRouter(prefix="/outcomes", tags=["outcomes"])
 
 
-@evaluations.post(
-    "/{outcome_id}/evaluations",
-    response_model=OutcomeEvaluationRead,
-    status_code=status.HTTP_201_CREATED,
-    operation_id="outcomes_evaluate",
-)
-async def evaluate(
-    outcome_id: UUID,
-    payload: OutcomeEvaluationCreate,
-    session: AsyncSession = Depends(get_session),
-) -> OutcomeEvaluation:
-    """Record whether a claim held, at a moment (A3).
-
-    The judgement is yours; the system only asks and remembers. A *target* is
-    discharged once and `satisfied_at` says so; a *standard* can become false
-    again, so it accumulates these instead of ever being completed.
-
-    `holds` may be null — "looked, could not tell" is a different answer from
-    "no", and it is the one that most wants following up.
-    """
-    outcome = await session.get(Outcome, outcome_id)
-    if outcome is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    row = OutcomeEvaluation(
-        outcome_id=outcome_id,
-        evaluated_at=payload.evaluated_at or datetime.now(timezone.utc),
-        holds=payload.holds,
-        note=payload.note,
-    )
-    session.add(row)
-    await session.flush()
-    await session.refresh(row)
-    return row
-
-
-@evaluations.get(
-    "/{outcome_id}/evaluations",
-    response_model=list[OutcomeEvaluationRead],
-    operation_id="outcomes_evaluations",
-)
-async def list_evaluations(
-    outcome_id: UUID, session: AsyncSession = Depends(get_session)
-) -> list[OutcomeEvaluation]:
-    """The truth history, newest first."""
-    rows = await session.execute(
-        select(OutcomeEvaluation)
-        .where(OutcomeEvaluation.outcome_id == outcome_id)
-        .order_by(OutcomeEvaluation.evaluated_at.desc())
-    )
-    return list(rows.scalars().all())
-
-
-@evaluations.get(
+@served.get(
     "/{outcome_id}/tasks", response_model=list[TaskRead], operation_id="outcomes_tasks"
 )
 async def outcome_tasks(
@@ -329,4 +257,4 @@ async def outcome_tasks(
     return list(rows.scalars().all())
 
 
-router.include_router(evaluations)
+router.include_router(served)

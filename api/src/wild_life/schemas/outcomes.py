@@ -82,13 +82,9 @@ class Evaluation(BaseModel):
     """
 
     state: str
-    #: Nothing can ever change this claim's truth: no metric, and no review
-    #: cadence on its scope or above it. Permitted and reported (S19).
+    #: Nothing can ever change this outcome's truth: it has no metric.
+    #: Permitted and reported (S19); a self-rating is a metric too.
     inert: bool = False
-    #: Your latest judgement of it, for claims judged at review (S18): whether it
-    #: held — null for "looked, couldn't tell" — and when. Both null if never.
-    last_judged_at: datetime | None = None
-    last_holds: bool | None = None
     # The reading the verdict rests on.
     latest_value: float | None
     latest_at: datetime | None
@@ -106,23 +102,3 @@ class Evaluation(BaseModel):
     pace_actual: float | None
     # How much work claims to be moving this.
     advanced_by: int
-
-
-class OutcomeEvaluationCreate(BaseModel):
-    """One judgement of whether a claim held.
-
-    `evaluated_at` defaults to now; supplying it is for recording a judgement
-    made at a review you are writing up afterwards.
-    """
-
-    evaluated_at: datetime | None = None
-    #: Null means "looked, could not tell" — kept apart from "no" on purpose.
-    holds: bool | None = None
-    note: str | None = None
-
-
-class OutcomeEvaluationRead(Entity):
-    outcome_id: uuid.UUID
-    evaluated_at: datetime
-    holds: bool | None
-    note: str | None

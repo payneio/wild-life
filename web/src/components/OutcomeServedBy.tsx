@@ -13,9 +13,9 @@ import { useField } from "@/components/record/context"
 export function OutcomeServedBy() {
   const { value } = useField("served_by")
   const refs = (value as string[] | undefined) ?? []
-  if (refs.length === 0) {
-    return <p className="text-xs text-slate-400">No filed work serves this yet.</p>
-  }
+  // Silent when empty: `OutcomeTasks` beside it says "nothing serves this yet"
+  // once, and two empty lines said it twice.
+  if (refs.length === 0) return null
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
       {refs.map((ref) => {

@@ -2154,29 +2154,6 @@
             "title": "Is Stale",
             "type": "boolean"
           },
-          "last_holds": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Holds"
-          },
-          "last_judged_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Judged At"
-          },
           "latest_at": {
             "anyOf": [
               {
@@ -7095,109 +7072,6 @@
         "title": "OutcomeCreate",
         "type": "object"
       },
-      "OutcomeEvaluationCreate": {
-        "description": "One judgement of whether a claim held.\n\n`evaluated_at` defaults to now; supplying it is for recording a judgement\nmade at a review you are writing up afterwards.",
-        "properties": {
-          "evaluated_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Evaluated At"
-          },
-          "holds": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Holds"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          }
-        },
-        "title": "OutcomeEvaluationCreate",
-        "type": "object"
-      },
-      "OutcomeEvaluationRead": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "evaluated_at": {
-            "format": "date-time",
-            "title": "Evaluated At",
-            "type": "string"
-          },
-          "holds": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Holds"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Note"
-          },
-          "outcome_id": {
-            "format": "uuid",
-            "title": "Outcome Id",
-            "type": "string"
-          },
-          "updated_at": {
-            "format": "date-time",
-            "title": "Updated At",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "created_at",
-          "updated_at",
-          "outcome_id",
-          "evaluated_at",
-          "holds",
-          "note"
-        ],
-        "title": "OutcomeEvaluationRead",
-        "type": "object"
-      },
       "OutcomeRead": {
         "properties": {
           "baseline": {
@@ -9153,13 +9027,6 @@
             "title": "Awaiting Them",
             "type": "array"
           },
-          "claims_awaiting_evaluation": {
-            "items": {
-              "$ref": "#/components/schemas/DashRow"
-            },
-            "title": "Claims Awaiting Evaluation",
-            "type": "array"
-          },
           "completed_with_open_tasks": {
             "items": {
               "$ref": "#/components/schemas/DashRow"
@@ -9277,7 +9144,6 @@
           "stalled_efforts",
           "unexamined_scopes",
           "inert_objectives",
-          "claims_awaiting_evaluation",
           "docket_reachable",
           "awaiting_me",
           "awaiting_them",
@@ -17734,106 +17600,6 @@
           }
         },
         "summary": "Evaluate Outcome",
-        "tags": [
-          "outcomes"
-        ]
-      }
-    },
-    "/outcomes/{outcome_id}/evaluations": {
-      "get": {
-        "description": "The truth history, newest first.",
-        "operationId": "outcomes_evaluations",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "outcome_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Outcome Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/OutcomeEvaluationRead"
-                  },
-                  "title": "Response Outcomes Evaluations",
-                  "type": "array"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "List Evaluations",
-        "tags": [
-          "outcomes"
-        ]
-      },
-      "post": {
-        "description": "Record whether a claim held, at a moment (A3).\n\nThe judgement is yours; the system only asks and remembers. A *target* is\ndischarged once and `satisfied_at` says so; a *standard* can become false\nagain, so it accumulates these instead of ever being completed.\n\n`holds` may be null \u2014 \"looked, could not tell\" is a different answer from\n\"no\", and it is the one that most wants following up.",
-        "operationId": "outcomes_evaluate",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "outcome_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Outcome Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/OutcomeEvaluationCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OutcomeEvaluationRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Evaluate",
         "tags": [
           "outcomes"
         ]
