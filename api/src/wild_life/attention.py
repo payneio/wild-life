@@ -109,7 +109,11 @@ class Attention:
         for r in reviews:
             if r.completed_at is None:
                 continue
-            when = r.completed_at.date()
+            # The day you were in, not the day UTC was in: a review finished
+            # on a Pacific evening is already tomorrow in UTC, which dated the
+            # examination a day ahead and its overdue a day short (S7). Local
+            # here as in `derivations`, compared against `date.today()`.
+            when = r.completed_at.astimezone().date()
             for ref in r.entities_reviewed or []:
                 if ref not in examined or examined[ref] < when:
                     examined[ref] = when

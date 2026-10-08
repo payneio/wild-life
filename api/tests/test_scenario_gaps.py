@@ -548,7 +548,8 @@ class TestExaminingAScope:
         # walks, so a round-trip that stopped here would prove only that a text
         # array can hold text.
         assert Attention.examined_from([_Reviewed(after)]) == {
-            ref: datetime.fromisoformat(after["completed_at"]).date()
+            # The day you were in — local, not UTC's (S7).
+            ref: datetime.fromisoformat(after["completed_at"]).astimezone().date()
         }
 
     def test_an_open_review_examines_nothing(

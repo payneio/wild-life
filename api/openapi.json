@@ -6873,6 +6873,47 @@
         "title": "OrganizationUpdate",
         "type": "object"
       },
+      "OutcomeAround": {
+        "properties": {
+          "home_id": {
+            "format": "uuid",
+            "title": "Home Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "home_type": {
+            "enum": [
+              "area",
+              "effort"
+            ],
+            "title": "Home Type",
+            "type": "string"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/OutcomeRead"
+          },
+          "relation": {
+            "enum": [
+              "part_of",
+              "inside"
+            ],
+            "title": "Relation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relation",
+          "home_type",
+          "home_id",
+          "home_name",
+          "outcome"
+        ],
+        "title": "OutcomeAround",
+        "type": "object"
+      },
       "OutcomeCreate": {
         "properties": {
           "baseline": {
@@ -19766,6 +19807,67 @@
         "summary": "Search",
         "tags": [
           "search"
+        ]
+      }
+    },
+    "/standing/outcomes-around/{scope_type}/{scope_id}": {
+      "get": {
+        "description": "Outcomes bearing on a scope that are not homed on it, nearest first.",
+        "operationId": "standing_outcomes_around",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scope_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "area",
+                "effort"
+              ],
+              "title": "Scope Type",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "scope_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Scope Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutcomeAround"
+                  },
+                  "title": "Response Standing Outcomes Around",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Outcomes Around",
+        "tags": [
+          "standing"
         ]
       }
     },

@@ -2,7 +2,6 @@ import { useState } from "react"
 import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { EffortBoard } from "@/components/detail/planning"
-import { EffortOutcomesAround } from "@/components/EffortOutcomesAround"
 import { OutcomesHere } from "@/components/OutcomesHere"
 import { Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
@@ -76,8 +75,6 @@ export function EffortDetail({ entity, onClose }: { entity: Entity; onClose: () 
       }
     >
       <EffortBoard entity={entity} />
-      {/* The claims filed above and beneath this one. */}
-      <EffortOutcomesAround effort={effort} />
       <ScopeContents def={REGISTRY.effort} entity={entity} type="effort" />
     </Record>
   )

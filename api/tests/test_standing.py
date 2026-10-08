@@ -138,3 +138,57 @@ def test_a_claim_says_how_it_was_judged_and_whether_it_can_be(
             client.delete(f"/outcomes/{o['id']}", headers=h)
         for a in (quiet, watched):
             client.delete(f"/areas/{a['id']}", headers=h)
+
+
+def test_outcomes_around_read_the_tree_both_ways(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S16: from any rung, the outcomes the work around it answers to."""
+    h = auth_headers
+    area = _post(client, h, "/areas", name=f"{MARK} tree area")
+    parent = _post(client, h, "/efforts", name=f"{MARK} parent", area_id=area["id"])
+    child = _post(client, h, "/efforts", name=f"{MARK} child", parent_id=parent["id"])
+    made = [
+        _post(
+            client,
+            h,
+            "/outcomes",
+            statement=f"{MARK} of {name}",
+            kind=kind,
+            entity_type=typ,
+            entity_id=row["id"],
+        )
+        for name, typ, row, kind in (
+            ("area", "area", area, "standard"),
+            ("parent", "effort", parent, "target"),
+            ("child", "effort", child, "target"),
+        )
+    ]
+    try:
+        up = client.get(
+            f"/standing/outcomes-around/effort/{child['id']}", headers=h
+        ).json()
+        assert [(r["relation"], r["home_name"]) for r in up] == [
+            ("part_of", f"{MARK} parent"),
+            ("part_of", f"{MARK} tree area"),
+        ]
+        down = client.get(
+            f"/standing/outcomes-around/effort/{parent['id']}", headers=h
+        ).json()
+        assert [(r["relation"], r["outcome"]["statement"]) for r in down] == [
+            ("part_of", f"{MARK} of area"),
+            ("inside", f"{MARK} of child"),
+        ]
+        whole = client.get(
+            f"/standing/outcomes-around/area/{area['id']}", headers=h
+        ).json()
+        assert {r["outcome"]["statement"] for r in whole} == {
+            f"{MARK} of parent",
+            f"{MARK} of child",
+        }
+    finally:
+        for o in made:
+            client.delete(f"/outcomes/{o['id']}", headers=h)
+        client.delete(f"/efforts/{child['id']}", headers=h)
+        client.delete(f"/efforts/{parent['id']}", headers=h)
+        client.delete(f"/areas/{area['id']}", headers=h)

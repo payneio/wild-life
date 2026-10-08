@@ -46,10 +46,10 @@ export function ClaimsToJudge({ rows }: { rows: DashRow[] }) {
     <Card className="p-3">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-          Claims to judge
+          Outcomes to judge
         </h3>
         <span className="text-[11px] text-slate-400">
-          standing claims, not targets — they are never done
+          standards you keep, not targets — they are never done
         </span>
       </div>
       <ul className="space-y-1">

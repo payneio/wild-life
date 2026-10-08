@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, HelpCircle, Plus, X } from "lucide-react"
 import { apiClient } from "@/services/api/client"
 import { outcomes } from "@/services/api/hooks"
+import { useOutcomesAround } from "@/services/api/standing"
 import { byLifecycle } from "@/services/api/lifecycle"
 import { routeFor } from "@/services/api/routes"
 import { agoLabel, type Instant } from "@/lib/date"
@@ -60,7 +61,7 @@ export function OutcomesHere({
     <section className="space-y-1.5">
       <div className="flex items-center justify-between">
         <h3 className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-          What must be true
+          Outcomes
         </h3>
         <button
           type="button"
@@ -71,13 +72,14 @@ export function OutcomesHere({
         </button>
       </div>
       {rows.length === 0 && !adding && (
-        <p className="text-sm text-slate-400">No claims yet.</p>
+        <p className="text-sm text-slate-400">None yet.</p>
       )}
       <ul className="space-y-1">
         {rows.map((o) => (
           <OutcomeLine key={o.id} outcome={o} />
         ))}
       </ul>
+      <OutcomesAround type={type} id={id} />
       {adding && (
         <input
           autoFocus
@@ -87,11 +89,79 @@ export function OutcomesHere({
             if (e.key === "Enter") add()
             if (e.key === "Escape") setAdding(false)
           }}
-          placeholder={kind === "standard" ? "A standard to hold…" : "Something to make true…"}
+          placeholder={kind === "standard" ? "A standard to keep…" : "Something to make true…"}
           className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm outline-none focus:border-indigo-400"
         />
       )}
     </section>
+  )
+}
+
+/**
+ * The outcomes this scope's work answers to without owning: those of what it
+ * is part of — the efforts above it, its area — and of the efforts inside it.
+ * An outcome has one home; these are homes elsewhere in the tree, seen from
+ * here (S16). The nearest thing it is part of is shown in full, since that is
+ * what this work most directly serves; anything further up, and each effort
+ * inside, folds to one line — an area's outcomes would otherwise repeat in
+ * full on every effort beneath it.
+ */
+function OutcomesAround({ type, id }: { type: "area" | "effort"; id: string }) {
+  const { data } = useOutcomesAround(type, id)
+  const [opened, setOpened] = useState<Set<string>>(new Set())
+  if (!data || data.length === 0) return null
+  const groups: { relation: string; homeType: string; homeId: string; name: string; rows: Outcome[] }[] = []
+  for (const r of data) {
+    const last = groups.at(-1)
+    if (last && last.homeId === r.home_id) last.rows.push(r.outcome as Outcome)
+    else
+      groups.push({
+        relation: r.relation,
+        homeType: r.home_type,
+        homeId: r.home_id,
+        name: r.home_name,
+        rows: [r.outcome as Outcome],
+      })
+  }
+  const nearest = groups.find((g) => g.relation === "part_of")?.homeId
+  return (
+    <div className="space-y-2 pt-1">
+      {groups.map((g) => {
+        const home = (
+          <Link
+            to={routeFor(g.homeType as "area" | "effort", g.homeId) ?? "#"}
+            className="hover:text-slate-700 hover:underline"
+          >
+            {g.name}
+          </Link>
+        )
+        const word = g.relation === "part_of" ? "Part of" : "In"
+        if (g.homeId !== nearest && !opened.has(g.homeId)) {
+          return (
+            <button
+              key={g.homeId}
+              type="button"
+              onClick={() => setOpened((s) => new Set(s).add(g.homeId))}
+              className="block text-xs text-slate-400 hover:text-slate-600"
+            >
+              {word} {g.name} · {g.rows.length} {g.rows.length === 1 ? "outcome" : "outcomes"} ›
+            </button>
+          )
+        }
+        return (
+          <div key={g.homeId} className="space-y-1">
+            <div className="text-xs text-slate-400">
+              {word} {home}
+            </div>
+            <ul className="space-y-1 opacity-80">
+              {g.rows.map((o) => (
+                <OutcomeLine key={o.id} outcome={o} />
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

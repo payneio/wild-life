@@ -124,11 +124,11 @@ class TestOnlyCompletedReviewsExamine:
 
     def test_the_latest_completed_review_wins(self) -> None:
         older = SimpleNamespace(
-            completed_at=datetime(2026, 7, 1, tzinfo=timezone.utc),
+            completed_at=datetime(2026, 7, 1, 12, tzinfo=timezone.utc),
             entities_reviewed=["area:x"],
         )
         newer = SimpleNamespace(
-            completed_at=datetime(2026, 7, 30, tzinfo=timezone.utc),
+            completed_at=datetime(2026, 7, 30, 12, tzinfo=timezone.utc),
             entities_reviewed=["area:x"],
         )
         assert Attention.examined_from([newer, older]) == {"area:x": date(2026, 7, 30)}

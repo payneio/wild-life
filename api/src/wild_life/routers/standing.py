@@ -7,6 +7,9 @@ Two readings a scope's own page needs and nothing exposed:
   for the review dashboard and kept them there, so a scope could not say of
   itself that nobody had looked at it, and starting its review could not cover
   "the period since the last one".
+- **Outcomes around** (S16): the outcomes of what a scope is part of — the
+  efforts above it and its area — and of the efforts inside it. An outcome
+  has one home; this is that home seen from elsewhere in the tree.
 - **Routine standing** (S9): for each routine the scope holds, whether it is live
   today, when it was last done, and how many expected days have passed in
   silence since. A declared pause reads as not live; a silence reads as missed —
@@ -19,12 +22,16 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, or_, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import rules
 from wild_life.attention import Attention, scope_ref
 from wild_life.db.session import get_session
+from wild_life.schemas.outcomes import OutcomeRead
+from wild_life.hierarchy import efforts_in_area, efforts_under
+from wild_life.models.core import Area, Effort
+from wild_life.models.outcomes import Outcome
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
 
@@ -175,3 +182,85 @@ async def routine_standing(
             )
         )
     return out
+
+
+class OutcomeAround(BaseModel):
+    #: `part_of`: homed on something this scope sits inside. `inside`: homed on
+    #: an effort inside this scope.
+    relation: Literal["part_of", "inside"]
+    home_type: Literal["area", "effort"]
+    home_id: uuid.UUID
+    home_name: str
+    outcome: OutcomeRead
+
+
+@router.get(
+    "/outcomes-around/{scope_type}/{scope_id}",
+    response_model=list[OutcomeAround],
+    operation_id="standing_outcomes_around",
+)
+async def outcomes_around(
+    scope_type: Literal["area", "effort"],
+    scope_id: uuid.UUID,
+    session: AsyncSession = Depends(get_session),
+) -> list[OutcomeAround]:
+    """Outcomes bearing on a scope that are not homed on it, nearest first."""
+    homes: list[tuple[str, str, uuid.UUID, str]] = []  # relation, type, id, name
+    if scope_type == "effort":
+        cur = await session.get(Effort, scope_id)
+        if cur is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+        seen = {cur.id}
+        # Up the tree to the area: a handful of rows, and the walk stops at it.
+        while cur.parent_id is not None and cur.parent_id not in seen:
+            cur = await session.get(Effort, cur.parent_id)
+            if cur is None:
+                break
+            seen.add(cur.id)
+            homes.append(("part_of", "effort", cur.id, cur.name))
+        if cur is not None and cur.area_id is not None:
+            area = await session.get(Area, cur.area_id)
+            if area is not None:
+                homes.append(("part_of", "area", area.id, area.name))
+        inside = efforts_under(scope_id)
+    else:
+        if await session.get(Area, scope_id) is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+        inside = efforts_in_area(scope_id)
+    for e in (
+        await session.execute(
+            select(Effort)
+            .where(Effort.id.in_(inside), Effort.id != scope_id)
+            .order_by(Effort.position, Effort.name)
+        )
+    ).scalars():
+        homes.append(("inside", "effort", e.id, e.name))
+
+    if not homes:
+        return []
+    found = (
+        await session.execute(
+            select(Outcome).where(
+                or_(
+                    *(
+                        and_(Outcome.entity_type == t, Outcome.entity_id == i)
+                        for _, t, i, _ in homes
+                    )
+                )
+            )
+        )
+    ).scalars()
+    by_home: dict[uuid.UUID, list[Outcome]] = {}
+    for o in found:
+        by_home.setdefault(o.entity_id, []).append(o)
+    return [
+        OutcomeAround(
+            relation=rel,
+            home_type=t,
+            home_id=i,
+            home_name=name,
+            outcome=OutcomeRead.model_validate(o),
+        )
+        for rel, t, i, name in homes
+        for o in by_home.get(i, [])
+    ]

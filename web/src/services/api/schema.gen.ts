@@ -2221,6 +2221,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/standing/outcomes-around/{scope_type}/{scope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outcomes Around
+         * @description Outcomes bearing on a scope that are not homed on it, nearest first.
+         */
+        get: operations["standing_outcomes_around"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/standing/routines": {
         parameters: {
             query?: never;
@@ -4755,6 +4775,27 @@ export interface components {
             unit?: string | null;
             /** Website */
             website?: string | null;
+        };
+        /** OutcomeAround */
+        OutcomeAround: {
+            /**
+             * Home Id
+             * Format: uuid
+             */
+            home_id: string;
+            /** Home Name */
+            home_name: string;
+            /**
+             * Home Type
+             * @enum {string}
+             */
+            home_type: "area" | "effort";
+            outcome: components["schemas"]["OutcomeRead"];
+            /**
+             * Relation
+             * @enum {string}
+             */
+            relation: "part_of" | "inside";
         };
         /** OutcomeCreate */
         OutcomeCreate: {
@@ -11475,6 +11516,38 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     }[];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    standing_outcomes_around: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_type: "area" | "effort";
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeAround"][];
                 };
             };
             /** @description Validation Error */

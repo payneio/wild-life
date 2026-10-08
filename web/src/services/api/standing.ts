@@ -4,6 +4,7 @@ import type { components } from "@/services/api/schema.gen"
 
 export type ScopeAttention = components["schemas"]["ScopeAttention"]
 export type RoutineStanding = components["schemas"]["RoutineStanding"]
+export type OutcomeAround = components["schemas"]["OutcomeAround"]
 
 /** How far back the API counts silence (`routers/standing.LOOKBACK_DAYS`). */
 export const LOOKBACK_DAYS = 60
@@ -23,5 +24,14 @@ export function useRoutineStanding(type: "area" | "effort", id: string) {
     // Under "routines" so logging a step refreshes it.
     queryKey: ["routines", "standing", type, id],
     queryFn: () => apiClient.get<RoutineStanding[]>(`/standing/routines?${type}_id=${id}`),
+  })
+}
+
+/** Outcomes of what a scope is part of, and of the efforts inside it — nearest first. */
+export function useOutcomesAround(type: "area" | "effort", id: string) {
+  return useQuery({
+    // Under "outcomes", so adding or judging one refreshes it.
+    queryKey: ["outcomes", "around", type, id],
+    queryFn: () => apiClient.get<OutcomeAround[]>(`/standing/outcomes-around/${type}/${id}`),
   })
 }
