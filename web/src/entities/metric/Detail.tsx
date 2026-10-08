@@ -70,7 +70,11 @@ export function MetricDetail({ entity, onClose }: { entity: Entity; onClose: () 
         {!derived && <F.Text field="data_source" label="Data source" />}
         {/* How to read the instrument — a lab's phrasing, or the scale you
             defined. Without it a bare number on the chart means nothing. */}
-        <F.Textarea field="scale" label="How to read it" />
+        <F.Textarea
+          field="scale"
+          label="How to read it"
+          placeholder="A lab's phrasing — or, for a rating, what each end means: 1 = …, 10 = …"
+        />
       </RecordSection>
     </Record>
   )

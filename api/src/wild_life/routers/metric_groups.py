@@ -1,4 +1,4 @@
-"""Routes for metric groups, their membership, and the readings they produce."""
+"""Routes for panels (metric groups), their membership, and the readings they produce."""
 
 from collections import defaultdict
 from uuid import UUID
@@ -56,7 +56,7 @@ nested = APIRouter(prefix="/metric-groups", tags=["metric-groups"])
 async def _group_or_404(session: AsyncSession, group_id: UUID) -> MetricGroup:
     group = await session.get(MetricGroup, group_id)
     if group is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Metric group not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Panel not found")
     return group
 
 

@@ -13,7 +13,7 @@ export const ROUTE_BY_TYPE: Partial<Record<EntityType, string>> = {
   routine: "routines",
   outcome: "outcomes",
   metric: "metrics",
-  metric_group: "metric-groups",
+  metric_group: "panels",
   moment: "moments",
   person: "people",
   organization: "organizations",

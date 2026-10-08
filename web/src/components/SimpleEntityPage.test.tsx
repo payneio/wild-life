@@ -8,7 +8,7 @@ import { REGISTRY, defForResource } from "@/services/api/registry"
 /**
  * A capture line the server will always refuse is worse than no capture line.
  *
- * `/metrics` and `/metric-groups` rendered one for months: it accepted text,
+ * `/metrics` and `/panels` rendered one for months: it accepted text,
  * cleared on Enter, and posted `{name}` to a Create schema that also demands
  * `entity_type` and `entity_id` — 422, every time, with no other way to create
  * on the page. All 81 metrics were made elsewhere. The registry already knew

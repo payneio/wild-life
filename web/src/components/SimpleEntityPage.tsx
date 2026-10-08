@@ -82,7 +82,7 @@ export function SimpleEntityPage<T extends Entity>({
   // The registry is the object model; the display columns are a view of it.
   // Posting `columns[0].key` conflated the two, and `createRequires` — which the
   // registry already declares and the picker already honours — was invisible
-  // here. `/metrics` and `/metric-groups` are rooted at birth, so their capture
+  // here. `/metrics` and `/panels` are rooted at birth, so their capture
   // line posted `{name}` and took a 422 every time: a control that is rendered,
   // accepts text, clears on Enter, and can never succeed. Now the offer is
   // conditional on the page having what the type asks for, exactly as

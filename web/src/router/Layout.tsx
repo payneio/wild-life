@@ -72,7 +72,7 @@ const WORK: Item[] = [
 const MEASURE: Item[] = [
   { to: "/outcomes", label: "Outcomes", icon: Target },
   { to: "/metrics", label: "Metrics", icon: LineChart },
-  { to: "/metric-groups", label: "Metric groups", icon: LayoutList },
+  { to: "/panels", label: "Panels", icon: LayoutList },
   { to: "/reviews", label: "Review", icon: ClipboardCheck },
 ]
 

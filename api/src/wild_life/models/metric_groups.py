@@ -19,8 +19,10 @@ cost one act instead of one act per number.
 
 The counterpart on the doing side is `Protocol` → `Routine` → `RoutineInstance`:
 a named bundle over things that also stand alone, plus a record of each
-occurrence. Metrics stay individually addressable because an `Outcome` binds to
-one metric and a reference band is per-instrument; the group only gathers them.
+occurrence. Metrics stay individually addressable because an outcome's target
+binds to one metric and a reference band is per-instrument; the group only
+gathers them. Named *Panel* in everything a person reads — a lab's panel and a
+check-in's questions are the same shape (`api/docs/domain.md` → Occurrence).
 """
 
 import uuid

@@ -278,7 +278,7 @@ export function GroupMembers({ group }: { group: MetricGroup }) {
     >
       <div className="space-y-2">
         {ordered.length === 0 ? (
-          <EmptyState>Nothing in this group yet.</EmptyState>
+          <EmptyState>Nothing in this panel yet.</EmptyState>
         ) : (
           <ul className="divide-y divide-slate-50 text-sm">
             {ordered.map((m, i) => (

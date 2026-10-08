@@ -6,7 +6,7 @@ import { TodayPage } from "@/pages/TodayPage"
 import { CalendarPage } from "@/pages/CalendarPage"
 import { AreasPage } from "@/pages/AreasPage"
 import { EffortsPage } from "@/pages/EffortsPage"
-import { ToEffort } from "@/router/ToEffort"
+import { Moved } from "@/router/Moved"
 import { TasksPage } from "@/pages/TasksPage"
 import { OutcomesPage } from "@/pages/OutcomesPage"
 import { ReviewsPage } from "@/pages/ReviewsPage"
@@ -50,9 +50,9 @@ export const router = createBrowserRouter([
       // before the merge — in prose, a notification, a bookmark — still lands on
       // the effort it became rather than on a 404.
       { path: "programs", element: <Navigate to="/efforts" replace /> },
-      { path: "programs/:id", element: <ToEffort /> },
+      { path: "programs/:id", element: <Moved base="efforts" /> },
       { path: "projects", element: <Navigate to="/efforts" replace /> },
-      { path: "projects/:id", element: <ToEffort /> },
+      { path: "projects/:id", element: <Moved base="efforts" /> },
       { path: "tasks", element: <TasksPage /> },
       { path: "tasks/:id", element: <RecordPage entityKey="task" backTo="/tasks" backLabel="Tasks" /> },
       { path: "agents", element: <AgentsPage /> },
@@ -73,8 +73,12 @@ export const router = createBrowserRouter([
       { path: "places", element: <PlacesPage /> },
       { path: "locations/:id", element: <RecordPage entityKey="location" backTo="/locations" backLabel="Locations" /> },
       { path: "metrics", element: <MetricsPage /> },
-      { path: "metric-groups", element: <MetricGroupsPage /> },
-      { path: "metric-groups/:id", element: <RecordPage entityKey="metricGroup" backTo="/metric-groups" backLabel="Metric groups" /> },
+      // A panel: metrics read together — a lab's draw or a check-in's questions.
+      // "Metric groups" was its first name; old links still land.
+      { path: "panels", element: <MetricGroupsPage /> },
+      { path: "panels/:id", element: <RecordPage entityKey="metricGroup" backTo="/panels" backLabel="Panels" /> },
+      { path: "metric-groups", element: <Navigate to="/panels" replace /> },
+      { path: "metric-groups/:id", element: <Moved base="panels" /> },
       { path: "metrics/:id", element: <RecordPage entityKey="metric" backTo="/metrics" backLabel="Metrics" /> },
       { path: "medications", element: <MedicationsPage /> },
       { path: "medications/:id", element: <RecordPage entityKey="medication" backTo="/medications" backLabel="Medications" /> },
