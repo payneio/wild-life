@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { RoutineDetail as RoutineConsistency } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
+import { RuleTiming } from "@/components/RuleTiming"
 import { Repeat } from "lucide-react"
 import { SLOTS, WEEKDAYS } from "@/lib/slots"
 import { summarizeCadence } from "@/lib/moments"
@@ -45,6 +46,14 @@ function SeriesDetail({ entity, onClose }: { entity: Entity; onClose: () => void
         "responsible_id",
         // Written by the calendar drag that created the series.
         "name",
+        // A series is on the calendar and reads nothing: what a measurement
+        // step reads, and the two window timings, belong to regimen steps.
+        "metric_id",
+        "metric_group_id",
+        "since_last_min_days",
+        "since_last_max_days",
+        "from_start_days",
+        "from_start_window_days",
       ]}
     >
       <RecordSection>
@@ -147,11 +156,9 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
       <RoutineConsistency entity={entity} />
 
       <RecordSection title="Schedule">
-        <F.MultiSelect field="timing" label="Times of day" options={SLOTS} />
-        <F.MultiSelect field="days_of_week" label="Days (blank = every day)" options={WEEKDAYS} />
+        <RuleTiming />
         <F.MultiSelect field="preferred_days" label="Preferred days" options={WEEKDAYS} />
         <F.Text field="frequency" label="Frequency" placeholder="daily" />
-        <F.Number field="interval_days" label="Every N days" />
         <F.Text field="preferred_time" label="Preferred time" />
         <F.Date field="start_date" label="Start" />
         <F.Date field="end_date" label="End" />

@@ -46,6 +46,8 @@ def days_from_cadence(cadence: Cadence, start: date, end: date) -> set[date]:
         months = cadence.months
         day_of_month = cadence.day_of_month
         week_of_month = cadence.week_of_month
+        # A calendar cadence is never timed by a window.
+        since_last_min_days = since_last_max_days = from_start_days = None
 
     stop = min(end, cadence.end_date) if cadence.end_date else end
     out: set[date] = set()

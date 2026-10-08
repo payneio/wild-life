@@ -65,6 +65,9 @@ class RoutineStanding(BaseModel):
     #: nothing done and nothing decided. Skips leave the count: a decision is not
     #: a silence (S27).
     missed_in_a_row: int
+    #: For a step timed by a window: the day its window closed unmet. A window
+    #: has no days to count, so its lapse is a date rather than a run.
+    overdue_since: date | None
 
 
 @router.get(
@@ -123,12 +126,23 @@ async def routine_standing(
     since = today - timedelta(days=LOOKBACK_DAYS)
     # Done as each kind is met: a check-off, or a measurement step's reading.
     marks = await fulfilment.marks(session, [r for r, _ in rows], since)
+    # A step timed by a window counts from its last mark however old.
+    ever = await fulfilment.marks(
+        session, [r for r, _ in rows if rules.timed_by_window(r)], fulfilment.EVER
+    )
 
     out: list[RoutineStanding] = []
     for routine, protocol in rows:
         live = rules.is_live(routine, protocol, today, dormant)
         missed = 0
-        if live:
+        overdue_since = None
+        if live and rules.timed_by_window(routine):
+            owed = rules.window(
+                routine, protocol, ever.last_resolved(routine.id, today)
+            )
+            if owed is not None and owed.closes is not None and owed.closes < today:
+                overdue_since = owed.closes
+        elif live:
             # Walk back from yesterday — today is not over — counting expected
             # days with nothing done or decided, until one was done.
             day = today - timedelta(days=1)
@@ -150,6 +164,7 @@ async def routine_standing(
                 live=live,
                 last_done=marks.last_done.get(routine.id),
                 missed_in_a_row=missed,
+                overdue_since=overdue_since,
             )
         )
     return out

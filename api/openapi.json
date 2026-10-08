@@ -8799,6 +8799,18 @@
             ],
             "title": "Amount"
           },
+          "due_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due By"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
@@ -8923,7 +8935,8 @@
           "metric_id",
           "metric_group_id",
           "measured_at",
-          "panel_size"
+          "panel_size",
+          "due_by"
         ],
         "title": "RegimenEntry",
         "type": "object"
@@ -9565,6 +9578,28 @@
             ],
             "title": "Frequency"
           },
+          "from_start_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Start Days"
+          },
+          "from_start_window_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Start Window Days"
+          },
           "interval_days": {
             "default": 1,
             "title": "Interval Days",
@@ -9701,6 +9736,28 @@
               }
             ],
             "title": "Responsible Id"
+          },
+          "since_last_max_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Last Max Days"
+          },
+          "since_last_min_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Last Min Days"
           },
           "sort_order": {
             "default": 0,
@@ -10234,6 +10291,28 @@
             ],
             "title": "Frequency"
           },
+          "from_start_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Start Days"
+          },
+          "from_start_window_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Start Window Days"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -10359,6 +10438,28 @@
             "title": "Responsible Id",
             "type": "string"
           },
+          "since_last_max_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Last Max Days"
+          },
+          "since_last_min_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Last Min Days"
+          },
           "sort_order": {
             "title": "Sort Order",
             "type": "integer"
@@ -10459,6 +10560,10 @@
           "months",
           "day_of_month",
           "week_of_month",
+          "since_last_min_days",
+          "since_last_max_days",
+          "from_start_days",
+          "from_start_window_days",
           "timezone",
           "expected_minutes",
           "sort_order",
@@ -10511,6 +10616,18 @@
             "title": "Missed In A Row",
             "type": "integer"
           },
+          "overdue_since": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overdue Since"
+          },
           "protocol_id": {
             "anyOf": [
               {
@@ -10535,7 +10652,8 @@
           "medication_id",
           "live",
           "last_done",
-          "missed_in_a_row"
+          "missed_in_a_row",
+          "overdue_since"
         ],
         "title": "RoutineStanding",
         "type": "object"
@@ -10644,6 +10762,28 @@
               }
             ],
             "title": "Frequency"
+          },
+          "from_start_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Start Days"
+          },
+          "from_start_window_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Start Window Days"
           },
           "interval_days": {
             "anyOf": [
@@ -10799,6 +10939,28 @@
               }
             ],
             "title": "Responsible Id"
+          },
+          "since_last_max_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Last Max Days"
+          },
+          "since_last_min_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since Last Min Days"
           },
           "sort_order": {
             "anyOf": [

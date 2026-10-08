@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from "react"
 import { AffiliationsEditor } from "@/components/AffiliationsEditor"
+import { RuleTiming } from "@/components/RuleTiming"
 import { RefName } from "@/components/cells"
 import { Segmented, Sparkline } from "@/components/detail/kit"
 import { SubRecord } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
-import { SLOTS, WEEKDAYS } from "@/lib/slots"
 import { Button, EmptyState, Input, Select } from "@/components/ui/primitives"
 import {
   compareInstants,
@@ -316,9 +316,7 @@ function StepRow({
             ) : (
               <R.Text field="name" label="Name" full placeholder="e.g. Walk after dinner" />
             )}
-            <R.MultiSelect field="timing" label="Times of day" options={SLOTS} />
-            <R.MultiSelect field="days_of_week" label="Days (blank = every day)" options={WEEKDAYS} />
-            <R.Number field="interval_days" label="Every N days" placeholder="1" />
+            <RuleTiming />
             <R.Textarea field="rationale" label="Why / prescribed by" minRows={2} />
           </div>
         </SubRecord>

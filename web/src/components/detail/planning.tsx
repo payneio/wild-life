@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
-import { ArrowUpToLine, Check, ChevronDown, ChevronRight } from "lucide-react"
+import { ArrowUpToLine, Check, ChevronDown, ChevronRight, Plus } from "lucide-react"
 import { Button } from "@/components/ui/primitives"
 import { QuickCreate } from "@/components/QuickCreate"
 import { LogStepModal } from "@/components/LogStepModal"
+import { RecordSheet } from "@/components/RecordSheet"
 import {
   efforts,
   outcomes,
@@ -28,7 +29,7 @@ import { TaskBoard } from "@/components/detail/TaskBoard"
 import { daysFromToday } from "@/components/detail/dates"
 import { localDay, todayISO, ymd } from "@/lib/format"
 import { agoLabel, asDay, formatDate, type CalendarDay } from "@/lib/date"
-import { StatusBadge } from "@/components/cells"
+import { RefName, StatusBadge } from "@/components/cells"
 import { routeFor } from "@/services/api/routes"
 import { byLifecycle, isTerminal } from "@/services/api/lifecycle"
 
@@ -376,6 +377,42 @@ function ChildGroup({
 // --- Routine: consistency heatmap + streak ----------------------------------
 export function RoutineDetail({ entity }: { entity: Entity }) {
   const routine = entity as Routine
+  // A measurement step is met by its reading and has no check-offs to count:
+  // a streak of ticks would always read zero, and "Done" is refused.
+  if (routine.kind === "measurement") return <MeasurementStep routine={routine} />
+  return <CheckOffConsistency routine={routine} />
+}
+
+/** What a measurement step reads, and the one act that meets it. */
+function MeasurementStep({ routine }: { routine: Routine }) {
+  const [open, setOpen] = useState(false)
+  const panel = routine.metric_group_id
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+      <p className="text-sm text-slate-600">
+        Met by a reading of{" "}
+        <Link
+          className="font-medium text-indigo-700 hover:underline"
+          to={panel ? `/panels/${panel}` : `/metrics/${routine.metric_id}`}
+        >
+          <RefName kind={panel ? "panel" : "metric"} id={panel ?? routine.metric_id} />
+        </Link>{" "}
+        — its history lives there.
+      </p>
+      <Button onClick={() => setOpen(true)}>
+        <Plus size={16} /> Record
+      </Button>
+      <RecordSheet
+        open={open}
+        onClose={() => setOpen(false)}
+        metricId={routine.metric_id}
+        panelId={panel}
+      />
+    </div>
+  )
+}
+
+function CheckOffConsistency({ routine }: { routine: Routine }) {
   const instances = useRoutineInstances(routine.id).data ?? []
   const logStep = useLogStep()
   const [logging, setLogging] = useState(false)

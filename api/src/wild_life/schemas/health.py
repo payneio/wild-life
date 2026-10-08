@@ -154,3 +154,6 @@ class RegimenEntry(BaseModel):
     measured_at: datetime | None
     #: How many metrics the panel asks for — "Weekly check-in · 12" (S52).
     panel_size: int | None
+    #: For a step timed by a window, the day it is owed by; past it, overdue.
+    #: Null for a calendar step, which is owed on the day it is listed.
+    due_by: date | None

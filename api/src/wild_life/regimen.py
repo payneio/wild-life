@@ -25,7 +25,14 @@ from wild_life.models.metrics import Metric
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 from wild_life.rules import expected_days as _rule_expected_days
-from wild_life.rules import dormant_efforts, expected_on, is_due
+from wild_life.rules import (
+    dormant_efforts,
+    expected_on,
+    is_due,
+    is_live,
+    timed_by_window,
+    window,
+)
 from wild_life.schemas.health import RegimenEntry
 
 __all__ = ["compute_regimen", "expected_days", "is_due"]
@@ -73,9 +80,13 @@ async def compute_regimen(session: AsyncSession, day: date) -> list[RegimenEntry
             )
         ).all()
     )
-    # Whether each measurement step was met is the readings' to say.
-    measured = await fulfilment.marks(
-        session, [r for r, *_ in rows if r.kind == "measurement"], day
+    # Whether each measurement step was met is the readings' to say; a step
+    # timed by a window also needs every mark it has ever had, since it counts
+    # from the last one however long ago.
+    marked = await fulfilment.marks(
+        session,
+        [r for r, *_ in rows if r.kind == "measurement" or timed_by_window(r)],
+        fulfilment.EVER,
     )
 
     dormant = await dormant_efforts(session)
@@ -83,9 +94,25 @@ async def compute_regimen(session: AsyncSession, day: date) -> list[RegimenEntry
     for routine, med, proto, metric_name, panel_name in rows:
         if routine.kind not in REGIMEN_KINDS:
             continue
-        # Liveness, cadence and slots in one call — including the slotless habit,
-        # which still expects one checkable occurrence.
-        slots = expected_on(routine, proto, day, dormant)
+        due_by = None
+        if timed_by_window(routine):
+            # Owed across a window rather than on a day: listed every day it
+            # is open until met — and on the day it is met or skipped, so the
+            # answer stays visible after you give it.
+            if not is_live(routine, proto, day, dormant):
+                continue
+            if not (
+                marked.is_done(routine.id, day) or marked.is_skipped(routine.id, day)
+            ):
+                owed = window(routine, proto, marked.last_resolved(routine.id, day))
+                if owed is None or owed.opens > day:
+                    continue
+                due_by = owed.closes
+            slots = [""]
+        else:
+            # Liveness, cadence and slots in one call — including the slotless
+            # habit, which still expects one checkable occurrence.
+            slots = expected_on(routine, proto, day, dormant)
         if not slots:
             continue
         # Named by what it is of when it has no name of its own: the
@@ -109,7 +136,8 @@ async def compute_regimen(session: AsyncSession, day: date) -> list[RegimenEntry
                 source_protocol_name=proto.name if proto is not None else None,
                 metric_id=routine.metric_id,
                 metric_group_id=routine.metric_group_id,
-                measured_at=measured.measured_at.get((routine.id, day)),
+                measured_at=marked.measured_at.get((routine.id, day)),
+                due_by=due_by,
                 panel_size=(
                     sizes.get(routine.metric_group_id, 0)
                     if routine.metric_group_id

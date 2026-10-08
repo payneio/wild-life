@@ -12,6 +12,7 @@ import {
 } from "@/services/api/hooks"
 import { cn } from "@/lib/utils"
 import { ymd } from "@/lib/format"
+import { dayLabel, isPast } from "@/lib/date"
 import { slotRank } from "@/lib/slots"
 import type { RegimenEntry } from "@/services/api/types"
 
@@ -26,6 +27,8 @@ const rowLabel = (e: RegimenEntry): string =>
 const rowSub = (e: RegimenEntry): string | undefined => {
   const parts: string[] = []
   if (e.slot) parts.push(`@ ${e.slot}`)
+  // A step owed in a window says by when — listed every day it is open.
+  if (e.due_by) parts.push(`${isPast(e.due_by) ? "overdue since" : "due by"} ${dayLabel(e.due_by)}`)
   if (e.source_protocol_name) parts.push(e.source_protocol_name)
   return parts.join(" · ") || undefined
 }

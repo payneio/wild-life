@@ -269,3 +269,105 @@ def test_a_step_filled_in_after_it_is_added_takes_its_kind(
         client.delete(f"/protocols/{proto['id']}", headers=h)
         client.delete(f"/medications/{med['id']}", headers=h)
         client.delete(f"/areas/{area['id']}", headers=h)
+
+
+def test_a_window_step_is_owed_until_met_and_overdue_after(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S53: a follow-up at week six ± a week, then every 3–12 months."""
+    h = auth_headers
+    today = date.today()
+    area = _post(client, h, "/areas", name=f"{MARK} window area")
+    effort = _post(
+        client, h, "/efforts", name=f"{MARK} window effort", area_id=area["id"]
+    )
+    try:
+        trial = _post(
+            client,
+            h,
+            "/protocols",
+            name=f"{MARK} trial",
+            effort_id=effort["id"],
+            start_date=(today - timedelta(days=40)).isoformat(),
+        )
+        ldl = _post(
+            client,
+            h,
+            "/metrics",
+            name=f"{MARK} LDL",
+            entity_type="effort",
+            entity_id=effort["id"],
+        )
+        week6 = _post(
+            client,
+            h,
+            "/routines",
+            protocol_id=trial["id"],
+            metric_id=ldl["id"],
+            from_start_days=42,
+            from_start_window_days=7,
+        )
+        every = _post(
+            client,
+            h,
+            "/routines",
+            protocol_id=trial["id"],
+            metric_id=ldl["id"],
+            since_last_min_days=90,
+            since_last_max_days=365,
+        )
+        # A drawn-once panel 400 days before the trial counts as the last one.
+        _post(
+            client,
+            h,
+            "/metric-entries",
+            metric_id=ldl["id"],
+            value=140,
+            recorded_at=_noon(today - timedelta(days=400)),
+        )
+        reg = client.get(f"/regimen?date={today}", headers=h).json()
+        six = _entry(reg, week6["id"])
+        assert six["due_by"] == (today + timedelta(days=9)).isoformat()
+        overdue = _entry(reg, every["id"])
+        assert overdue["due_by"] == (today - timedelta(days=35)).isoformat()
+        standing = client.get(
+            f"/standing/routines?effort_id={effort['id']}", headers=h
+        ).json()
+        by_id = {s["routine_id"]: s for s in standing}
+        assert by_id[every["id"]]["overdue_since"] == overdue["due_by"]
+        assert by_id[week6["id"]]["overdue_since"] is None
+
+        # One draw today meets both: shown done today, owed by neither after.
+        _post(
+            client,
+            h,
+            "/metric-entries",
+            metric_id=ldl["id"],
+            value=98,
+            recorded_at=_noon(today),
+        )
+        reg = client.get(f"/regimen?date={today}", headers=h).json()
+        assert _entry(reg, week6["id"])["measured_at"] is not None
+        assert _entry(reg, every["id"])["measured_at"] is not None
+        tomorrow = client.get(
+            f"/regimen?date={today + timedelta(days=1)}", headers=h
+        ).json()
+        assert not {week6["id"], every["id"]} & {e["routine_id"] for e in tomorrow}
+
+        # Timed one way: a window with a calendar cadence is refused.
+        r = client.patch(
+            f"/routines/{every['id']}", headers=h, json={"days_of_week": ["sun"]}
+        )
+        assert r.status_code == 422, r.text
+        r = client.patch(
+            f"/routines/{every['id']}", headers=h, json={"from_start_days": 10}
+        )
+        assert r.status_code == 422, r.text
+    finally:
+        for p in client.get("/protocols", headers=h).json():
+            if p["name"].startswith(MARK):
+                client.delete(f"/protocols/{p['id']}", headers=h)
+        for m in client.get(f"/metrics?entity_id={effort['id']}", headers=h).json():
+            client.delete(f"/metrics/{m['id']}", headers=h)
+        client.delete(f"/efforts/{effort['id']}", headers=h)
+        client.delete(f"/areas/{area['id']}", headers=h)

@@ -1,4 +1,4 @@
-import { agoLabel, type CalendarDay } from "@/lib/date"
+import { agoLabel, dayLabel, type CalendarDay } from "@/lib/date"
 import { LOOKBACK_DAYS, type RoutineStanding } from "@/services/api/standing"
 
 /**
@@ -11,6 +11,18 @@ export function StandingBadge({ steps }: { steps: RoutineStanding[] }) {
   const live = steps.filter((s) => s.live)
   if (live.length === 0) {
     return <span className="shrink-0 text-xs text-slate-400">paused</span>
+  }
+  // A step owed in a window lapses on a date, not by a run of days.
+  const overdue = live
+    .map((s) => s.overdue_since)
+    .filter((d): d is CalendarDay => !!d)
+    .sort()[0]
+  if (overdue) {
+    return (
+      <span className="shrink-0 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">
+        {live.length > 1 ? "a step: " : ""}overdue since {dayLabel(overdue)}
+      </span>
+    )
   }
   // The worst step speaks for the row, with its own last-done — combining one
   // step's misses with another's last-done said "60+ missed · last done today".

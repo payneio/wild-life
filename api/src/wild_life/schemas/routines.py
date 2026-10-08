@@ -39,6 +39,11 @@ class RoutineCreate(BaseModel):
     months: list[int] = []
     day_of_month: int | None = None
     week_of_month: int | None = None
+    # Timed by a window instead of the calendar (`models/routines.py`).
+    since_last_min_days: int | None = None
+    since_last_max_days: int | None = None
+    from_start_days: int | None = None
+    from_start_window_days: int | None = None
     # The zone a rule's slots are wall times in; null = expand in UTC.
     timezone: str | None = None
     # How long a generated occurrence runs (occasion rules; a dose takes none).
@@ -95,6 +100,10 @@ class RoutineUpdate(BaseModel):
     months: list[int] | None = None
     day_of_month: int | None = None
     week_of_month: int | None = None
+    since_last_min_days: int | None = None
+    since_last_max_days: int | None = None
+    from_start_days: int | None = None
+    from_start_window_days: int | None = None
     timezone: str | None = None
     expected_minutes: int | None = None
     sort_order: int | None = None
@@ -126,6 +135,10 @@ class RoutineRead(Entity):
     months: list[int]
     day_of_month: int | None
     week_of_month: int | None
+    since_last_min_days: int | None
+    since_last_max_days: int | None
+    from_start_days: int | None
+    from_start_window_days: int | None
     timezone: str | None
     expected_minutes: int | None
     sort_order: int

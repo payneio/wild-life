@@ -61,6 +61,26 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
             "ELSE metric_id IS NULL AND metric_group_id IS NULL END",
             name="ck_routines_measurement_reads_one",
         ),
+        # Timed one way. A window after the last time, or one at an offset from
+        # the start — and either replaces the calendar cadence, rather than
+        # arguing with it (`rules.window`).
+        CheckConstraint(
+            "NOT (from_start_days IS NOT NULL AND "
+            "(since_last_min_days IS NOT NULL OR since_last_max_days IS NOT NULL))",
+            name="ck_routines_one_timing",
+        ),
+        CheckConstraint(
+            "from_start_window_days IS NULL OR from_start_days IS NOT NULL",
+            name="ck_routines_window_needs_offset",
+        ),
+        CheckConstraint(
+            "(from_start_days IS NULL AND since_last_min_days IS NULL "
+            "AND since_last_max_days IS NULL) OR (cardinality(timing) = 0 "
+            "AND cardinality(days_of_week) = 0 AND cardinality(months) = 0 "
+            "AND day_of_month IS NULL AND week_of_month IS NULL "
+            "AND interval_days = 1)",
+            name="ck_routines_window_not_calendar",
+        ),
     )
 
     # What this rule is called. Null for a medication schedule, where the label is
@@ -129,6 +149,19 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     # With `days_of_week`, the nth such weekday of the month; -1 is the last.
     # "First Saturday" is week_of_month=1, days_of_week=['sat'].
     week_of_month: Mapped[int | None] = mapped_column(Integer)
+
+    # --- timed by a window rather than the calendar -------------------------
+    # *Since the last time*: not before `min` days after the last fulfilment,
+    # due within `max` — either or both. "Lipids every 3–12 months" is 90 and
+    # 365, and a late draw moves the next one rather than leaving a fixed
+    # quarter to nag (OmniFocus's defer-another / due-again; Todoist's every!).
+    since_last_min_days: Mapped[int | None] = mapped_column(Integer)
+    since_last_max_days: Mapped[int | None] = mapped_column(Integer)
+    # *From the start*: a one-off `offset` days after the protocol's start,
+    # give or take `window` — "lipid panel at week six ± a week" is 42 and 7,
+    # as a trial's schedule of activities times assessments from Day 1.
+    from_start_days: Mapped[int | None] = mapped_column(Integer)
+    from_start_window_days: Mapped[int | None] = mapped_column(Integer)
 
     sort_order: Mapped[int] = mapped_column(Integer, server_default="0", nullable=False)
     # The zone this rule's `timing` slots are wall times in. "Every Tuesday at

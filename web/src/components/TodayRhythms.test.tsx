@@ -33,6 +33,7 @@ const step = (over: Partial<RegimenEntry>): RegimenEntry => ({
   metric_group_id: null,
   measured_at: null,
   panel_size: null,
+  due_by: null,
   ...over,
 })
 

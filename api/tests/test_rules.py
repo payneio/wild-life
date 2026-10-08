@@ -218,3 +218,50 @@ class TestAWeeklyMeetingIsNotAWeeklyInstant:
         )
         occ = project(r, None, date(2026, 7, 27), date(2026, 7, 27))
         assert (occ[0].end - occ[0].start).total_seconds() == 90 * 60
+
+
+# --- windows: since the last time, and from the start --------------------------
+
+
+def test_since_last_counts_from_the_last_time() -> None:
+    """Lipids every 3–12 months: a late draw moves the next one."""
+    from wild_life.rules import Window, is_due, window
+
+    lipids = rule(since_last_min_days=90, since_last_max_days=365)
+    drawn = date(2025, 5, 29)
+    assert window(lipids, None, drawn) == Window(
+        opens=date(2025, 8, 27), closes=date(2026, 5, 29)
+    )
+    # Never on a calendar day: per-day readers pass it by.
+    assert not is_due(lipids, None, drawn)
+    # Never met, it has nothing to space from: open from its start.
+    fresh = rule(
+        since_last_min_days=90,
+        since_last_max_days=365,
+        start_date=date(2026, 10, 1),
+    )
+    assert window(fresh, None, None) == Window(
+        opens=date(2026, 10, 1), closes=date(2027, 10, 1)
+    )
+
+
+def test_since_last_with_no_gap_reopens_the_next_day() -> None:
+    from wild_life.rules import window
+
+    haircut = rule(since_last_max_days=42)
+    assert window(haircut, None, MON).opens == TUE
+
+
+def test_from_the_start_is_a_one_off_around_an_offset() -> None:
+    """Lipid panel at week six ± a week, timed from the protocol's start."""
+    from wild_life.rules import Window, window
+
+    trial = protocol(start_date=date(2026, 9, 1))
+    draw = rule(from_start_days=42, from_start_window_days=7)
+    assert window(draw, trial, None) == Window(
+        opens=date(2026, 10, 6), closes=date(2026, 10, 20)
+    )
+    # Met inside the window, or after it opens: nothing more is owed.
+    assert window(draw, trial, date(2026, 10, 7)) is None
+    # A mark from before it opened does not meet it.
+    assert window(draw, trial, date(2026, 9, 2)) is not None

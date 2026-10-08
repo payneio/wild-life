@@ -130,7 +130,14 @@ def is_due(rule: Routine, anchor: date | None, day: date) -> bool:
     The stride is deliberately ignored once a calendar selector is present:
     "every 3 days, on the first Saturday" is two cadences arguing, and honouring
     both would silently produce a series that lands almost nowhere.
+
+    A rule timed by a window lands on no day: it is open across a span, read
+    from its last fulfilment or its start (`window`), so the calendar family
+    says nothing about it and every per-day reader — the calendar, adherence —
+    passes it by.
     """
+    if timed_by_window(rule):
+        return False
     if rule.months and day.month not in rule.months:
         return False
     if rule.day_of_month is not None and day.day != rule.day_of_month:
@@ -155,6 +162,61 @@ def is_due(rule: Routine, anchor: date | None, day: date) -> bool:
         if (day - base).days % interval != 0:
             return False
     return True
+
+
+def timed_by_window(rule: Routine) -> bool:
+    """Whether the rule is timed since the last time or from the start."""
+    return (
+        rule.since_last_min_days is not None
+        or rule.since_last_max_days is not None
+        or rule.from_start_days is not None
+    )
+
+
+@dataclass(frozen=True)
+class Window:
+    """When a window-timed rule is owed: from `opens`, by `closes` (open-ended
+    when None). Computed from the last fulfilment, never stored."""
+
+    opens: date
+    closes: date | None
+
+
+def window(
+    rule: Routine, protocol: Protocol | None, last: date | None
+) -> Window | None:
+    """The window a window-timed rule is owed in, given when it was last met.
+
+    ``last`` is the last day it was resolved — done, or skipped as a decision —
+    on or before the day being asked about. None means nothing is owed: a
+    from-start one-off already met, or a rule not timed by a window.
+
+    *Since the last time* counts from ``last``: not before `min` days after it,
+    due within `max`. Never met, it has nothing to space from, so it is open
+    from the start and due within `max` of it — a draw last taken eighteen
+    months ago, before the rule existed, still counts as the last one.
+    *From the start* is a one-off at `offset` days ± `window` after the
+    protocol's start (`anchor_for`), met by anything on or after it opens.
+    """
+    if rule.from_start_days is not None:
+        due = anchor_for(rule, protocol) + timedelta(days=rule.from_start_days)
+        spread = timedelta(days=rule.from_start_window_days or 0)
+        opens = due - spread
+        if last is not None and last >= opens:
+            return None
+        return Window(opens=opens, closes=due + spread)
+    if rule.since_last_min_days is None and rule.since_last_max_days is None:
+        return None
+    base = last or anchor_for(rule, protocol)
+    # Met on `last`, so the next one is owed no sooner than the day after.
+    gap = rule.since_last_min_days or 0
+    opens = base + timedelta(days=max(gap, 1) if last else 0)
+    closes = (
+        base + timedelta(days=rule.since_last_max_days)
+        if rule.since_last_max_days is not None
+        else None
+    )
+    return Window(opens=opens, closes=closes)
 
 
 def expected_on(

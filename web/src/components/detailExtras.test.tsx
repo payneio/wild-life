@@ -99,6 +99,25 @@ describe("protocol steps", () => {
     })
   })
 
+  it("times a step one way, clearing the others in one write", async () => {
+    const user = userEvent.setup()
+    mount(<ProtocolExtra entity={PROTOCOL} />)
+    await user.click(screen.getByText("Heel stretches"))
+    await user.click(screen.getByRole("button", { name: "After last" }))
+    // The API refuses a rule on the calendar *and* owed in a window, so the
+    // calendar cadence and the other window go in the same PATCH.
+    expect(update).toHaveBeenCalledWith({
+      id: "step-1",
+      body: {
+        timing: [],
+        days_of_week: [],
+        interval_days: 1,
+        from_start_days: null,
+        from_start_window_days: null,
+      },
+    })
+  })
+
   it("switches kind by writing both columns at once", async () => {
     const user = userEvent.setup()
     mount(<ProtocolExtra entity={PROTOCOL} />)

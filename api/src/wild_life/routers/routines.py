@@ -11,7 +11,7 @@ from wild_life.db.session import get_session
 from wild_life.record_moments import instant, record_routine_instance
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
-from wild_life.rules import dormant_efforts, expected_on
+from wild_life.rules import dormant_efforts, expected_on, is_live, timed_by_window
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.routines import (
     DoseLogCreate,
@@ -79,6 +79,46 @@ async def _kind_follows_what_it_is_of(
         routine.kind = "activity"
 
 
+def _timed_one_way(routine: Routine) -> None:
+    """A rule is on the calendar, or owed in a window — never both.
+
+    The database refuses the mix too (`ck_routines_*`); saying so here makes
+    it a 422 with a reason rather than an integrity error.
+    """
+    since_last = (
+        routine.since_last_min_days is not None
+        or routine.since_last_max_days is not None
+    )
+    if since_last and routine.from_start_days is not None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="time a rule since the last time or from the start, not both",
+        )
+    if routine.from_start_window_days is not None and routine.from_start_days is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="a window needs the offset it is around",
+        )
+    calendar = (
+        routine.timing
+        or routine.days_of_week
+        or routine.months
+        or routine.day_of_month is not None
+        or routine.week_of_month is not None
+        or (routine.interval_days or 1) != 1
+    )
+    if timed_by_window(routine) and calendar:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="a rule owed in a window has no calendar cadence; clear one",
+        )
+
+
+async def _before_write(session: AsyncSession, routine: Routine, sent: dict) -> None:
+    await _kind_follows_what_it_is_of(session, routine, sent)
+    _timed_one_way(routine)
+
+
 router = APIRouter()
 
 router.include_router(
@@ -90,7 +130,7 @@ router.include_router(
         read_schema=RoutineRead,
         update_schema=RoutineUpdate,
         order_by=Routine.name,
-        before_write=_kind_follows_what_it_is_of,
+        before_write=_before_write,
     )
 )
 router.include_router(
@@ -209,7 +249,14 @@ async def _open_slot(
         if routine.protocol_id
         else None
     )
-    expected = expected_on(routine, protocol, day, await dormant_efforts(session))
+    dormant = await dormant_efforts(session)
+    # A step timed by a window expects one occurrence whenever it is live —
+    # the window decides when it is owed, not which days it may be done on.
+    expected = (
+        [""]
+        if timed_by_window(routine) and is_live(routine, protocol, day, dormant)
+        else expected_on(routine, protocol, day, dormant)
+    )
     if not expected:
         return None
     # A skipped slot is open: taking it after all overwrites the decision.

@@ -32,6 +32,12 @@ from wild_life.models.metrics import MetricEntry
 from wild_life.models.routines import Routine, RoutineInstance
 
 
+# For a reader that needs every mark there has been — a window-timed step counts
+# from its last fulfilment however long ago. `date.min` will not survive being
+# made a local instant.
+EVER = date(1970, 1, 1)
+
+
 @dataclass
 class Marks:
     #: Days each step was met, from `since`.
@@ -48,6 +54,21 @@ class Marks:
 
     def is_skipped(self, routine_id: uuid.UUID, day: date) -> bool:
         return day in self.skipped.get(routine_id, set())
+
+    def last_resolved(self, routine_id: uuid.UUID, on_or_before: date) -> date | None:
+        """The last day it was met or deliberately skipped, up to a day.
+
+        What a window-timed step counts from (`rules.window`): a skip is a
+        decision about this time, so the next window opens after it as after
+        a fulfilment. Only as far back as these marks were read from.
+        """
+        days = [
+            d
+            for d in self.done.get(routine_id, set())
+            | self.skipped.get(routine_id, set())
+            if d <= on_or_before
+        ]
+        return max(days, default=None)
 
 
 def _start(day: date) -> datetime:

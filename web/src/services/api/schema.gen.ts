@@ -5401,6 +5401,8 @@ export interface components {
         RegimenEntry: {
             /** Amount */
             amount: number | null;
+            /** Due By */
+            due_by: CalendarDay | null;
             /** Kind */
             kind: string;
             /** Label */
@@ -5593,6 +5595,10 @@ export interface components {
             expected_minutes?: number | null;
             /** Frequency */
             frequency?: string | null;
+            /** From Start Days */
+            from_start_days?: number | null;
+            /** From Start Window Days */
+            from_start_window_days?: number | null;
             /**
              * Interval Days
              * @default 1
@@ -5626,6 +5632,10 @@ export interface components {
             rationale?: string | null;
             /** Responsible Id */
             responsible_id?: string | null;
+            /** Since Last Max Days */
+            since_last_max_days?: number | null;
+            /** Since Last Min Days */
+            since_last_min_days?: number | null;
             /**
              * Sort Order
              * @default 0
@@ -5779,6 +5789,10 @@ export interface components {
             expected_minutes: number | null;
             /** Frequency */
             frequency: string | null;
+            /** From Start Days */
+            from_start_days: number | null;
+            /** From Start Window Days */
+            from_start_window_days: number | null;
             /**
              * Id
              * Format: uuid
@@ -5814,6 +5828,10 @@ export interface components {
              * Format: uuid
              */
             responsible_id: string;
+            /** Since Last Max Days */
+            since_last_max_days: number | null;
+            /** Since Last Min Days */
+            since_last_min_days: number | null;
             /** Sort Order */
             sort_order: number;
             /** Start Date */
@@ -5849,6 +5867,8 @@ export interface components {
             medication_id: string | null;
             /** Missed In A Row */
             missed_in_a_row: number;
+            /** Overdue Since */
+            overdue_since: CalendarDay | null;
             /** Protocol Id */
             protocol_id: string | null;
             /**
@@ -5875,6 +5895,10 @@ export interface components {
             expected_minutes?: number | null;
             /** Frequency */
             frequency?: string | null;
+            /** From Start Days */
+            from_start_days?: number | null;
+            /** From Start Window Days */
+            from_start_window_days?: number | null;
             /** Interval Days */
             interval_days?: number | null;
             /** Kind */
@@ -5899,6 +5923,10 @@ export interface components {
             rationale?: string | null;
             /** Responsible Id */
             responsible_id?: string | null;
+            /** Since Last Max Days */
+            since_last_max_days?: number | null;
+            /** Since Last Min Days */
+            since_last_min_days?: number | null;
             /** Sort Order */
             sort_order?: number | null;
             /** Start Date */
