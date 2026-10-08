@@ -195,7 +195,7 @@ a history, with a trend, rather than close anything.
 done; and a second verdict beside the metric that can disagree with it — the
 holds / doesn't / can't-tell judgements, retired 2026-10-07, would have.
 
-**S19 · The objective nothing can measure.** You capture a claim with no metric.
+**S19 · The objective nothing can measure.** You capture a standard with no metric.
 *Must work:* keep it, and report it as inert — nothing can ever change its truth
 value — rather than carry it silently among claims that mean something.
 

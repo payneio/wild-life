@@ -141,8 +141,10 @@ where a person rating their own state is the instrument, and it buys what a bare
 an outcome that keeps resisting a rating is usually two outcomes in one sentence,
 and splitting it is the remedy.
 
-**An outcome must be evaluable to be live.** One with no metric is *inert*:
-nothing can ever change its truth value. Inert outcomes are permitted — one you
+**An outcome must be evaluable to be live.** A standard with no metric is
+*inert*: nothing can ever change its truth value. A target with none is not —
+it is a milestone ("the alpha is complete"), monotonic, made true at the moment
+you mark it achieved. Inert outcomes are permitted — one you
 cannot yet measure is worth capturing — but they are reported as inert rather
 than carried silently among outcomes that mean something.
 

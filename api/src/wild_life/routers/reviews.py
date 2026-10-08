@@ -216,15 +216,15 @@ async def review_dashboard(
     unexamined_scopes.sort(key=lambda r: -r["days_overdue"])
     within = {e.id: e.name for e in att.efforts} | {a.id: a.name for a in att.areas}
 
-    # A11: an outcome with no metric is inert — nothing can ever change its
-    # truth value. Permitted, because something you cannot yet measure is still
+    # A11: a standard with no metric is inert — nothing can ever change its
+    # truth value. (A target with none is a milestone, achieved when marked.) Permitted, because something you cannot yet measure is still
     # worth capturing, but reported rather than carried silently among outcomes
     # that mean something. A judgement you would make is a metric too: a rating
     # you record (`api/docs/domain.md` → Outcome).
     inert_objectives = [
         {"id": str(o.id), "name": o.statement, "type": o.entity_type}
         for o in (await session.execute(select(Outcome))).scalars().all()
-        if o.metric_id is None
+        if o.metric_id is None and o.kind == "standard"
     ]
 
     # What is owed between people. One query now, because there is one loop:

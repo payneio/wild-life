@@ -82,8 +82,9 @@ class Evaluation(BaseModel):
     """
 
     state: str
-    #: Nothing can ever change this outcome's truth: it has no metric.
-    #: Permitted and reported (S19); a self-rating is a metric too.
+    #: Nothing can ever change this outcome's truth: a standard with no metric.
+    #: Permitted and reported (S19); a self-rating is a metric too. A target
+    #: with none is a milestone, achieved when marked so — not inert.
     inert: bool = False
     # The reading the verdict rests on.
     latest_value: float | None

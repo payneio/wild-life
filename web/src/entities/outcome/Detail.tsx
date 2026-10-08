@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { Gauge, Plus } from "lucide-react"
+import { Check, Gauge, Plus } from "lucide-react"
 import { Fact, Facts, MoreActs } from "@/components/acts"
 import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
 import { OutcomeServedBy } from "@/components/OutcomeServedBy"
@@ -66,7 +66,14 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
   const [open, setOpen] = useState<Act | null>(null)
   const close = () => setOpen(null)
   const go = (a: Act) => () => setOpen(a)
-  const { row } = useFields(["kind", "status", "metric_id", "by_when", "not_before", "satisfied_at"])
+  const { row, save } = useFields([
+    "kind",
+    "status",
+    "metric_id",
+    "by_when",
+    "not_before",
+    "satisfied_at",
+  ])
   const metric = metrics.useGet((row.metric_id as string | null) ?? undefined).data as
     | Metric
     | undefined
@@ -121,6 +128,13 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
           <Button size="sm" onClick={go("reading")}>
             <Plus size={14} /> Record a reading
           </Button>
+        ) : !metric && target ? (
+          // A milestone: made true by saying so, once.
+          !row.satisfied_at && (
+            <Button size="sm" onClick={() => save({ satisfied_at: nowInstant() })}>
+              <Check size={14} /> Mark achieved
+            </Button>
+          )
         ) : (
           !metric && (
             <Button size="sm" variant="secondary" onClick={go("measure")}>

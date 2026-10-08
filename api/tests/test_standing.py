@@ -132,6 +132,15 @@ def test_an_outcome_with_no_metric_is_inert(
         metric_id=metric["id"],
         target_min=6,
     )
+    milestone = _post(
+        client,
+        h,
+        "/outcomes",
+        statement=f"{MARK} the alpha is complete",
+        kind="target",
+        entity_type="area",
+        entity_id=area["id"],
+    )
     try:
         assert client.get(f"/outcomes/{bare['id']}/evaluation", headers=h).json()[
             "inert"
@@ -143,8 +152,18 @@ def test_an_outcome_with_no_metric_is_inert(
             f"/outcomes/{rated['id']}/evaluations", headers=h, json={"holds": True}
         )
         assert r.status_code in (404, 405)
+        # A milestone has no metric and is not inert: marking it makes it true.
+        got = client.get(f"/outcomes/{milestone['id']}/evaluation", headers=h).json()
+        assert got["inert"] is False
+        client.patch(
+            f"/outcomes/{milestone['id']}",
+            headers=h,
+            json={"satisfied_at": "2026-10-07T12:00:00Z"},
+        )
+        got = client.get(f"/outcomes/{milestone['id']}/evaluation", headers=h).json()
+        assert got["state"] == "achieved"
     finally:
-        for o in (bare, rated):
+        for o in (bare, rated, milestone):
             client.delete(f"/outcomes/{o['id']}", headers=h)
         client.delete(f"/metrics/{metric['id']}", headers=h)
         client.delete(f"/areas/{area['id']}", headers=h)

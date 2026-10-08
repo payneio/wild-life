@@ -128,9 +128,13 @@ async def evaluate_outcome(
         result["days_remaining"] = (outcome.by_when - today).days
 
     if outcome.metric_id is None:
-        # S19: nothing can ever change its truth. A judgement you would make
-        # is a metric too — a rating you record — so no metric means inert.
-        result["inert"] = True
+        # S19: a *standard* with no metric can never change its truth — a
+        # judgement you would make is a metric too, a rating you record. A
+        # target with none is a milestone: it becomes true when you mark it
+        # achieved (`satisfied_at`), which is a way to change, not inertness.
+        result["inert"] = outcome.kind == "standard"
+        if outcome.satisfied_at is not None:
+            result["state"] = "achieved"
         return result
 
     metric = await session.get(Metric, outcome.metric_id)
