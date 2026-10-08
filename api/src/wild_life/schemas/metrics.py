@@ -27,6 +27,8 @@ class MetricCreate(BaseModel):
     measurement_frequency: MeasurementFrequency | None = None
     data_source: str | None = None
     scale: str | None = None
+    meaningful_change: float | None = None
+    meaningful_change_pct: bool = False
     numerator_metric_id: uuid.UUID | None = None
     denominator_metric_id: uuid.UUID | None = None
 
@@ -70,6 +72,8 @@ class MetricUpdate(BaseModel):
     measurement_frequency: MeasurementFrequency | None = None
     data_source: str | None = None
     scale: str | None = None
+    meaningful_change: float | None = None
+    meaningful_change_pct: bool | None = None
     numerator_metric_id: uuid.UUID | None = None
     denominator_metric_id: uuid.UUID | None = None
 
@@ -86,6 +90,9 @@ class MetricRead(Entity):
     measurement_frequency: MeasurementFrequency | None
     data_source: str | None
     scale: str | None
+    #: The smallest real change; a target's direction is claimed only past it.
+    meaningful_change: float | None
+    meaningful_change_pct: bool
     numerator_metric_id: uuid.UUID | None
     denominator_metric_id: uuid.UUID | None
 

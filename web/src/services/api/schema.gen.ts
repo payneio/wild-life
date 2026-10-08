@@ -1036,6 +1036,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/metrics/{metric_id}/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metric Outcomes
+         * @description The outcomes judged by this metric — through their targets.
+         */
+        get: operations["metrics_outcomes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/metrics/{metric_id}/series": {
         parameters: {
             query?: never;
@@ -1600,10 +1620,11 @@ export interface paths {
          * Evaluate Outcome
          * @description Where an outcome stands right now, computed — never stored.
          *
-         *     One rule per kind: a standard is in its band or breached, a target is a
-         *     fraction of the way from baseline to the edge (and on pace or behind). An
-         *     outcome with no metric is `unmeasured`, which is a legitimate state and not
-         *     a failure.
+         *     Each target is judged on its own: a standard's in its band or breached; a
+         *     target-kind's achieved, on pace, behind or overdue. The outcome is met only
+         *     when every target is, and otherwise takes its worst target's state and
+         *     names the targets behind it. A target with no readings, or a stale one,
+         *     makes the outcome stale rather than letting it claim met.
          */
         get: operations["evaluate_outcome_outcomes__outcome_id__evaluation_get"];
         put?: never;
@@ -1612,6 +1633,44 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/outcomes/{outcome_id}/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Target
+         * @description Add a measure the outcome is judged by. Last in order.
+         */
+        post: operations["outcomes_target_add"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/outcomes/{outcome_id}/targets/{target_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Target */
+        delete: operations["outcomes_target_remove"];
+        options?: never;
+        head?: never;
+        /** Update Target */
+        patch: operations["outcomes_target_update"];
         trace?: never;
     };
     "/outcomes/{outcome_id}/tasks": {
@@ -3322,44 +3381,26 @@ export interface components {
          * Evaluation
          * @description Where an outcome actually stands, and the parts that say why.
          *
-         *     `state` is the headline; everything else is returned so a surface can show its
-         *     reasoning rather than an unexplained percentage. Nothing here is stored — an
+         *     `state` is the headline — the worst of its targets, never an average;
+         *     `failing` names the targets that make it so. Nothing here is stored — an
          *     outcome's `status` says whether the claim is live, never whether it is met.
          */
         Evaluation: {
             /** Advanced By */
             advanced_by: number;
-            /** Baseline */
-            baseline: number | null;
             /** Days Remaining */
             days_remaining: number | null;
+            /** Failing */
+            failing: string[];
             /**
              * Inert
              * @default false
              */
             inert: boolean;
-            /** Is Stale */
-            is_stale: boolean;
-            /** Latest At */
-            latest_at: Instant | null;
-            /** Latest Value */
-            latest_value: number | null;
-            /** Pace Actual */
-            pace_actual: number | null;
-            /** Pace Required */
-            pace_required: number | null;
-            /** Progress */
-            progress: number | null;
-            /** Reference Max */
-            reference_max: number | null;
-            /** Reference Min */
-            reference_min: number | null;
             /** State */
             state: string;
-            /** Target Max */
-            target_max: number | null;
-            /** Target Min */
-            target_min: number | null;
+            /** Targets */
+            targets: components["schemas"]["TargetEvaluation"][];
         };
         /** GroupMemberCreate */
         GroupMemberCreate: {
@@ -4053,6 +4094,13 @@ export interface components {
              * @enum {string}
              */
             entity_type: "area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment";
+            /** Meaningful Change */
+            meaningful_change?: number | null;
+            /**
+             * Meaningful Change Pct
+             * @default false
+             */
+            meaningful_change_pct: boolean;
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4220,6 +4268,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Meaningful Change */
+            meaningful_change: number | null;
+            /** Meaningful Change Pct */
+            meaningful_change_pct: boolean;
             /** Measurement Frequency */
             measurement_frequency: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4257,6 +4309,10 @@ export interface components {
             entity_id?: string | null;
             /** Entity Type */
             entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
+            /** Meaningful Change */
+            meaningful_change?: number | null;
+            /** Meaningful Change Pct */
+            meaningful_change_pct?: boolean | null;
             /** Measurement Frequency */
             measurement_frequency?: ("daily" | "weekly" | "monthly" | "quarterly" | "yearly") | null;
             /** Name */
@@ -4764,8 +4820,6 @@ export interface components {
         };
         /** OutcomeCreate */
         OutcomeCreate: {
-            /** Baseline */
-            baseline?: number | null;
             /** By When */
             by_when?: CalendarDay | null;
             /** Description */
@@ -4789,8 +4843,6 @@ export interface components {
              * @enum {string}
              */
             kind: "standard" | "target";
-            /** Metric Id */
-            metric_id?: string | null;
             /** Not Before */
             not_before?: CalendarDay | null;
             /** Satisfied At */
@@ -4803,15 +4855,9 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "achieved" | "paused" | "dropped";
-            /** Target Max */
-            target_max?: number | null;
-            /** Target Min */
-            target_min?: number | null;
         };
         /** OutcomeRead */
         OutcomeRead: {
-            /** Baseline */
-            baseline: number | null;
             /** By When */
             by_when: CalendarDay | null;
             /**
@@ -4845,8 +4891,6 @@ export interface components {
              * @enum {string}
              */
             kind: "standard" | "target";
-            /** Metric Id */
-            metric_id: string | null;
             /** Not Before */
             not_before: CalendarDay | null;
             /** Satisfied At */
@@ -4860,6 +4904,40 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "achieved" | "paused" | "dropped";
+            /** Targets */
+            targets: components["schemas"]["OutcomeTargetRead"][];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: Instant;
+        };
+        /** OutcomeTargetRead */
+        OutcomeTargetRead: {
+            /** Baseline */
+            baseline: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /**
+             * Outcome Id
+             * Format: uuid
+             */
+            outcome_id: string;
+            /** Position */
+            position: number;
             /** Target Max */
             target_max: number | null;
             /** Target Min */
@@ -4870,10 +4948,38 @@ export interface components {
              */
             updated_at: Instant;
         };
-        /** OutcomeUpdate */
-        OutcomeUpdate: {
+        /** OutcomeTargetUpdate */
+        OutcomeTargetUpdate: {
             /** Baseline */
             baseline?: number | null;
+            /** Metric Id */
+            metric_id?: string | null;
+            /** Position */
+            position?: number | null;
+            /** Target Max */
+            target_max?: number | null;
+            /** Target Min */
+            target_min?: number | null;
+        };
+        /**
+         * OutcomeTargetWrite
+         * @description One measure of an outcome: a metric and the band it must be in.
+         */
+        OutcomeTargetWrite: {
+            /** Baseline */
+            baseline?: number | null;
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /** Target Max */
+            target_max?: number | null;
+            /** Target Min */
+            target_min?: number | null;
+        };
+        /** OutcomeUpdate */
+        OutcomeUpdate: {
             /** By When */
             by_when?: CalendarDay | null;
             /** Description */
@@ -4888,8 +4994,6 @@ export interface components {
             entity_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
             /** Kind */
             kind?: ("standard" | "target") | null;
-            /** Metric Id */
-            metric_id?: string | null;
             /** Not Before */
             not_before?: CalendarDay | null;
             /** Satisfied At */
@@ -4898,10 +5002,6 @@ export interface components {
             statement?: string | null;
             /** Status */
             status?: ("active" | "achieved" | "paused" | "dropped") | null;
-            /** Target Max */
-            target_max?: number | null;
-            /** Target Min */
-            target_min?: number | null;
         };
         /** PersonCreate */
         PersonCreate: {
@@ -5851,6 +5951,54 @@ export interface components {
             recorded_at: Instant;
             /** Value */
             value: number;
+        };
+        /**
+         * TargetEvaluation
+         * @description Where one target stands — the parts that say why, never stored.
+         */
+        TargetEvaluation: {
+            /** Baseline */
+            baseline: number | null;
+            /** Direction */
+            direction: string | null;
+            /** Is Stale */
+            is_stale: boolean;
+            /** Latest At */
+            latest_at: Instant | null;
+            /** Latest Value */
+            latest_value: number | null;
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /** Metric Name */
+            metric_name: string;
+            /** Pace Actual */
+            pace_actual: number | null;
+            /** Pace Required */
+            pace_required: number | null;
+            /** Previous Value */
+            previous_value: number | null;
+            /** Progress */
+            progress: number | null;
+            /** Reference Max */
+            reference_max: number | null;
+            /** Reference Min */
+            reference_min: number | null;
+            /** State */
+            state: string;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Target Max */
+            target_max: number | null;
+            /** Target Min */
+            target_min: number | null;
+            /** Unit */
+            unit: string | null;
         };
         /**
          * TaskComplete
@@ -8694,6 +8842,37 @@ export interface operations {
             };
         };
     };
+    metrics_outcomes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     metric_series_metrics__metric_id__series_get: {
         parameters: {
             query?: never;
@@ -9964,6 +10143,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Evaluation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcomes_target_add: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outcome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeTargetWrite"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeTargetRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcomes_target_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outcome_id: string;
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outcomes_target_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outcome_id: string;
+                target_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeTargetUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeTargetRead"];
                 };
             };
             /** @description Validation Error */

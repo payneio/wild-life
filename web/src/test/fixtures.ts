@@ -187,6 +187,8 @@ export const METRIC: Metric = {
   measurement_frequency: "daily",
   data_source: "Watch",
   scale: null,
+  meaningful_change: null,
+  meaningful_change_pct: false,
   numerator_metric_id: null,
   denominator_metric_id: null,
 }
@@ -230,16 +232,23 @@ export const OUTCOME: Outcome = {
   entity_type: "area",
   entity_id: "00000000-0000-4000-8000-000000000001",
   status: "active",
-  metric_id: null,
-  target_min: 21,
-  target_max: null,
-  baseline: 5,
   not_before: null,
   by_when: "2026-11-01" as CalendarDay,
   satisfied_at: null,
   ending_cause: null,
   ending_note: null,
   served_by: ["effort:22222222-2222-2222-2222-222222222222"],
+  targets: [
+    {
+      ...BASE,
+      outcome_id: BASE.id,
+      metric_id: "00000000-0000-4000-8000-0000000000c1",
+      target_min: 21,
+      target_max: null,
+      baseline: 5,
+      position: 1024,
+    },
+  ],
 }
 
 export const ROUTINE: Routine = {
@@ -363,15 +372,12 @@ export const VARIANTS: Record<string, Entity[]> = {
   ],
   outcome: ([
     OUTCOME,
-    { ...OUTCOME, kind: "standard", baseline: null, by_when: null },
+    { ...OUTCOME, kind: "standard", by_when: null },
     {
       ...OUTCOME,
       kind: "standard",
       statement: "Final inspection signed off",
-      metric_id: null,
-      target_min: null,
-      target_max: null,
-      baseline: null,
+      targets: [],
       by_when: null,
       satisfied_at: null,
     },

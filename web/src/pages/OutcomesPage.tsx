@@ -4,7 +4,7 @@ import { RootName, StatusBadge } from "@/components/cells"
 import { ListToolbar } from "@/components/ListToolbar"
 import { Card, EmptyState } from "@/components/ui/primitives"
 import { deriveListConfig, useListFilter } from "@/lib/listFilter"
-import { formatBand, humanize } from "@/lib/format"
+import { humanize } from "@/lib/format"
 import { OUTCOME_FIELDS } from "@/services/api/fields"
 import { outcomes, useOutcomeEvaluation } from "@/services/api/hooks"
 import type { Outcome } from "@/services/api/types"
@@ -35,12 +35,10 @@ function Verdict({ outcome }: { outcome: Outcome }) {
       >
         {humanize(data.state)}
       </span>
-      {data.progress !== null ? (
-        <span className="tabular-nums text-slate-500">{Math.round(data.progress)}%</span>
-      ) : data.latest_value !== null ? (
-        <span className="tabular-nums text-slate-500">{data.latest_value}</span>
-      ) : null}
-      {data.is_stale && <span className="text-amber-600">· stale</span>}
+      {/* Which measure — the verdict is the worst target's, never an average. */}
+      {data.failing.length > 0 && (
+        <span className="text-slate-500">· {data.failing.join(", ")}</span>
+      )}
     </span>
   )
 }
@@ -106,9 +104,7 @@ export function OutcomesPage() {
                     <span>{humanize(o.kind)}</span>
                     <StatusBadge status={o.status} />
                     <RootName type={o.entity_type} id={o.entity_id} />
-                    {formatBand(o.target_min, o.target_max) && (
-                      <span>target {formatBand(o.target_min, o.target_max)}</span>
-                    )}
+                    {o.targets.length > 1 && <span>{o.targets.length} measures</span>}
                   </div>
                 </div>
               </li>

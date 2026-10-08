@@ -24,7 +24,7 @@ export function TrendChart({
   if (entries.length === 0) return null
   const W = 600
   const H = 160
-  const L = 36 // room for the value labels
+  const L = 44 // room for the band labels
   const B = 20 // room for the date labels
   const sorted = [...entries].sort((a, b) => compareInstants(a.recorded_at, b.recorded_at))
   const ts = sorted.map((e) => new Date(e.recorded_at).getTime())
@@ -40,7 +40,10 @@ export function TrendChart({
   const y = (v: number) => 8 + (1 - (v - vLo) / (vHi - vLo)) * (H - B - 8)
   const bandTop = y(max ?? vHi)
   const bandBottom = y(min ?? vLo)
-  const label = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}${unit ? ` ${unit}` : ""}`
+  // The axis edge holds the number alone — the unit made "100 mg/dL" too wide
+  // for the margin and left only "mg/dL" showing. The unit rides in the tooltip.
+  const num = (v: number) => `${Number.isInteger(v) ? v : v.toFixed(1)}`
+  const label = (v: number) => `${num(v)}${unit ? ` ${unit}` : ""}`
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Readings over time">
@@ -66,7 +69,7 @@ export function TrendChart({
                 strokeDasharray="4 3"
               />
               <text x={L - 4} y={y(v) + 3} textAnchor="end" className="fill-emerald-700 text-[10px]">
-                {label(v)}
+                {num(v)}
               </text>
             </g>
           ),

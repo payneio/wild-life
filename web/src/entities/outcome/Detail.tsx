@@ -1,35 +1,32 @@
 import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
-import { Check, Gauge, Plus } from "lucide-react"
+import { Check } from "lucide-react"
 import { Fact, Facts, MoreActs } from "@/components/acts"
-import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
 import { OutcomeServedBy } from "@/components/OutcomeServedBy"
+import { OutcomeTargets } from "@/components/OutcomeTargets"
 import { OutcomeTasks } from "@/components/OutcomeTasks"
 import { InHeader, Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { Sheet } from "@/components/Sheet"
-import { Button, Input, Textarea } from "@/components/ui/primitives"
-import { dayLabel, instantToLocalInput, isPast, localInputToInstant, nowInstant, type CalendarDay } from "@/lib/date"
+import { Button } from "@/components/ui/primitives"
+import { dayLabel, isPast, nowInstant, type CalendarDay } from "@/lib/date"
 import { OUTCOME_KIND, OUTCOME_STATUS } from "@/services/api/enums"
-import { metricEntries, metrics, useOutcomeEvaluation } from "@/services/api/hooks"
+import { useOutcomeEvaluation } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
-import { showActionToast } from "@/lib/toast"
-import type { Entity, Metric, Outcome } from "@/services/api/types"
+import type { Entity, Outcome } from "@/services/api/types"
 
 const F = recordFields<Outcome>()
 
-type Act = "reading" | "measure" | "dates" | "kind" | "status" | "move" | "end"
+type Act = "dates" | "kind" | "status" | "move" | "end"
 
 /**
  * An outcome: something that must be true, and whether it is.
  *
- * Its truth has one writer — its metric. The page leads with the verdict and
- * the readings behind it, and the act that keeps it current: record a reading
- * (or, with no metric, choose one — a self-rating counts, which is how a
- * judgement becomes a reading). What serves it follows, then the Log. What it
- * is measured by, its window, kind, home and ending are set rarely and sit
- * behind "⋯", the same as on a task or an effort.
+ * Its truth has one writer — its targets' readings — and it is met only when
+ * every target is (`api/docs/domain.md` → Outcome). The page leads with the
+ * name and what it means, then the measures, each with its own verdict, trend
+ * and Record. What serves it follows, then the Log. Window, kind, status, home
+ * and ending are set rarely and sit behind "⋯", as on a task or an effort.
  */
 export function OutcomeRecord({ entity, onClose }: { entity: Entity; onClose: () => void }) {
   return (
@@ -49,7 +46,7 @@ export function OutcomeRecord({ entity, onClose }: { entity: Entity; onClose: ()
             <F.Textarea field="description" label="Description" minRows={2} />
           </RecordSection>
           <OutcomeActs outcome={entity as Outcome} />
-          <OutcomeVerdict entity={entity} />
+          <OutcomeTargets outcome={entity as Outcome} />
         </>
       }
     >
@@ -67,23 +64,13 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
   const [open, setOpen] = useState<Act | null>(null)
   const close = () => setOpen(null)
   const go = (a: Act) => () => setOpen(a)
-  const { row, save } = useFields([
-    "kind",
-    "status",
-    "metric_id",
-    "by_when",
-    "not_before",
-    "satisfied_at",
-  ])
-  const metric = metrics.useGet((row.metric_id as string | null) ?? undefined).data as
-    | Metric
-    | undefined
+  const { row, save } = useFields(["kind", "status", "by_when", "not_before", "satisfied_at"])
   const ev = useOutcomeEvaluation(outcome.id).data
   const target = row.kind === "target"
   const byWhen = row.by_when as CalendarDay | null
   const notBefore = row.not_before as CalendarDay | null
-  // A derived metric is computed; there is nothing to type.
-  const recordable = !!metric && metric.source !== "derived"
+  // A milestone: a target-kind with nothing measuring it, made true by marking.
+  const milestone = target && outcome.targets.length === 0
 
   return (
     <div className="space-y-3">
@@ -98,8 +85,8 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
             {target ? "target — done once true" : "standard — kept indefinitely"}
           </Fact>,
           ev?.inert && (
-            <Fact key="inert" tone="warn" onOpen={go("measure")}>
-              No metric — nothing measures it
+            <Fact key="inert" tone="warn">
+              Nothing measures it
             </Fact>
           ),
           target && notBefore && (
@@ -124,53 +111,23 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
         ]}
       </Facts>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        {recordable ? (
-          <Button size="sm" onClick={go("reading")}>
-            <Plus size={14} /> Record a reading
-          </Button>
-        ) : !metric && target ? (
-          // A milestone: made true by saying so, once.
-          !row.satisfied_at && (
-            <Button size="sm" onClick={() => save({ satisfied_at: nowInstant() })}>
-              <Check size={14} /> Mark achieved
-            </Button>
-          )
-        ) : (
-          !metric && (
-            <Button size="sm" variant="secondary" onClick={go("measure")}>
-              <Gauge size={14} /> Measure by…
-            </Button>
-          )
-        )}
-        <InHeader>
-          <MoreActs
-            items={[
-              ["Measure by…", go("measure")],
-              ["Dates", go("dates")],
-              ["Kind", go("kind")],
-              ["Status", go("status")],
-              ["Move to…", go("move")],
-              ["End", go("end")],
-            ]}
-          />
-        </InHeader>
-      </div>
+      {milestone && !row.satisfied_at && (
+        <Button size="sm" onClick={() => save({ satisfied_at: nowInstant() })}>
+          <Check size={14} /> Mark achieved
+        </Button>
+      )}
+      <InHeader>
+        <MoreActs
+          items={[
+            ["Dates", go("dates")],
+            ["Kind", go("kind")],
+            ["Status", go("status")],
+            ["Move to…", go("move")],
+            ["End", go("end")],
+          ]}
+        />
+      </InHeader>
 
-      <Sheet open={open === "reading"} title={metric ? `Record ${metric.name}` : "Record"} onClose={close}>
-        {metric && <ReadingSheet metric={metric} outcome={outcome} onDone={close} />}
-      </Sheet>
-      <Sheet open={open === "measure"} title="Measure by" onClose={close}>
-        <p className="text-xs text-slate-500">
-          What decides whether this holds. For something no instrument reads, a rating you
-          record yourself (1–10, say) is a metric too.
-        </p>
-        <F.Ref field="metric_id" label="Metric" lookup="metric" />
-        <F.Number field="target_min" label="At least" />
-        <F.Number field="target_max" label="At most" />
-        {/* Only a target moves from somewhere toward somewhere. */}
-        {target && <F.Number field="baseline" label="Baseline" />}
-      </Sheet>
       <Sheet open={open === "dates"} title="Dates" onClose={close}>
         {/* Both ends, and only for a target: a standard is judged today and
             again next month, so neither bound means anything to it. */}
@@ -197,82 +154,5 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
         <F.Textarea field="ending_note" label="Why" />
       </Sheet>
     </div>
-  )
-}
-
-/** A reading, now unless you say otherwise, with a word about it if you like. */
-function ReadingSheet({
-  metric,
-  outcome,
-  onDone,
-}: {
-  metric: Metric
-  outcome: Outcome
-  onDone: () => void
-}) {
-  const create = metricEntries.useCreate()
-  const remove = metricEntries.useRemove()
-  const qc = useQueryClient()
-  const [value, setValue] = useState("")
-  const [when, setWhen] = useState(instantToLocalInput(nowInstant()))
-  const [note, setNote] = useState("")
-  const save = () => {
-    const n = Number(value)
-    if (value.trim() === "" || Number.isNaN(n)) return
-    create.mutate(
-      {
-        metric_id: metric.id,
-        value: n,
-        recorded_at: localInputToInstant(when) ?? nowInstant(),
-        context: note.trim() || null,
-      },
-      {
-        onSuccess: (entry) => {
-          setValue("")
-          setNote("")
-          onDone()
-          // The verdict reads the metric; refresh it now rather than waiting on
-          // the stream. Recording a 1 where a 2 was left "Breached" saying
-          // "Breached" and the page looked as if nothing had happened.
-          void qc.invalidateQueries({ queryKey: ["outcomes"] })
-          const band = [
-            outcome.target_min != null ? `at least ${outcome.target_min}` : null,
-            outcome.target_max != null ? `at most ${outcome.target_max}` : null,
-          ]
-            .filter(Boolean)
-            .join(", ")
-          showActionToast(`Recorded ${n}${band ? ` — needs ${band}` : ""}`, {
-            label: "Undo",
-            onClick: () => remove.mutate(entry.id),
-          })
-        },
-      },
-    )
-  }
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <Input
-          type="number"
-          inputMode="decimal"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && save()}
-          placeholder="Value"
-          className="w-32"
-        />
-        {metric.unit && <span className="text-sm text-slate-500">{metric.unit}</span>}
-      </div>
-      <Input
-        type="datetime-local"
-        value={when}
-        max={instantToLocalInput(nowInstant())}
-        onChange={(e) => setWhen(e.target.value)}
-      />
-      <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" rows={2} />
-      <Button disabled={create.isPending || value.trim() === ""} onClick={save}>
-        Record
-      </Button>
-    </>
   )
 }

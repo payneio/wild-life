@@ -3,7 +3,7 @@
 from datetime import date, datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -11,7 +11,7 @@ from wild_life.db.session import get_session
 from wild_life.derivations import series_for
 from wild_life.models.intentions import TaskObjective
 from wild_life.models.metrics import Metric, MetricEntry
-from wild_life.models.outcomes import Outcome
+from wild_life.models.outcomes import Outcome, OutcomeTarget
 from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
 from wild_life.record_moments import record_finish
@@ -20,6 +20,9 @@ from wild_life.schemas.outcomes import (
     Evaluation,
     OutcomeCreate,
     OutcomeRead,
+    OutcomeTargetRead,
+    OutcomeTargetUpdate,
+    OutcomeTargetWrite,
     OutcomeUpdate,
 )
 
@@ -67,18 +70,162 @@ def _in_band(value: float, lo: float | None, hi: float | None) -> bool:
     return True
 
 
-def _target_edge(outcome: Outcome) -> float | None:
+def _target_edge(t: OutcomeTarget) -> float | None:
     """The number a target is travelling towards — whichever bound it must reach."""
-    if outcome.baseline is None:
-        return (
-            outcome.target_max if outcome.target_max is not None else outcome.target_min
-        )
+    if t.baseline is None:
+        return t.target_max if t.target_max is not None else t.target_min
     # Aiming down means the ceiling is the finish line; aiming up, the floor.
-    if outcome.target_max is not None and outcome.target_max < outcome.baseline:
-        return outcome.target_max
-    if outcome.target_min is not None and outcome.target_min > outcome.baseline:
-        return outcome.target_min
-    return outcome.target_max if outcome.target_max is not None else outcome.target_min
+    if t.target_max is not None and t.target_max < t.baseline:
+        return t.target_max
+    if t.target_min is not None and t.target_min > t.baseline:
+        return t.target_min
+    return t.target_max if t.target_max is not None else t.target_min
+
+
+def _distance(value: float, lo: float | None, hi: float | None) -> float:
+    """How far a value is from the band; zero inside it."""
+    if lo is not None and value < lo:
+        return lo - value
+    if hi is not None and value > hi:
+        return value - hi
+    return 0.0
+
+
+def _direction(
+    metric: Metric, t: OutcomeTarget, latest: float, previous: float | None
+) -> str | None:
+    """Improving, worsening or no change — only past the metric's meaningful change.
+
+    Distance to the band, not the raw value, so it reads right for a floor and
+    a ceiling alike. With no threshold set nothing is claimed: lab medicine's
+    reference change value is the honest bar, and a year-on-year cholesterol
+    wiggle is usually noise (`api/docs/domain.md` → Outcome).
+    """
+    if previous is None or metric.meaningful_change is None:
+        return None
+    before = _distance(previous, t.target_min, t.target_max)
+    after = _distance(latest, t.target_min, t.target_max)
+    if before == 0 and after == 0:
+        return None  # in band both times: nothing to improve
+    bar = (
+        abs(previous) * metric.meaningful_change / 100.0
+        if metric.meaningful_change_pct
+        else metric.meaningful_change
+    )
+    if before - after > bar:
+        return "improving"
+    if after - before > bar:
+        return "worsening"
+    return "no_change"
+
+
+async def _evaluate_target(
+    session: AsyncSession, outcome: Outcome, t: OutcomeTarget, today: date
+) -> dict:
+    """One target, judged as an outcome with a single metric always was."""
+    metric = await session.get(Metric, t.metric_id)
+    result: dict = {
+        "target_id": t.id,
+        "metric_id": t.metric_id,
+        "metric_name": metric.name if metric else "?",
+        "unit": metric.unit if metric else None,
+        "state": "no_readings",
+        "latest_value": None,
+        "latest_at": None,
+        "previous_value": None,
+        "is_stale": False,
+        "direction": None,
+        "target_min": t.target_min,
+        "target_max": t.target_max,
+        "reference_min": metric.reference_min if metric else None,
+        "reference_max": metric.reference_max if metric else None,
+        "baseline": t.baseline,
+        "progress": None,
+        "pace_required": None,
+        "pace_actual": None,
+    }
+    if metric is None:
+        return result
+    # A derived metric has no entries — its readings are the computed series.
+    if metric.source == "derived":
+        points = await series_for(session, metric)
+        last_two = [(p.value, p.recorded_at) for p in points[-2:]][::-1]
+    else:
+        last_two = (
+            await session.execute(
+                select(MetricEntry.value, MetricEntry.recorded_at)
+                .where(MetricEntry.metric_id == t.metric_id)
+                .order_by(MetricEntry.recorded_at.desc())
+                .limit(2)
+            )
+        ).all()
+    if not last_two:
+        return result
+    value, recorded_at = last_two[0]
+    previous = last_two[1][0] if len(last_two) > 1 else None
+    result["latest_value"] = value
+    result["latest_at"] = recorded_at
+    result["previous_value"] = previous
+    result["direction"] = _direction(metric, t, value, previous)
+
+    cadence = metric.measurement_frequency
+    grace = STALE_GRACE.get(cadence) if cadence else None
+    if grace is not None:
+        result["is_stale"] = (datetime.now(timezone.utc) - recorded_at).days > grace
+
+    if outcome.kind == "standard":
+        result["state"] = (
+            "met" if _in_band(value, t.target_min, t.target_max) else "breached"
+        )
+        return result
+
+    edge = _target_edge(t)
+    if _in_band(value, t.target_min, t.target_max):
+        result["state"] = "achieved"
+        result["progress"] = 100.0
+        return result
+    if t.baseline is not None and edge is not None and t.baseline != edge:
+        span = edge - t.baseline
+        result["progress"] = round(
+            min(100.0, max(0.0, (value - t.baseline) / span * 100.0)), 1
+        )
+    if outcome.by_when is None:
+        result["state"] = "in_progress"
+        return result
+    if (outcome.by_when - today).days < 0:
+        result["state"] = "overdue"
+        return result
+    # On pace = far enough along for how much of the window has elapsed. The
+    # window opens at `not_before` when the outcome has one — the start of the
+    # intervention it is the acceptance criterion of — else at its creation (S16).
+    if t.baseline is not None and edge is not None and t.baseline != edge:
+        opened = outcome.not_before or outcome.created_at.date()
+        elapsed = max(0, (today - opened).days)
+        window = (outcome.by_when - opened).days
+        result["pace_required"] = round(abs(edge - t.baseline) / max(window, 1), 4)
+        result["pace_actual"] = round(abs(value - t.baseline) / max(elapsed, 1), 4)
+        expected = 100.0 * elapsed / window if window > 0 else 100.0
+        result["state"] = (
+            "on_pace" if (result["progress"] or 0) >= expected else "behind"
+        )
+    else:
+        result["state"] = "in_progress"
+    return result
+
+
+# Worst first. The outcome's state is its worst target's — a conjunction, never
+# an average (`api/docs/domain.md` → Outcome).
+_SEVERITY = [
+    "breached",
+    "overdue",
+    "behind",
+    "stale",
+    "no_readings",
+    "in_progress",
+    "on_pace",
+    "achieved",
+    "met",
+]
 
 
 @extra.get("/{outcome_id}/evaluation", response_model=Evaluation)
@@ -87,146 +234,128 @@ async def evaluate_outcome(
 ) -> dict:
     """Where an outcome stands right now, computed — never stored.
 
-    One rule per kind: a standard is in its band or breached, a target is a
-    fraction of the way from baseline to the edge (and on pace or behind). An
-    outcome with no metric is `unmeasured`, which is a legitimate state and not
-    a failure.
+    Each target is judged on its own: a standard's in its band or breached; a
+    target-kind's achieved, on pace, behind or overdue. The outcome is met only
+    when every target is, and otherwise takes its worst target's state and
+    names the targets behind it. A target with no readings, or a stale one,
+    makes the outcome stale rather than letting it claim met.
     """
     outcome = await _get_outcome(session, outcome_id)
     today = date.today()
 
-    # How many tasks serve this outcome. `task_objectives` is the means-end edge
-    # and the only one with a writer (`POST /tasks/{id}/objectives`); this
-    # counted `entity_links(relation='advances')` instead, which nothing has ever
-    # written, so the number was structurally always zero. Contribution is still
-    # not satisfaction — this counts effort aimed at the claim, and never moves
-    # `state`, which only the metric or an evaluation can do.
+    # How many tasks serve this outcome. Contribution is not satisfaction — this
+    # counts effort aimed at the claim, and never moves `state`.
     advanced_by = await session.scalar(
         select(func.count())
         .select_from(TaskObjective)
         .where(TaskObjective.outcome_id == outcome_id)
     )
-
     result: dict = {
         "state": "unmeasured",
-        "latest_value": None,
-        "latest_at": None,
-        "is_stale": False,
-        "target_min": outcome.target_min,
-        "target_max": outcome.target_max,
-        "reference_min": None,
-        "reference_max": None,
-        "progress": None,
-        "baseline": outcome.baseline,
-        "days_remaining": None,
-        "pace_required": None,
-        "pace_actual": None,
+        "failing": [],
+        "inert": False,
+        "targets": [],
+        "days_remaining": (outcome.by_when - today).days if outcome.by_when else None,
         "advanced_by": advanced_by or 0,
     }
 
-    if outcome.by_when is not None:
-        result["days_remaining"] = (outcome.by_when - today).days
-
-    if outcome.metric_id is None:
-        # S19: a *standard* with no metric can never change its truth — a
-        # judgement you would make is a metric too, a rating you record. A
-        # target with none is a milestone: it becomes true when you mark it
-        # achieved (`satisfied_at`), which is a way to change, not inertness.
+    if not outcome.targets:
+        # S19: a *standard* with no target can never change its truth. A
+        # target-kind with none is a milestone: true when marked achieved.
         result["inert"] = outcome.kind == "standard"
         if outcome.satisfied_at is not None:
             result["state"] = "achieved"
         return result
 
-    metric = await session.get(Metric, outcome.metric_id)
-    if metric is not None:
-        result["reference_min"] = metric.reference_min
-        result["reference_max"] = metric.reference_max
+    judged = [
+        await _evaluate_target(session, outcome, t, today) for t in outcome.targets
+    ]
+    result["targets"] = judged
 
-    # A derived metric has no entries — its latest reading is the tail of the
-    # computed series. Everything below this line is indifferent to which it was.
-    if metric is not None and metric.source == "derived":
-        points = await series_for(session, metric)
-        latest = (points[-1].value, points[-1].recorded_at) if points else None
-    else:
-        latest = (
-            await session.execute(
-                select(MetricEntry.value, MetricEntry.recorded_at)
-                .where(MetricEntry.metric_id == outcome.metric_id)
-                .order_by(MetricEntry.recorded_at.desc())
-                .limit(1)
-            )
-        ).first()
-    if latest is None:
-        # Bound to an instrument that has never been read — distinct from having
-        # no instrument at all, and the review dashboard treats them differently.
-        result["state"] = "no_readings"
-        return result
+    def standing(e: dict) -> str:
+        # Never measured and measured too long ago are different: the second
+        # is a lapse, the first is a start not yet made.
+        if e["is_stale"] and e["state"] in ("met", "achieved", "on_pace"):
+            return "stale"
+        return e["state"]
 
-    value, recorded_at = latest
-    result["latest_value"] = value
-    result["latest_at"] = recorded_at
-
-    cadence = metric.measurement_frequency if metric else None
-    grace = STALE_GRACE.get(cadence) if cadence else None
-    if grace is not None:
-        age = (datetime.now(timezone.utc) - recorded_at).days
-        result["is_stale"] = age > grace
-
-    if outcome.kind == "standard":
-        result["state"] = (
-            "met"
-            if _in_band(value, outcome.target_min, outcome.target_max)
-            else "breached"
-        )
-        return result
-
-    # target
-    edge = _target_edge(outcome)
-    if edge is None:
-        result["state"] = "unmeasured"
-        return result
-    if _in_band(value, outcome.target_min, outcome.target_max):
-        result["state"] = "achieved"
-        result["progress"] = 100.0
-        return result
-
-    if outcome.baseline is not None and outcome.baseline != edge:
-        span = edge - outcome.baseline
-        result["progress"] = round(
-            min(100.0, max(0.0, (value - outcome.baseline) / span * 100.0)), 1
-        )
-
-    if outcome.by_when is None:
-        result["state"] = "in_progress"
-        return result
-    if result["days_remaining"] is not None and result["days_remaining"] < 0:
-        result["state"] = "overdue"
-        return result
-
-    # On pace = far enough along for how much of the window has elapsed. Without a
-    # baseline there is no distance to have covered, so pace can't be judged.
-    #
-    # The window opens at `not_before` when the claim has one — the start of the
-    # intervention it is the acceptance criterion of — and at its creation only
-    # when it does not. Reckoned from creation, a target written in March for a
-    # twelve-week block starting in September read "behind" from day one (S16).
-    if outcome.baseline is not None and outcome.baseline != edge:
-        opened = outcome.not_before or outcome.created_at.date()
-        elapsed = max(0, (today - opened).days)
-        window = (outcome.by_when - opened).days
-        result["pace_required"] = round(
-            abs(edge - outcome.baseline) / max(window, 1), 4
-        )
-        result["pace_actual"] = round(
-            abs(value - outcome.baseline) / max(elapsed, 1), 4
-        )
-        expected = 100.0 * elapsed / window if window > 0 else 100.0
-        result["state"] = (
-            "on_pace" if (result["progress"] or 0) >= expected else "behind"
-        )
-    else:
-        result["state"] = "in_progress"
+    states = [standing(e) for e in judged]
+    worst = min(states, key=lambda s: _SEVERITY.index(s) if s in _SEVERITY else 0)
+    result["state"] = worst
+    if worst not in ("met", "achieved"):
+        result["failing"] = [
+            e["metric_name"] for e, s in zip(judged, states) if s == worst
+        ]
     return result
+
+
+# --- targets ------------------------------------------------------------------
+
+
+@extra.post(
+    "/{outcome_id}/targets",
+    response_model=OutcomeTargetRead,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="outcomes_target_add",
+)
+async def add_target(
+    outcome_id: UUID,
+    payload: OutcomeTargetWrite,
+    session: AsyncSession = Depends(get_session),
+) -> OutcomeTarget:
+    """Add a measure the outcome is judged by. Last in order."""
+    outcome = await _get_outcome(session, outcome_id)
+    if await session.get(Metric, payload.metric_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Metric not found")
+    last = max((t.position for t in outcome.targets), default=0.0)
+    target = OutcomeTarget(
+        outcome_id=outcome_id, position=last + 1024, **payload.model_dump()
+    )
+    session.add(target)
+    await session.flush()
+    await session.refresh(target)
+    return target
+
+
+async def _get_target(
+    session: AsyncSession, outcome_id: UUID, target_id: UUID
+) -> OutcomeTarget:
+    target = await session.get(OutcomeTarget, target_id)
+    if target is None or target.outcome_id != outcome_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Target not found")
+    return target
+
+
+@extra.patch(
+    "/{outcome_id}/targets/{target_id}",
+    response_model=OutcomeTargetRead,
+    operation_id="outcomes_target_update",
+)
+async def update_target(
+    outcome_id: UUID,
+    target_id: UUID,
+    payload: OutcomeTargetUpdate,
+    session: AsyncSession = Depends(get_session),
+) -> OutcomeTarget:
+    target = await _get_target(session, outcome_id, target_id)
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(target, field, value)
+    await session.flush()
+    await session.refresh(target)
+    return target
+
+
+@extra.delete(
+    "/{outcome_id}/targets/{target_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    operation_id="outcomes_target_remove",
+)
+async def remove_target(
+    outcome_id: UUID, target_id: UUID, session: AsyncSession = Depends(get_session)
+) -> Response:
+    target = await _get_target(session, outcome_id, target_id)
+    await session.delete(target)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 router.include_router(extra)

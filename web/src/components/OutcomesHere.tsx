@@ -8,7 +8,7 @@ import { routeFor } from "@/services/api/routes"
 import { cn } from "@/lib/utils"
 import type { Outcome } from "@/services/api/types"
 
-/** What a metric-backed verdict says, in words. */
+/** What a verdict says, in words. */
 const STATE: Record<string, [string, string]> = {
   met: ["in range", "text-emerald-700"],
   achieved: ["achieved", "text-emerald-700"],
@@ -16,6 +16,7 @@ const STATE: Record<string, [string, string]> = {
   breached: ["out of range", "text-red-700"],
   behind: ["behind", "text-amber-700"],
   overdue: ["overdue", "text-red-700"],
+  stale: ["stale — needs a reading", "text-amber-700"],
   in_progress: ["in progress", "text-slate-500"],
   no_readings: ["no readings yet", "text-slate-400"],
 }
@@ -163,12 +164,15 @@ function OutcomesAround({ type, id }: { type: "area" | "effort"; id: string }) {
 
 function OutcomeLine({ outcome }: { outcome: Outcome }) {
   const { data: ev } = useOutcomeEvaluation(outcome.id)
-  // Measured or inert: an outcome's truth has one writer, its metric. A
-  // judgement you would make is a reading too — a self-rating (S18, S19).
+  // Measured or inert: an outcome's truth has one writer, its targets'
+  // readings, and the worst target speaks — by name when there are several.
   const said: [string, string] | null = ev?.inert
-    ? ["no metric — nothing measures it", "text-slate-400"]
+    ? ["nothing measures it", "text-slate-400"]
     : ev && STATE[ev.state]
-      ? STATE[ev.state]
+      ? [
+          `${STATE[ev.state][0]}${outcome.targets.length > 1 && ev.failing.length ? `: ${ev.failing.join(", ")}` : ""}`,
+          STATE[ev.state][1],
+        ]
       : null
   return (
     <li className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-slate-100 bg-surface px-3 py-1.5">

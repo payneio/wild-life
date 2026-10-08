@@ -27,7 +27,7 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
-from sqlalchemy.orm import Mapped, column_property, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from wild_life.db.base import Base
 from wild_life.models.intentions import TaskObjective
@@ -58,18 +58,17 @@ class Outcome(UUIDPrimaryKey, TimestampMixin, Base):
         Text, server_default="active", nullable=False
     )  # OutcomeStatus: active/achieved/paused/dropped
 
-    # Null is meaningful: an outcome with no metric is unmeasured, which the
-    # review dashboard nudges about rather than treating as an error.
-    metric_id: Mapped[uuid.UUID | None] = mapped_column(
-        UUID(as_uuid=True), ForeignKey("metrics.id", ondelete="SET NULL"), index=True
+    # What decides it: its targets (`OutcomeTarget`), met only when all are.
+    # None is meaningful — a standard with none is inert, a target-kind with
+    # none is a milestone, achieved when marked.
+    targets: Mapped[list["OutcomeTarget"]] = relationship(
+        back_populates="outcome",
+        lazy="selectin",
+        order_by="OutcomeTarget.position",
+        cascade="all, delete-orphan",
     )
-    # The acceptable band. Either bound may be null for a one-sided claim —
-    # "under 100" is target_max alone.
-    target_min: Mapped[float | None] = mapped_column(Float)
-    target_max: Mapped[float | None] = mapped_column(Float)
 
-    # `target` kind: where we started and when it has to be true by.
-    baseline: Mapped[float | None] = mapped_column(Float)
+    # `target` kind: when it has to be true by.
     #: The earliest end of the window; `by_when` is the latest. See
     #: `Task.not_before`.
     not_before: Mapped[date | None] = mapped_column(Date)
@@ -85,6 +84,43 @@ class Outcome(UUIDPrimaryKey, TimestampMixin, Base):
     #: Why this claim stopped being live — the causes `EndingCause` names. A5.
     ending_cause: Mapped[str | None] = mapped_column(Text)
     ending_note: Mapped[str | None] = mapped_column(Text)
+
+
+class OutcomeTarget(UUIDPrimaryKey, TimestampMixin, Base):
+    """One measure an outcome holds, and the band it must be in.
+
+    An outcome is met only when every target is — FHIR Goal's rule ("all targets
+    must be met"), and the Boolean one rheumatology adopted after a weighted
+    score hid residual disease (`api/docs/domain.md` → Outcome). Nothing averages
+    targets; the verdict names the one that fails.
+    """
+
+    __tablename__ = "outcome_targets"
+    __table_args__ = (
+        Index("ix_outcome_targets_outcome_id", "outcome_id"),
+        Index("ix_outcome_targets_metric", "metric_id"),
+    )
+
+    outcome_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("outcomes.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # RESTRICT: a metric an outcome is judged by cannot vanish from under it.
+    metric_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("metrics.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    # The acceptable band. Either bound may be null for a one-sided claim —
+    # "under 100" is target_max alone.
+    target_min: Mapped[float | None] = mapped_column(Float)
+    target_max: Mapped[float | None] = mapped_column(Float)
+    # Target-kind outcomes: where this measure started, for progress and pace.
+    baseline: Mapped[float | None] = mapped_column(Float)
+    position: Mapped[float] = mapped_column(Float, server_default="0", nullable=False)
+
+    outcome: Mapped["Outcome"] = relationship(back_populates="targets")
 
 
 # `Outcome.served_by` — read-only, computed, never stored.

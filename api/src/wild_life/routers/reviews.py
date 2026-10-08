@@ -224,7 +224,7 @@ async def review_dashboard(
     inert_objectives = [
         {"id": str(o.id), "name": o.statement, "type": o.entity_type}
         for o in (await session.execute(select(Outcome))).scalars().all()
-        if o.metric_id is None and o.kind == "standard"
+        if not o.targets and o.kind == "standard"
     ]
 
     # What is owed between people. One query now, because there is one loop:

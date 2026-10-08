@@ -2117,22 +2117,11 @@
         "type": "object"
       },
       "Evaluation": {
-        "description": "Where an outcome actually stands, and the parts that say why.\n\n`state` is the headline; everything else is returned so a surface can show its\nreasoning rather than an unexplained percentage. Nothing here is stored \u2014 an\noutcome's `status` says whether the claim is live, never whether it is met.",
+        "description": "Where an outcome actually stands, and the parts that say why.\n\n`state` is the headline \u2014 the worst of its targets, never an average;\n`failing` names the targets that make it so. Nothing here is stored \u2014 an\noutcome's `status` says whether the claim is live, never whether it is met.",
         "properties": {
           "advanced_by": {
             "title": "Advanced By",
             "type": "integer"
-          },
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Baseline"
           },
           "days_remaining": {
             "anyOf": [
@@ -2145,134 +2134,35 @@
             ],
             "title": "Days Remaining"
           },
+          "failing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Failing",
+            "type": "array"
+          },
           "inert": {
             "default": false,
             "title": "Inert",
             "type": "boolean"
           },
-          "is_stale": {
-            "title": "Is Stale",
-            "type": "boolean"
-          },
-          "latest_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latest At"
-          },
-          "latest_value": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Latest Value"
-          },
-          "pace_actual": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pace Actual"
-          },
-          "pace_required": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Pace Required"
-          },
-          "progress": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Progress"
-          },
-          "reference_max": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reference Max"
-          },
-          "reference_min": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Reference Min"
-          },
           "state": {
             "title": "State",
             "type": "string"
           },
-          "target_max": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Max"
-          },
-          "target_min": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Min"
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/TargetEvaluation"
+            },
+            "title": "Targets",
+            "type": "array"
           }
         },
         "required": [
           "state",
-          "latest_value",
-          "latest_at",
-          "is_stale",
-          "target_min",
-          "target_max",
-          "reference_min",
-          "reference_max",
-          "progress",
-          "baseline",
+          "failing",
+          "targets",
           "days_remaining",
-          "pace_required",
-          "pace_actual",
           "advanced_by"
         ],
         "title": "Evaluation",
@@ -4430,6 +4320,22 @@
             "title": "Entity Type",
             "type": "string"
           },
+          "meaningful_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaningful Change"
+          },
+          "meaningful_change_pct": {
+            "default": false,
+            "title": "Meaningful Change Pct",
+            "type": "boolean"
+          },
           "measurement_frequency": {
             "anyOf": [
               {
@@ -4930,6 +4836,21 @@
             "title": "Id",
             "type": "string"
           },
+          "meaningful_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaningful Change"
+          },
+          "meaningful_change_pct": {
+            "title": "Meaningful Change Pct",
+            "type": "boolean"
+          },
           "measurement_frequency": {
             "anyOf": [
               {
@@ -5037,6 +4958,8 @@
           "measurement_frequency",
           "data_source",
           "scale",
+          "meaningful_change",
+          "meaningful_change_pct",
           "numerator_metric_id",
           "denominator_metric_id"
         ],
@@ -5125,6 +5048,28 @@
               }
             ],
             "title": "Entity Type"
+          },
+          "meaningful_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaningful Change"
+          },
+          "meaningful_change_pct": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Meaningful Change Pct"
           },
           "measurement_frequency": {
             "anyOf": [
@@ -6893,17 +6838,6 @@
       },
       "OutcomeCreate": {
         "properties": {
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Baseline"
-          },
           "by_when": {
             "anyOf": [
               {
@@ -6989,18 +6923,6 @@
             "title": "Kind",
             "type": "string"
           },
-          "metric_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Metric Id"
-          },
           "not_before": {
             "anyOf": [
               {
@@ -7039,28 +6961,6 @@
             ],
             "title": "Status",
             "type": "string"
-          },
-          "target_max": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Max"
-          },
-          "target_min": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Min"
           }
         },
         "required": [
@@ -7074,17 +6974,6 @@
       },
       "OutcomeRead": {
         "properties": {
-          "baseline": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Baseline"
-          },
           "by_when": {
             "anyOf": [
               {
@@ -7180,18 +7069,6 @@
             "title": "Kind",
             "type": "string"
           },
-          "metric_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Metric Id"
-          },
           "not_before": {
             "anyOf": [
               {
@@ -7237,6 +7114,77 @@
             "title": "Status",
             "type": "string"
           },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeTargetRead"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "updated_at",
+          "statement",
+          "kind",
+          "entity_type",
+          "entity_id",
+          "description",
+          "status",
+          "not_before",
+          "by_when",
+          "satisfied_at",
+          "ending_cause",
+          "ending_note",
+          "served_by",
+          "targets"
+        ],
+        "title": "OutcomeRead",
+        "type": "object"
+      },
+      "OutcomeTargetRead": {
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "metric_id": {
+            "format": "uuid",
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "outcome_id": {
+            "format": "uuid",
+            "title": "Outcome Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "number"
+          },
           "target_max": {
             "anyOf": [
               {
@@ -7269,27 +7217,17 @@
           "id",
           "created_at",
           "updated_at",
-          "statement",
-          "kind",
-          "entity_type",
-          "entity_id",
-          "description",
-          "status",
+          "outcome_id",
           "metric_id",
           "target_min",
           "target_max",
           "baseline",
-          "not_before",
-          "by_when",
-          "satisfied_at",
-          "ending_cause",
-          "ending_note",
-          "served_by"
+          "position"
         ],
-        "title": "OutcomeRead",
+        "title": "OutcomeTargetRead",
         "type": "object"
       },
-      "OutcomeUpdate": {
+      "OutcomeTargetUpdate": {
         "properties": {
           "baseline": {
             "anyOf": [
@@ -7302,6 +7240,105 @@
             ],
             "title": "Baseline"
           },
+          "metric_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metric Id"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "target_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Max"
+          },
+          "target_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Min"
+          }
+        },
+        "title": "OutcomeTargetUpdate",
+        "type": "object"
+      },
+      "OutcomeTargetWrite": {
+        "description": "One measure of an outcome: a metric and the band it must be in.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "metric_id": {
+            "format": "uuid",
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "target_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Max"
+          },
+          "target_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Min"
+          }
+        },
+        "required": [
+          "metric_id"
+        ],
+        "title": "OutcomeTargetWrite",
+        "type": "object"
+      },
+      "OutcomeUpdate": {
+        "properties": {
           "by_when": {
             "anyOf": [
               {
@@ -7408,18 +7445,6 @@
             ],
             "title": "Kind"
           },
-          "metric_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Metric Id"
-          },
           "not_before": {
             "anyOf": [
               {
@@ -7471,28 +7496,6 @@
               }
             ],
             "title": "Status"
-          },
-          "target_max": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Max"
-          },
-          "target_min": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Target Min"
           }
         },
         "title": "OutcomeUpdate",
@@ -10876,6 +10879,199 @@
           "value"
         ],
         "title": "SeriesPoint",
+        "type": "object"
+      },
+      "TargetEvaluation": {
+        "description": "Where one target stands \u2014 the parts that say why, never stored.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline"
+          },
+          "direction": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Direction"
+          },
+          "is_stale": {
+            "title": "Is Stale",
+            "type": "boolean"
+          },
+          "latest_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest At"
+          },
+          "latest_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Value"
+          },
+          "metric_id": {
+            "format": "uuid",
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "metric_name": {
+            "title": "Metric Name",
+            "type": "string"
+          },
+          "pace_actual": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace Actual"
+          },
+          "pace_required": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace Required"
+          },
+          "previous_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Value"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Progress"
+          },
+          "reference_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Max"
+          },
+          "reference_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Min"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Max"
+          },
+          "target_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Min"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          }
+        },
+        "required": [
+          "target_id",
+          "metric_id",
+          "metric_name",
+          "unit",
+          "state",
+          "latest_value",
+          "latest_at",
+          "previous_value",
+          "is_stale",
+          "direction",
+          "target_min",
+          "target_max",
+          "reference_min",
+          "reference_max",
+          "baseline",
+          "progress",
+          "pace_required",
+          "pace_actual"
+        ],
+        "title": "TargetEvaluation",
         "type": "object"
       },
       "TaskComplete": {
@@ -15393,6 +15589,54 @@
         ]
       }
     },
+    "/metrics/{metric_id}/outcomes": {
+      "get": {
+        "description": "The outcomes judged by this metric \u2014 through their targets.",
+        "operationId": "metrics_outcomes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Metric Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OutcomeRead"
+                  },
+                  "title": "Response Metrics Outcomes",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Metric Outcomes",
+        "tags": [
+          "metrics"
+        ]
+      }
+    },
     "/metrics/{metric_id}/series": {
       "get": {
         "description": "The readings, however they arise.\n\nOne endpoint for both kinds, because nothing downstream \u2014 a sparkline, an\noutcome's verdict \u2014 should care whether a number was typed in or computed.\nThat's the point of deriving: the reading is a reading.",
@@ -17563,7 +17807,7 @@
     },
     "/outcomes/{outcome_id}/evaluation": {
       "get": {
-        "description": "Where an outcome stands right now, computed \u2014 never stored.\n\nOne rule per kind: a standard is in its band or breached, a target is a\nfraction of the way from baseline to the edge (and on pace or behind). An\noutcome with no metric is `unmeasured`, which is a legitimate state and not\na failure.",
+        "description": "Where an outcome stands right now, computed \u2014 never stored.\n\nEach target is judged on its own: a standard's in its band or breached; a\ntarget-kind's achieved, on pace, behind or overdue. The outcome is met only\nwhen every target is, and otherwise takes its worst target's state and\nnames the targets behind it. A target with no readings, or a stale one,\nmakes the outcome stale rather than letting it claim met.",
         "operationId": "evaluate_outcome_outcomes__outcome_id__evaluation_get",
         "parameters": [
           {
@@ -17600,6 +17844,167 @@
           }
         },
         "summary": "Evaluate Outcome",
+        "tags": [
+          "outcomes"
+        ]
+      }
+    },
+    "/outcomes/{outcome_id}/targets": {
+      "post": {
+        "description": "Add a measure the outcome is judged by. Last in order.",
+        "operationId": "outcomes_target_add",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outcome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outcome Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeTargetWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeTargetRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Target",
+        "tags": [
+          "outcomes"
+        ]
+      }
+    },
+    "/outcomes/{outcome_id}/targets/{target_id}": {
+      "delete": {
+        "operationId": "outcomes_target_remove",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outcome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outcome Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Target",
+        "tags": [
+          "outcomes"
+        ]
+      },
+      "patch": {
+        "operationId": "outcomes_target_update",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outcome_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Outcome Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "target_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeTargetUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeTargetRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Target",
         "tags": [
           "outcomes"
         ]

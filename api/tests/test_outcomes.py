@@ -11,10 +11,27 @@ from fastapi.testclient import TestClient
 MARK = "ZZ-outcome-test"
 
 
+_TARGET_FIELDS = ("metric_id", "target_min", "target_max", "baseline")
+
+
 def _post(client: TestClient, headers: dict, path: str, **body: object) -> dict:
+    """POST and return the row. An outcome posted with `metric_id` (and a band)
+    is created as the outcome plus its first target — the shape the migration
+    gave every existing outcome — so these tests read as "an outcome measured
+    by m" without spelling out the two writes each time."""
+    target = (
+        {k: body.pop(k) for k in _TARGET_FIELDS if k in body}
+        if path == "/outcomes"
+        else {}
+    )
     r = client.post(path, headers=headers, json=body)
     assert r.status_code in (200, 201), (path, r.status_code, r.text)
-    return r.json()
+    row = r.json()
+    if target.get("metric_id"):
+        t = client.post(f"/outcomes/{row['id']}/targets", headers=headers, json=target)
+        assert t.status_code == 201, t.text
+        row = client.get(f"/outcomes/{row['id']}", headers=headers).json()
+    return row
 
 
 def _evaluate(client: TestClient, headers: dict, outcome_id: str) -> dict:
@@ -79,9 +96,12 @@ def test_standard_is_in_band_or_breached(
         )
         got = _evaluate(client, owner, o["id"])
         assert got["state"] == "met"
-        assert got["latest_value"] == 118
+        assert got["targets"][0]["latest_value"] == 118
         # The world's band rides along, so a surface can draw both.
-        assert (got["reference_min"], got["reference_max"]) == (90, 130)
+        assert (
+            got["targets"][0]["reference_min"],
+            got["targets"][0]["reference_max"],
+        ) == (90, 130)
 
         _post(
             client,
@@ -190,7 +210,7 @@ def test_target_progresses_downward_and_can_be_overdue(
             recorded_at=datetime.now(UTC).isoformat(),
         )
         got = _evaluate(client, owner, o["id"])
-        assert got["progress"] == 50.0
+        assert got["targets"][0]["progress"] == 50.0
         assert got["state"] in ("on_pace", "behind")
         assert got["days_remaining"] == 60
 
@@ -205,7 +225,7 @@ def test_target_progresses_downward_and_can_be_overdue(
         )
         got = _evaluate(client, owner, o["id"])
         assert got["state"] == "achieved"
-        assert got["progress"] == 100.0
+        assert got["targets"][0]["progress"] == 100.0
 
         # Past its date and not there yet.
         client.patch(
@@ -317,8 +337,10 @@ def test_a_reading_past_its_cadence_is_stale(
             recorded_at=(datetime.now(UTC) - timedelta(days=500)).isoformat(),
         )
         got = _evaluate(client, owner, o["id"])
-        assert got["state"] == "met"
-        assert got["is_stale"] is True
+        # In band, but too old to trust: the outcome cannot claim met on it.
+        assert got["state"] == "stale"
+        assert got["targets"][0]["state"] == "met"
+        assert got["targets"][0]["is_stale"] is True
     finally:
         _cleanup(client, owner, "outcomes", outcomes)
         _cleanup(client, owner, "metrics", metrics)
@@ -376,3 +398,85 @@ def test_pace_is_reckoned_from_the_window_opening_not_from_creation(
         _cleanup(client, owner, "outcomes", outcomes)
         _cleanup(client, owner, "metrics", metrics)
         _cleanup(client, owner, "areas", areas)
+
+
+def test_an_outcome_is_met_only_when_every_target_is(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """ "Cholesterol in check": met only when every measure is — and when it is
+    not, the verdict names the one that fails. Nothing is averaged."""
+    owner = auth_headers
+    area = _post(client, owner, "/areas", name=f"{MARK} lipids area")
+    ldl = _post(
+        client,
+        owner,
+        "/metrics",
+        name=f"{MARK} LDL",
+        entity_type="area",
+        entity_id=area["id"],
+        meaningful_change=25,
+        meaningful_change_pct=True,
+    )
+    tg = _post(
+        client,
+        owner,
+        "/metrics",
+        name=f"{MARK} TG",
+        entity_type="area",
+        entity_id=area["id"],
+    )
+    o = _post(
+        client,
+        owner,
+        "/outcomes",
+        statement=f"{MARK} cholesterol in check",
+        kind="standard",
+        entity_type="area",
+        entity_id=area["id"],
+    )
+    try:
+        for m, hi in ((ldl, 100), (tg, 150)):
+            r = client.post(
+                f"/outcomes/{o['id']}/targets",
+                headers=owner,
+                json={"metric_id": m["id"], "target_max": hi},
+            )
+            assert r.status_code == 201, r.text
+        now = datetime.now(UTC)
+        for m, v, ago in ((ldl, 160, 30), (ldl, 95, 1), (tg, 180, 1)):
+            _post(
+                client,
+                owner,
+                "/metric-entries",
+                metric_id=m["id"],
+                value=v,
+                recorded_at=(now - timedelta(days=ago)).isoformat(),
+            )
+        got = _evaluate(client, owner, o["id"])
+        assert got["state"] == "breached"
+        assert got["failing"] == [f"{MARK} TG"]
+        by_name = {t["metric_name"]: t for t in got["targets"]}
+        assert by_name[f"{MARK} LDL"]["state"] == "met"
+        # 160 → 95 crossed the 25% bar and closed the gap to the band.
+        assert by_name[f"{MARK} LDL"]["direction"] == "improving"
+        # No threshold set on TG: no direction claimed.
+        assert by_name[f"{MARK} TG"]["direction"] is None
+
+        _post(
+            client,
+            owner,
+            "/metric-entries",
+            metric_id=tg["id"],
+            value=120,
+            recorded_at=now.isoformat(),
+        )
+        assert _evaluate(client, owner, o["id"])["state"] == "met"
+        assert (
+            client.get(f"/metrics/{ldl['id']}/outcomes", headers=owner).json()[0]["id"]
+            == o["id"]
+        )
+    finally:
+        client.delete(f"/outcomes/{o['id']}", headers=owner)
+        for m in (ldl, tg):
+            client.delete(f"/metrics/{m['id']}", headers=owner)
+        client.delete(f"/areas/{area['id']}", headers=owner)

@@ -7,6 +7,8 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
+from wild_life.models.outcomes import Outcome, OutcomeTarget
+from wild_life.schemas.outcomes import OutcomeRead
 from wild_life.derivations import DERIVATIONS, series_for
 from wild_life.models.metrics import Metric, MetricEntry
 from wild_life.routers.crud import crud_router
@@ -114,6 +116,24 @@ async def metric_series(
         .all()
     )
     return [{"recorded_at": e.recorded_at, "value": e.value} for e in rows]
+
+
+@nested.get(
+    "/{metric_id}/outcomes",
+    response_model=list[OutcomeRead],
+    operation_id="metrics_outcomes",
+)
+async def metric_outcomes(
+    metric_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[Outcome]:
+    """The outcomes judged by this metric — through their targets."""
+    rows = await session.execute(
+        select(Outcome)
+        .join(OutcomeTarget, OutcomeTarget.outcome_id == Outcome.id)
+        .where(OutcomeTarget.metric_id == metric_id)
+        .order_by(Outcome.statement)
+    )
+    return list(rows.scalars().unique().all())
 
 
 router.include_router(catalog)

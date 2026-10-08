@@ -1,4 +1,3 @@
-import { TrendChart } from "@/components/TrendChart"
 import { useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpToLine, Check, ChevronDown, ChevronRight } from "lucide-react"
@@ -10,11 +9,8 @@ import {
   outcomes,
   tasks,
   useLogStep,
-  useMetricEntries,
-  useOutcomeEvaluation,
   useRoutineInstances,
 } from "@/services/api/hooks"
-import { useMetricLookup } from "@/services/api/lookups"
 import type {
   Effort,
   Entity,
@@ -30,7 +26,7 @@ import {
 } from "@/components/detail/kit"
 import { TaskBoard } from "@/components/detail/TaskBoard"
 import { daysFromToday } from "@/components/detail/dates"
-import { formatBand, formatInstant, localDay, todayISO, ymd } from "@/lib/format"
+import { localDay, todayISO, ymd } from "@/lib/format"
 import { agoLabel, asDay, formatDate, type CalendarDay } from "@/lib/date"
 import { StatusBadge } from "@/components/cells"
 import { routeFor } from "@/services/api/routes"
@@ -377,92 +373,6 @@ function ChildGroup({
 }
 
 // --- Outcome: the verdict, and the reading it rests on ----------------------
-/** State first, number second.
-
- *  The old ring showed a single percentage blended from three sources, which
- *  read as precision it didn't have — a goal with no readings still drew a
- *  confident 0%. Progress only exists for a target travelling from a baseline;
- *  a standard is in its band or it isn't, and an unmeasured claim says so. */
-const STATE_LABEL: Record<string, string> = {
-  met: "In band",
-  breached: "Breached",
-  achieved: "Achieved",
-  on_pace: "On pace",
-  behind: "Behind",
-  overdue: "Overdue",
-  in_progress: "In progress",
-  satisfied: "Satisfied",
-  outstanding: "Outstanding",
-  unmeasured: "Unmeasured",
-  no_readings: "Never read",
-}
-
-const STATE_TONE: Record<string, "default" | "danger" | "good" | "muted"> = {
-  met: "good",
-  achieved: "good",
-  on_pace: "good",
-  satisfied: "good",
-  breached: "danger",
-  behind: "danger",
-  overdue: "danger",
-  unmeasured: "muted",
-  no_readings: "muted",
-}
-
-export function OutcomeDetail({ entity }: { entity: Entity }) {
-  const outcome = entity as Outcome
-  const evaluation = useOutcomeEvaluation(outcome.id).data
-  const entries = useMetricEntries(outcome.metric_id).data ?? []
-  const metric = useMetricLookup().nameOf(outcome.metric_id)
-
-  if (!evaluation) return null
-  const state = evaluation.state
-  const band = formatBand(evaluation.target_min, evaluation.target_max)
-
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <StatTile
-          value={STATE_LABEL[state] ?? state}
-          label={evaluation.is_stale ? "state · reading is stale" : "state"}
-          tone={STATE_TONE[state] ?? "default"}
-        />
-        {evaluation.latest_value !== null && (
-          <StatTile
-            value={evaluation.latest_value}
-            label={evaluation.latest_at ? `read ${formatInstant(evaluation.latest_at)}` : "latest"}
-            tone={evaluation.is_stale ? "muted" : "default"}
-          />
-        )}
-        {evaluation.progress !== null && (
-          <StatTile value={`${Math.round(evaluation.progress)}%`} label="of the way" />
-        )}
-        {outcome.by_when && evaluation.days_remaining !== null && (
-          <StatTile
-            value={Math.abs(evaluation.days_remaining)}
-            label={evaluation.days_remaining < 0 ? "days over" : "days left"}
-            tone={evaluation.days_remaining < 0 ? "danger" : "default"}
-          />
-        )}
-        {band && <StatTile value={band} label="target" tone="muted" />}
-      </div>
-
-      {state === "unmeasured" && (
-        <p className="text-sm text-slate-500">
-          No metric bound — this states what should be true but nothing reads it.
-          That&rsquo;s a fine place to start; attach a metric below when there is one.
-        </p>
-      )}
-
-      {outcome.metric_id && entries.length >= 1 && (
-        <Section title={`Readings · ${metric ?? "metric"}`}>
-          <TrendChart entries={entries} min={evaluation.target_min} max={evaluation.target_max} />
-        </Section>
-      )}
-    </div>
-  )
-}
-
 // --- Routine: consistency heatmap + streak ----------------------------------
 export function RoutineDetail({ entity }: { entity: Entity }) {
   const routine = entity as Routine

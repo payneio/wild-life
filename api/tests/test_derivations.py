@@ -11,10 +11,27 @@ from fastapi.testclient import TestClient
 MARK = "ZZ-derived-test"
 
 
+_TARGET_FIELDS = ("metric_id", "target_min", "target_max", "baseline")
+
+
 def _post(client: TestClient, headers: dict, path: str, **body: object) -> dict:
+    """POST and return the row. An outcome posted with `metric_id` (and a band)
+    is created as the outcome plus its first target — the shape the migration
+    gave every existing outcome — so these tests read as "an outcome measured
+    by m" without spelling out the two writes each time."""
+    target = (
+        {k: body.pop(k) for k in _TARGET_FIELDS if k in body}
+        if path == "/outcomes"
+        else {}
+    )
     r = client.post(path, headers=headers, json=body)
     assert r.status_code in (200, 201), (path, r.status_code, r.text)
-    return r.json()
+    row = r.json()
+    if target.get("metric_id"):
+        t = client.post(f"/outcomes/{row['id']}/targets", headers=headers, json=target)
+        assert t.status_code == 201, t.text
+        row = client.get(f"/outcomes/{row['id']}", headers=headers).json()
+    return row
 
 
 def test_a_derived_metric_must_name_a_computation(
@@ -164,7 +181,7 @@ def test_an_outcome_reads_a_derived_metric_like_any_other(
         # Nothing shipped this week: the claim is breached, not unmeasured.
         got = client.get(f"/outcomes/{o['id']}/evaluation", headers=owner).json()
         assert got["state"] == "breached"
-        assert got["latest_value"] == 0.0
+        assert got["targets"][0]["latest_value"] == 0.0
 
         # Stamped now, so the reading is in the current week whatever day it is —
         # the verdict reads the *latest* bucket, so this one can't drift across a
@@ -182,7 +199,7 @@ def test_an_outcome_reads_a_derived_metric_like_any_other(
 
         got = client.get(f"/outcomes/{o['id']}/evaluation", headers=owner).json()
         assert got["state"] == "met"
-        assert got["latest_value"] == 2.0
+        assert got["targets"][0]["latest_value"] == 2.0
     finally:
         for t in tasks:
             client.delete(f"/tasks/{t}", headers=owner)

@@ -14,6 +14,33 @@ from wild_life.schemas.common import (
 )
 
 
+class OutcomeTargetWrite(BaseModel):
+    """One measure of an outcome: a metric and the band it must be in."""
+
+    metric_id: uuid.UUID
+    target_min: float | None = None
+    target_max: float | None = None
+    #: Target-kind outcomes: where the measure started, for progress and pace.
+    baseline: float | None = None
+
+
+class OutcomeTargetUpdate(BaseModel):
+    metric_id: uuid.UUID | None = None
+    target_min: float | None = None
+    target_max: float | None = None
+    baseline: float | None = None
+    position: float | None = None
+
+
+class OutcomeTargetRead(Entity):
+    outcome_id: uuid.UUID
+    metric_id: uuid.UUID
+    target_min: float | None
+    target_max: float | None
+    baseline: float | None
+    position: float
+
+
 class OutcomeCreate(BaseModel):
     statement: str
     kind: OutcomeKind
@@ -21,10 +48,6 @@ class OutcomeCreate(BaseModel):
     entity_id: uuid.UUID
     description: str | None = None
     status: OutcomeStatus = "active"
-    metric_id: uuid.UUID | None = None
-    target_min: float | None = None
-    target_max: float | None = None
-    baseline: float | None = None
     not_before: date | None = None
     by_when: date | None = None
     satisfied_at: datetime | None = None
@@ -39,10 +62,6 @@ class OutcomeUpdate(BaseModel):
     entity_id: uuid.UUID | None = None
     description: str | None = None
     status: OutcomeStatus | None = None
-    metric_id: uuid.UUID | None = None
-    target_min: float | None = None
-    target_max: float | None = None
-    baseline: float | None = None
     not_before: date | None = None
     by_when: date | None = None
     satisfied_at: datetime | None = None
@@ -57,10 +76,6 @@ class OutcomeRead(Entity):
     entity_id: uuid.UUID
     description: str | None
     status: OutcomeStatus
-    metric_id: uuid.UUID | None
-    target_min: float | None
-    target_max: float | None
-    baseline: float | None
     not_before: date | None
     by_when: date | None
     satisfied_at: datetime | None
@@ -71,35 +86,55 @@ class OutcomeRead(Entity):
     # or link the work — the home above says who answers for the claim, this
     # says where the work for it is happening.
     served_by: list[str]
+    #: What decides it, in order — met only when every one is.
+    targets: list["OutcomeTargetRead"]
+
+
+class TargetEvaluation(BaseModel):
+    """Where one target stands — the parts that say why, never stored."""
+
+    target_id: uuid.UUID
+    metric_id: uuid.UUID
+    metric_name: str
+    unit: str | None
+    #: met / breached (standards); achieved / on_pace / behind / overdue /
+    #: in_progress (target-kind); no_readings.
+    state: str
+    latest_value: float | None
+    latest_at: datetime | None
+    previous_value: float | None
+    is_stale: bool
+    #: improving / worsening / no_change — the distance to the band, judged
+    #: against the metric's meaningful change. Null when it cannot be said:
+    #: fewer than two readings, no threshold set, or in band both times.
+    direction: str | None
+    target_min: float | None
+    target_max: float | None
+    reference_min: float | None
+    reference_max: float | None
+    baseline: float | None
+    progress: float | None
+    pace_required: float | None
+    pace_actual: float | None
 
 
 class Evaluation(BaseModel):
     """Where an outcome actually stands, and the parts that say why.
 
-    `state` is the headline; everything else is returned so a surface can show its
-    reasoning rather than an unexplained percentage. Nothing here is stored — an
+    `state` is the headline — the worst of its targets, never an average;
+    `failing` names the targets that make it so. Nothing here is stored — an
     outcome's `status` says whether the claim is live, never whether it is met.
     """
 
+    #: met / achieved / on_pace / in_progress / no_readings / stale / behind /
+    #: overdue / breached / unmeasured.
     state: str
-    #: Nothing can ever change this outcome's truth: a standard with no metric.
-    #: Permitted and reported (S19); a self-rating is a metric too. A target
-    #: with none is a milestone, achieved when marked so — not inert.
+    #: Names of the targets behind a state short of met.
+    failing: list[str]
+    #: A standard with no target: nothing can ever change its truth (S19). A
+    #: target-kind with none is a milestone, achieved when marked — not inert.
     inert: bool = False
-    # The reading the verdict rests on.
-    latest_value: float | None
-    latest_at: datetime | None
-    is_stale: bool
-    # The bands: mine, then the world's.
-    target_min: float | None
-    target_max: float | None
-    reference_min: float | None
-    reference_max: float | None
-    # `target` kind only.
-    progress: float | None
-    baseline: float | None
+    targets: list[TargetEvaluation]
     days_remaining: int | None
-    pace_required: float | None
-    pace_actual: float | None
     # How much work claims to be moving this.
     advanced_by: int

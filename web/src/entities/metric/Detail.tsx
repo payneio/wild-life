@@ -1,10 +1,13 @@
+import { useQuery } from "@tanstack/react-query"
+import { EntityRef } from "@/components/graph/EntityRef"
 import { Record, RecordSection } from "@/components/record/Record"
+import { apiClient } from "@/services/api/client"
 import { MetricExtra } from "@/components/detailExtras"
 import { MetricSourceField } from "@/entities/metric/SourceField"
 import { recordFields } from "@/components/record/typed"
 import { FREQUENCY_LABEL, MEASUREMENT_FREQUENCIES } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
-import type { Entity, MeasurementFrequency, Metric } from "@/services/api/types"
+import type { Entity, MeasurementFrequency, Metric, Outcome } from "@/services/api/types"
 
 const F = recordFields<Metric>()
 
@@ -46,6 +49,17 @@ export function MetricDetail({ entity, onClose }: { entity: Entity; onClose: () 
         <F.Number field="reference_max" label="Normal to" />
       </RecordSection>
 
+      {/* The smallest change that is real rather than noise. An outcome's
+          target says improving or worsening only past it — about 25% for LDL,
+          a point or two on a 1–10 rating. Blank claims no direction. */}
+      <RecordSection title="Meaningful change">
+        <F.Number field="meaningful_change" label="At least" />
+        <F.Checkbox field="meaningful_change_pct" label="as a % of the last reading" />
+      </RecordSection>
+
+      {/* What this is judged against — through each outcome's targets. */}
+      <MetricOutcomes metricId={entity.id} />
+
       {/* Trend, and the entry box when there is anything to enter. */}
       <MetricExtra entity={entity} />
 
@@ -59,5 +73,28 @@ export function MetricDetail({ entity, onClose }: { entity: Entity; onClose: () 
         <F.Textarea field="scale" label="How to read it" />
       </RecordSection>
     </Record>
+  )
+}
+
+
+/** The outcomes that hold this metric as one of their targets. */
+function MetricOutcomes({ metricId }: { metricId: string }) {
+  const { data } = useQuery({
+    queryKey: ["outcomes", "by-metric", metricId],
+    queryFn: () => apiClient.get<Outcome[]>(`/metrics/${metricId}/outcomes`),
+  })
+  if (!data || data.length === 0) return null
+  return (
+    <RecordSection title="Outcomes judged by this" columns={false}>
+      <ul className="space-y-1">
+        {data.map((o) => (
+          <li key={o.id}>
+            <EntityRef type="outcome" id={o.id} className="text-sm text-slate-700 hover:text-indigo-700">
+              {o.statement}
+            </EntityRef>
+          </li>
+        ))}
+      </ul>
+    </RecordSection>
   )
 }

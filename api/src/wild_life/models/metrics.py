@@ -3,7 +3,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, ForeignKey, Index, Text
+from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Index, Text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -50,6 +50,17 @@ class Metric(UUIDPrimaryKey, TimestampMixin, Base):
     # ("1 = none · 2 = incomplete, straining · …"). Not commentary — without it
     # a bare number on the chart cannot be interpreted.
     scale: Mapped[str | None] = mapped_column(Text)
+    # The smallest change that is real rather than noise — measurement error and
+    # biological variation (lab medicine's reference change value: ~25% for LDL,
+    # ~49% for triglycerides; a point or two for a 1–10 rating). A target's
+    # direction is improving or worsening only past it; unset, no direction is
+    # claimed (`api/docs/domain.md` → Outcome).
+    meaningful_change: Mapped[float | None] = mapped_column(Float)
+    #: Whether `meaningful_change` is a percentage of the previous reading
+    #: rather than an amount in the metric's unit.
+    meaningful_change_pct: Mapped[bool] = mapped_column(
+        Boolean, server_default="false", nullable=False
+    )
 
 
 class MetricEntry(UUIDPrimaryKey, TimestampMixin, Base):

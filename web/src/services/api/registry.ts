@@ -265,13 +265,7 @@ export const REGISTRY: Record<string, EntityDef> = {
   ] },
   // Rooted soft-polymorphically, not on an `area_id` — the subtitle used to read
   // one, years after the column moved, and printed nothing on every row.
-  metric: { key: "metric", label: "Metric", crud: metrics, fields: METRIC_FIELDS, title: (e) => e.name, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "metric", titleField: "name", quickCreate: true, createRequires: ["entity_type", "entity_id"], detail: MetricRecord, relations: [
-    // The new outcome is filed where the metric is: a claim about a number
-    // belongs under whatever that number is measured for. Without the inherit
-    // it was created with a `metric_id` and no root at all, which the API
-    // refuses — the panel offered an Add that could only ever fail.
-    { mode: "fk-children", label: "Outcomes measured by this", type: "outcome", fkField: "metric_id", inherit: ["entity_type", "entity_id"], defaults: { kind: "target" } },
-  ] },
+  metric: { key: "metric", label: "Metric", crud: metrics, fields: METRIC_FIELDS, title: (e) => e.name, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "metric", titleField: "name", quickCreate: true, createRequires: ["entity_type", "entity_id"], detail: MetricRecord, relations: [] },
   metricGroup: { key: "metricGroup", label: "Metric group", crud: metricGroups, fields: METRIC_GROUP_FIELDS, title: (e) => e.name, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "metric_group", titleField: "name", quickCreate: true, createRequires: ["entity_type", "entity_id"], detail: MetricGroupRecord },
   // The rule table also holds `occasion` rules (recurring calendar series), which
   // are not routines to a reader and get their own surface in the calendar step.

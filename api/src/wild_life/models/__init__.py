@@ -31,7 +31,7 @@ from wild_life.models.moments import (
     MomentReading,
 )
 from wild_life.models.ops import MailboxCursor, ScheduledJob
-from wild_life.models.outcomes import Outcome
+from wild_life.models.outcomes import Outcome, OutcomeTarget
 from wild_life.models.organizations import Affiliation, Organization
 from wild_life.models.people import Person
 from wild_life.models.preferences import Preference
@@ -54,6 +54,7 @@ __all__ = [
     "Routine",
     "RoutineInstance",
     "Outcome",
+    "OutcomeTarget",
     "Medication",
     "Protocol",
     "InsurancePlan",
