@@ -22,11 +22,11 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import aliased
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import regimen
+from wild_life import rules
 from wild_life.hierarchy import efforts_in_area, efforts_under, tasks_rooted_at
 from wild_life.models.metrics import Metric, MetricEntry
 from wild_life.models.protocols import Protocol
@@ -119,9 +119,10 @@ async def _task_throughput(session: AsyncSession, metric: Metric) -> list[Point]
 async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Point]:
     """Percent of expected routine days actually done, per week.
 
-    Reuses `regimen.expected_days`, the same arithmetic the review dashboard's
-    low-adherence check runs on — surfaced as a series rather than recomputed, so
-    the two can't drift into disagreeing about what adherence means.
+    Expected means what `rules` says Today expects — live (not paused itself,
+    nor its protocol, nor any effort above it) and due by its cadence — and not
+    skipped; the review dashboard's missed-dose check reads the same, so the two
+    cannot disagree about what adherence means.
     """
     # Rooted like throughput: an effort's adherence is every protocol at or
     # beneath it, so a parent sees its children's regimens rather than only the
@@ -135,42 +136,60 @@ async def _routine_adherence(session: AsyncSession, metric: Metric) -> list[Poin
         )
     else:
         return []
-    routines = list(
-        (
-            await session.execute(
-                select(Routine)
-                .join(Protocol, Protocol.id == Routine.protocol_id)
-                .where(scope)
+    rows = (
+        await session.execute(
+            select(Routine, Protocol)
+            .join(Protocol, Protocol.id == Routine.protocol_id)
+            .where(scope)
+        )
+    ).all()
+    if not rows:
+        return []
+    dormant = await rules.dormant_efforts(session)
+    weeks = _week_starts()
+    marks = (
+        await session.execute(
+            select(
+                RoutineInstance.routine_id,
+                RoutineInstance.scheduled_date,
+                RoutineInstance.status,
+            ).where(
+                RoutineInstance.routine_id.in_([r.id for r, _ in rows]),
+                RoutineInstance.scheduled_date >= weeks[0],
             )
         )
-        .scalars()
-        .all()
-    )
-    if not routines:
-        return []
+    ).all()
+    done = {(rid, day) for rid, day, st in marks if st == "done"}
+    # S27: a day you decided to skip leaves the count; it was not a lapse.
+    skipped = {(rid, day) for rid, day, st in marks if st == "skipped"}
 
+    today = date.today()
     points: list[Point] = []
-    for week in _week_starts():
-        end = week + timedelta(days=6)
-        expected = 0
-        for r in routines:
-            anchor = r.created_at.date()
-            if anchor > end:
-                continue
-            expected += regimen.expected_days(r, anchor, max(week, anchor), end)
+    for week in weeks:
+        expected = kept = 0
+        for r, protocol in rows:
+            anchor = rules.anchor_for(r, protocol)
+            for n in range(7):
+                day = week + timedelta(days=n)
+                if day > today:
+                    break  # a day not yet lived expects nothing yet
+                # Live that day — the same reading Today, the calendar and the
+                # dashboard's missed-dose check make — and due by its cadence.
+                # Per routine and day: counting distinct *dates* across every
+                # routine capped "done" at seven a week while "expected" summed
+                # them all, so a perfect week of twenty routines read 5%. A
+                # pause is undated state, so pausing now also clears past
+                # weeks; a protocol's end date is the dated way to stop.
+                if (r.id, day) in skipped:
+                    continue
+                if rules.is_live(r, protocol, day, dormant) and rules.is_due(
+                    r, anchor, day
+                ):
+                    expected += 1
+                    kept += (r.id, day) in done
         if expected == 0:
             continue  # nothing was due — a blank, not a zero
-        done = (
-            await session.scalar(
-                select(func.count(func.distinct(RoutineInstance.scheduled_date))).where(
-                    RoutineInstance.routine_id.in_([r.id for r in routines]),
-                    RoutineInstance.status == "done",
-                    RoutineInstance.scheduled_date >= week,
-                    RoutineInstance.scheduled_date <= end,
-                )
-            )
-        ) or 0
-        points.append(Point(_stamp(week), round(100.0 * done / expected, 1)))
+        points.append(Point(_stamp(week), round(100.0 * kept / expected, 1)))
     return points
 
 

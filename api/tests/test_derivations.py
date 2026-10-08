@@ -4,7 +4,7 @@ Needs the castle Postgres. Everything created here is prefixed with MARK and
 deleted in a `finally`, since these run against the real database.
 """
 
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -192,3 +192,105 @@ def test_an_outcome_reads_a_derived_metric_like_any_other(
             client.delete(f"/metrics/{mid}", headers=owner)
         for a in areas:
             client.delete(f"/areas/{a}", headers=owner)
+
+
+def test_routine_adherence_counts_each_routine_each_day(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """Two daily routines, both done every day last week: 100%, not 50%.
+
+    "Done" counted distinct dates across every routine, so it could never pass
+    seven a week while "expected" summed all of them — the Health area's
+    adherence read 2% (2026-10-07). And a paused protocol expects nothing.
+    """
+    owner = auth_headers
+    made: dict[str, list[str]] = {
+        "areas": [],
+        "efforts": [],
+        "protocols": [],
+        "routines": [],
+    }
+    try:
+        area = _post(client, owner, "/areas", name=f"{MARK} adherence area")
+        made["areas"].append(area["id"])
+        effort = _post(
+            client, owner, "/efforts", name=f"{MARK} regimen", area_id=area["id"]
+        )
+        made["efforts"].append(effort["id"])
+        start = (date.today() - timedelta(days=21)).isoformat()
+        live = _post(
+            client,
+            owner,
+            "/protocols",
+            name=f"{MARK} kept",
+            effort_id=effort["id"],
+            start_date=start,
+        )
+        paused = _post(
+            client,
+            owner,
+            "/protocols",
+            name=f"{MARK} paused",
+            effort_id=effort["id"],
+            start_date=start,
+        )
+        made["protocols"] += [live["id"], paused["id"]]
+        steps = [
+            _post(
+                client,
+                owner,
+                "/routines",
+                name=f"{MARK} step {n}",
+                kind="activity",
+                protocol_id=live["id"],
+            )
+            for n in range(2)
+        ]
+        idle = _post(
+            client,
+            owner,
+            "/routines",
+            name=f"{MARK} idle",
+            kind="activity",
+            protocol_id=paused["id"],
+        )
+        made["routines"] += [s["id"] for s in steps] + [idle["id"]]
+        r = client.patch(
+            f"/protocols/{paused['id']}", headers=owner, json={"paused": True}
+        )
+        assert r.status_code == 200, r.text
+        monday = date.today() - timedelta(days=date.today().weekday() + 7)
+        for n in range(7):
+            for s in steps:
+                _post(
+                    client,
+                    owner,
+                    "/intakes",
+                    routine_id=s["id"],
+                    scheduled_date=(monday + timedelta(days=n)).isoformat(),
+                )
+        m = _post(
+            client,
+            owner,
+            "/metrics",
+            name=f"{MARK} adherence",
+            entity_type="area",
+            entity_id=area["id"],
+            source="derived",
+            derivation="routine_adherence",
+        )
+        series = client.get(f"/metrics/{m['id']}/series", headers=owner).json()
+        # A week's point is stamped at its end.
+        sunday = (monday + timedelta(days=6)).isoformat()
+        last_week = [p for p in series if p["recorded_at"][:10] == sunday]
+        assert last_week and last_week[0]["value"] == 100.0, series[-3:]
+        client.delete(f"/metrics/{m['id']}", headers=owner)
+    finally:
+        for rid in made["routines"]:
+            client.delete(f"/routines/{rid}", headers=owner)
+        for pid in made["protocols"]:
+            client.delete(f"/protocols/{pid}", headers=owner)
+        for eid in made["efforts"]:
+            client.delete(f"/efforts/{eid}", headers=owner)
+        for aid in made["areas"]:
+            client.delete(f"/areas/{aid}", headers=owner)
