@@ -132,19 +132,42 @@ truth history — its metric's readings — and is never completed.
 Altitude does not decide which — areas attract non-monotonic claims only because
 areas never end.
 
-**An outcome's truth has one writer: its metric.** A judgement you would make is
-a reading too — a rating you record, 1–10 against a threshold, is a metric like
-any other — so there is no second verdict beside the number to disagree with it.
+**An outcome's truth has one writer: its targets' readings.** An outcome holds
+zero or more *targets*, each a metric and the band it must stay in — "Cholesterol
+in check" holds LDL, total cholesterol and triglycerides. **It is met only when
+every target is met**, and when it is not, the verdict names the target that
+fails. This is [FHIR Goal](https://hl7.org/fhir/R5/goal-definitions.html)'s rule
+("all targets must be met for the overall goal to be met") and the one clinical
+practice reached the hard way: ACR/EULAR abandoned the weighted DAS28 score as a
+definition of remission because a good average hid swollen joints, and adopted a
+[Boolean rule](https://arthritis-research.biomedcentral.com/articles/10.1186/ar3353),
+every component under its own threshold. Nothing averages targets — the S17
+failure in another place. A target whose latest reading is older than its
+schedule allows makes the outcome *stale*, not met.
+
+**Direction is per target, and must clear the noise.** A target is *improving*
+when its distance to the band shrank, *worsening* when it grew — by more than the
+metric's *meaningful change*, the size of change that is real rather than
+measurement and biological noise. Lab medicine computes it as the
+[reference change value](https://myadlm.org/science-and-research/clinical-chemistry/clinical-chemistry-trainee-council/pearls-of-laboratory-medicine-in-english/2012/biological-variation)
+(about 25% for LDL, 49% for triglycerides); for a self-rating it is a point or
+two. "No clear direction" is the honest answer more often than not: cholesterol
+measured yearly takes years for signal to exceed noise
+([Glasziou et al.](https://pubmed.ncbi.nlm.nih.gov/18458278/)).
+
+A judgement you would make is a reading too — a rating you record, 1–10 against a
+threshold, is a metric like any other — so there is no second verdict beside the
+numbers to disagree with them.
 This follows patient-reported outcome measures ([PROMIS](https://www.healthmeasures.net/explore-measurement-systems/promis)),
 where a person rating their own state is the instrument, and it buys what a bare
 "holds / doesn't" never had: a trend. "Couldn't tell" is not kept as an answer;
 an outcome that keeps resisting a rating is usually two outcomes in one sentence,
 and splitting it is the remedy.
 
-**An outcome must be evaluable to be live.** A standard with no metric is
+**An outcome must be evaluable to be live.** A standard with no target is
 *inert*: nothing can ever change its truth value. A target with none is not —
 it is a milestone ("the alpha is complete"), monotonic, made true at the moment
-you mark it achieved. Inert outcomes are permitted — one you
+you mark it achieved; a target with no targets is that milestone. Inert outcomes are permitted — one you
 cannot yet measure is worth capturing — but they are reported as inert rather
 than carried silently among outcomes that mean something.
 
@@ -269,6 +292,41 @@ commitments; one meeting generates two.
 **Rule** — a statement of what recurs. Its occurrences are *computed, never
 materialised*; a projection becomes a moment only when something happens to it.
 `kind` says what its occurrences are, exactly as a moment's `kind` names an act.
+
+**A rule is timed one of three ways.** *On the calendar* — "Sundays at 8pm" —
+following [FHIR Timing](https://build.fhir.org/datatypes-definitions.html) and
+RFC 5545. *Since the last time* — a window after the last fulfilment, *not
+before* a minimum gap and *due within* a maximum: "lipids every three to twelve
+months" is both, and a late draw moves the next one rather than leaving a fixed
+quarter to nag ([OmniFocus](https://support.omnigroup.com/of2-catch-up/)'s
+*defer another* and *due again*; Todoist's `every!`). *From the protocol's start*
+— a one-off at an offset, with a window: "lipid panel at week six, give or take a
+week", as a clinical trial's
+[schedule of activities](https://database.ich.org/sites/default/files/ICH_Step4_M11_Final_Template_2025_1119.pdf)
+times its assessments from Day 1. No calendar standard can say the second or the
+third; both stay computed, by reading the last fulfilment or the start. *As
+needed* is not a timing: it is permission and a ceiling. A rate with no fixed
+days — "three times a week" — is declined until something needs it, because it
+moves *missed* to the period's end.
+
+**A protocol's steps are doses, activities and measurements.** A measurement
+step reads one metric or one panel, and is *fulfilled by the reading* — recorded
+from Today, from an outcome, or from the panel itself, the step is met the same
+way. As with every step, a missed one is derived from silence and a skipped one
+is a decision with a reason, so a check-in you stop doing is a lapse on its
+effort. This is how every care plan standard composes a regimen —
+[FHIR CarePlan](https://hl7.org/fhir/R5/careplan.html), openEHR task planning,
+the trial schedule of activities: interventions and assessments in one schedule,
+the result recorded apart from the request.
+
+**A panel is the metrics read together** — by a lab from one draw, or by you in
+one sitting. A lipid panel and a weekly check-in are the same shape: one act, one
+time, one context written once ("fasting"), several values, each still its own
+reading on its own metric and trended alone
+([FHIR Observation `hasMember`](https://hl7.org/fhir/R4/observation.html); a
+check-in is FHIR's QuestionnaireResponse). A self-rating carries its written
+*anchors* — what 1 and 10 mean — because the meaning of a number you give drifts
+([Sprangers & Schwartz, 1999](https://doi.org/10.1016/s0277-9536(99)00045-3)).
 
 ---
 

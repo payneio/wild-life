@@ -307,6 +307,24 @@ the protocol ends.
 *Must work:* change it going forward without rewriting what already happened.
 *Guards:* a schedule edit that retroactively alters history.
 
+**S52 · The weekly check-in.** Sunday evening, phone, two minutes. Nine
+self-ratings are due.
+*Must work:* Today offers the check-in by name with how many readings it holds;
+one sheet, one sitting; each value lands on its own metric with its written
+anchor beside it; skipping the whole sitting is a decision with a reason; three
+silent Sundays show as a lapse on the effort that holds it.
+*Guards:* self-ratings that exist and are never asked for — a metric with no
+schedule is a metric nobody reads.
+
+**S53 · The trial with a follow-up test.** A statin is started.
+*Must work:* the protocol holds the dose and "lipid panel six weeks in, give or
+take a week, then every three to twelve months"; the draw appears on Today when
+its window opens, not before; recording it once updates "Cholesterol in check",
+whose verdict names the measure still out of range; a late draw moves the next
+one rather than nagging on a fixed quarter; a dose change starts the clock again.
+*Guards:* a follow-up that lives only in your head, and a schedule that cannot
+say "since the last one".
+
 ---
 
 ## G · Places
@@ -447,14 +465,14 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Timeline, moments, backlinks | S7, S8, S25 |
 | Tasks: create, schedule, bound, rank, block | S10–S14 |
 | Areas, Efforts | S9, S16, S20, S45, S49, S51 |
-| Outcomes, evaluations, means-end | S15, S16, S18, S19 |
+| Outcomes, targets, means-end | S15, S16, S18, S19, S53 |
 | Reviews, review dashboard | S17, S18, S20, S45 |
 | Delegations, requests, assignment | S21, S22, S46 |
 | People, Organizations | S23, S24, S25 |
 | Merge, Duplicates | S24 |
-| Medications, Protocols, Routines, doses | S9, S16, S26, S27, S29 |
+| Medications, Protocols, Routines, doses, measurement steps | S9, S16, S26, S27, S29, S52, S53 |
 | Allergies, Insurance | S29 |
-| Metrics, Metric groups | S15, S19, S28 |
+| Metrics, Panels, check-ins | S15, S19, S28, S52 |
 | Locations, Places, tracking ingest, candidates | S30, S31 |
 | Calendar, occurrences, rules, recurrence editing | S32, S34 |
 | Calendar mail (iMIP), invites, RSVP | S35, S36 |
