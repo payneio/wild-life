@@ -8,7 +8,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
-from wild_life.record_moments import instant, record_routine_instance
+from wild_life.record_moments import (
+    forget_pauses_of,
+    instant,
+    record_routine_instance,
+)
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RoutineInstance
 from wild_life.rules import dormancy, expected_on, is_live, timed_by_window
@@ -131,6 +135,7 @@ router.include_router(
         update_schema=RoutineUpdate,
         order_by=Routine.name,
         before_write=_before_write,
+        on_delete=lambda s, rid: forget_pauses_of(s, "routine", rid),
     )
 )
 router.include_router(

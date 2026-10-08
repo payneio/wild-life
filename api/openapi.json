@@ -5166,7 +5166,8 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal"
+              "withdrawal",
+              "pause"
             ],
             "title": "Kind",
             "type": "string"
@@ -5501,7 +5502,8 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal"
+              "withdrawal",
+              "pause"
             ],
             "title": "Kind",
             "type": "string"
@@ -5680,7 +5682,8 @@
                   "dose",
                   "activity",
                   "completion",
-                  "withdrawal"
+                  "withdrawal",
+                  "pause"
                 ],
                 "type": "string"
               },
@@ -5994,7 +5997,8 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal"
+              "withdrawal",
+              "pause"
             ],
             "title": "Kind",
             "type": "string"
@@ -9779,7 +9783,8 @@
                   "dose",
                   "activity",
                   "completion",
-                  "withdrawal"
+                  "withdrawal",
+                  "pause"
                 ],
                 "type": "string"
               },
@@ -10493,7 +10498,8 @@
               "dose",
               "activity",
               "completion",
-              "withdrawal"
+              "withdrawal",
+              "pause"
             ],
             "title": "Kind",
             "type": "string"
@@ -10981,7 +10987,8 @@
                   "dose",
                   "activity",
                   "completion",
-                  "withdrawal"
+                  "withdrawal",
+                  "pause"
                 ],
                 "type": "string"
               },
@@ -16232,7 +16239,8 @@
                     "dose",
                     "activity",
                     "completion",
-                    "withdrawal"
+                    "withdrawal",
+                    "pause"
                   ],
                   "type": "string"
                 },
@@ -16457,7 +16465,8 @@
                     "dose",
                     "activity",
                     "completion",
-                    "withdrawal"
+                    "withdrawal",
+                    "pause"
                   ],
                   "type": "string"
                 },
@@ -17625,7 +17634,8 @@
                       "dose",
                       "activity",
                       "completion",
-                      "withdrawal"
+                      "withdrawal",
+                      "pause"
                     ],
                     "type": "string"
                   },

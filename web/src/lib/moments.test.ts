@@ -54,6 +54,14 @@ describe("describeMoment", () => {
     const dose = m({ kind: "dose", links: [{ ...task, amount: 10, unit: "mg" }] as never })
     expect(describeMoment(dose, () => "Ezetimibe")).toBe("Ezetimibe · 10 mg")
   })
+
+  it("says what was paused, and why", () => {
+    const pause = m({ kind: "pause", body: "travelling" })
+    expect(describeMoment(pause, () => "Gut motility protocol")).toBe(
+      "Paused Gut motility protocol — travelling",
+    )
+    expect(describeMoment(m({ kind: "pause" }), () => "IMO")).toBe("Paused IMO")
+  })
 })
 
 describe("firstLine", () => {

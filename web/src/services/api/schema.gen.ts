@@ -4401,7 +4401,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause";
             /**
              * Links
              * @default []
@@ -4534,7 +4534,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause";
             /**
              * Links
              * @default []
@@ -4574,7 +4574,7 @@ export interface components {
             /** Ended At */
             ended_at?: Instant | null;
             /** Kind */
-            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
             /** Links */
             links?: components["schemas"]["MomentLinkRef"][] | null;
             /** Occurrence At */
@@ -4671,7 +4671,7 @@ export interface components {
              * @default occasion
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause";
             /**
              * Links
              * @default []
@@ -5711,7 +5711,7 @@ export interface components {
              */
             interval_days: number;
             /** Kind */
-            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
             /** Medication Id */
             medication_id?: string | null;
             /** Metric Group Id */
@@ -5910,7 +5910,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal";
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause";
             /** Medication Id */
             medication_id: string | null;
             /** Metric Group Id */
@@ -6010,7 +6010,7 @@ export interface components {
             /** Interval Days */
             interval_days?: number | null;
             /** Kind */
-            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
             /** Medication Id */
             medication_id?: string | null;
             /** Metric Group Id */
@@ -9118,7 +9118,7 @@ export interface operations {
     moments_list: {
         parameters: {
             query?: {
-                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
                 linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
@@ -9188,7 +9188,7 @@ export interface operations {
     moments_calendar: {
         parameters: {
             query?: {
-                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal") | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
                 linked_type?: ("area" | "effort" | "task" | "routine" | "outcome" | "metric" | "metric_group" | "person" | "organization" | "location" | "review" | "medication" | "protocol" | "insurance_plan" | "allergy" | "moment") | null;
                 linked_id?: string | null;
                 role?: ("participant" | "place" | "subject" | "mention")[] | null;
@@ -9799,7 +9799,7 @@ export interface operations {
                 since: Instant;
                 /** @description Window end (inclusive) */
                 until: Instant;
-                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal")[] | null;
+                kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause")[] | null;
                 linked_type?: string | null;
                 linked_id?: string | null;
             };

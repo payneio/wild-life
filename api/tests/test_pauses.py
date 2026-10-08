@@ -60,6 +60,16 @@ def test_pausing_now_leaves_the_past_as_it_was(
         assert pause["starts_on"] == today.isoformat() and pause["ends_on"] is None
         assert weeks()[: len(before) - 1] == before[:-1]
 
+        # S9 from the effort: the pause is on its timeline, with its words.
+        def paused_moments() -> list[dict]:
+            return client.get(
+                f"/moments?kind=pause&linked_type=effort&linked_id={effort['id']}",
+                headers=h,
+            ).json()
+
+        [m] = paused_moments()
+        assert m["body"] == "away" and m["ended_at"] is None
+
         # One scope is paused or it is not.
         r = client.post(
             "/pauses",
@@ -72,6 +82,7 @@ def test_pausing_now_leaves_the_past_as_it_was(
         r = client.post(f"/pauses/{pause['id']}/resume", headers=h)
         assert r.status_code == 204, r.text
         assert client.get(f"/pauses?effort_id={effort['id']}", headers=h).json() == []
+        assert paused_moments() == [], "a pause that paused nothing happened nowhere"
 
         # Begun earlier, lifting it ends it yesterday and keeps the span.
         old = _post(
@@ -83,6 +94,9 @@ def test_pausing_now_leaves_the_past_as_it_was(
         )
         ended = client.post(f"/pauses/{old['id']}/resume", headers=h).json()
         assert ended["ends_on"] == (today - timedelta(days=1)).isoformat()
+        # Resuming closes the span the moment covers.
+        [m] = paused_moments()
+        assert m["ended_at"] is not None
         standing = client.get(
             f"/standing/routines?effort_id={effort['id']}", headers=h
         ).json()

@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
 from wild_life.models.pauses import Pause
+from wild_life.record_moments import forget, record_pause
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.pauses import PauseCreate, PauseRead, PauseUpdate
 
@@ -54,6 +55,8 @@ router.include_router(
         update_schema=PauseUpdate,
         order_by=Pause.starts_on.desc(),
         before_write=_no_overlap,
+        on_write=record_pause,
+        source_type="pause",
     )
 )
 
@@ -80,12 +83,14 @@ async def resume(
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Pause not found")
     today = date.today()
     if pause.starts_on >= today:
+        await forget(session, f"pause:{pause.id}")
         await session.delete(pause)
         response.status_code = status.HTTP_204_NO_CONTENT
         return None
     pause.ends_on = today - timedelta(days=1)
     await session.flush()
     await session.refresh(pause)
+    await record_pause(session, pause)
     return pause
 
 

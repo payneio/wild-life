@@ -35,6 +35,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wild_life.models.history import ChangeLog
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.moments import Moment, MomentDose, MomentLink, MomentReading
+from wild_life.models.pauses import Pause
+from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
 
 Edge = tuple[str, str, uuid.UUID]
@@ -536,6 +538,7 @@ async def forget_for(
         f"metric_entry:{row_id}",
         f"group_reading:{row_id}",
         f"location_visit:{row_id}",
+        f"pause:{row_id}",
     ]
     spec = FINISHES.get(entity_type)
     if spec is not None:
@@ -548,3 +551,51 @@ async def moment_for(session: AsyncSession, source_ref: str) -> Moment | None:
     return (
         await session.execute(select(Moment).where(Moment.source_ref == source_ref))
     ).scalar_one_or_none()
+
+
+_PAUSED = {"effort_id": "effort", "protocol_id": "protocol", "routine_id": "routine"}
+
+
+async def record_pause(session: AsyncSession, pause: Any) -> None:
+    """A pause is a decision that happened, so it is on the timeline — of the
+    thing paused, spanning the days it covered, with its reason as its words.
+
+    S9 asks that a year later a stop you declared can be told from a lapse, from
+    the effort. The span on `pauses` already says so to the evaluator; this says
+    it where you read the effort's history. Derived, never authored: rewritten
+    from the row on every write, so resuming moves its end, and forgotten when
+    the row goes (`forget_for`).
+    """
+    scope, entity_type = next(
+        (col, t) for col, t in _PAUSED.items() if getattr(pause, col) is not None
+    )
+    mid = await upsert_moment(
+        session,
+        f"pause:{pause.id}",
+        kind="pause",
+        started_at=instant(pause.starts_on),
+        ended_at=instant(pause.ends_on),
+        # Untitled: the subject is what was paused, and the reason is its words
+        # — a title would restate the kind (`describeMoment` says "Paused X").
+        body=pause.reason or "",
+    )
+    await set_links(session, mid, [("subject", entity_type, getattr(pause, scope))])
+
+
+async def forget_pauses_of(
+    session: AsyncSession, scope: str, row_id: uuid.UUID
+) -> None:
+    """The pause moments of a scope being deleted — and, for a protocol, of its
+    steps. The database cascades the spans away without any Python running, so
+    their moments would outlive what they were about. Delete is for a record
+    that should never have existed; a pause of one did not happen either."""
+    column = {"effort": Pause.effort_id, "protocol": Pause.protocol_id}.get(
+        scope, Pause.routine_id
+    )
+    clause = column == row_id
+    if scope == "protocol":
+        clause = clause | Pause.routine_id.in_(
+            select(Routine.id).where(Routine.protocol_id == row_id)
+        )
+    ids = (await session.execute(select(Pause.id).where(clause))).scalars().all()
+    await forget(session, *(f"pause:{i}" for i in ids))

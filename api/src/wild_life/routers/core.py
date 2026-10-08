@@ -13,6 +13,7 @@ from wild_life.models.metrics import Metric
 from wild_life.models.outcomes import Outcome
 from wild_life.models.tasks import Task
 from wild_life.ranking import GAP
+from wild_life.record_moments import forget_pauses_of
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.core import (
     AreaCreate,
@@ -80,7 +81,8 @@ def _moved(sent: dict[str, Any]) -> bool:
 
 
 async def _refuse_if_holding(session: AsyncSession, effort_id: uuid.UUID) -> None:
-    """Refuse to delete an effort that still holds work.
+    """Refuse to delete an effort that still holds work — and when it holds
+    none, take the moments of its pauses with it.
 
     Child efforts are refused by the foreign key; tasks are not, because a task
     names its scope softly. Without this a delete succeeded and every task in
@@ -111,6 +113,7 @@ async def _refuse_if_holding(session: AsyncSession, effort_id: uuid.UUID) -> Non
                 "move or delete them first"
             ),
         )
+    await forget_pauses_of(session, "effort", effort_id)
 
 
 router.include_router(

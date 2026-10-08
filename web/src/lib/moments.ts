@@ -40,6 +40,7 @@ export const KIND_LABEL: Record<MomentKind, string> = {
   activity: "Activity",
   completion: "Completed",
   withdrawal: "Withdrawn",
+  pause: "Paused",
 }
 
 /** How to say a kind when there is more than one of it. English, not an `s`. */
@@ -54,6 +55,7 @@ export const KIND_PLURAL: Record<MomentKind, string> = {
   activity: "activities",
   completion: "completed",
   withdrawal: "withdrawn",
+  pause: "pauses",
 }
 
 /** Badge colouring, grouped by what the act is about rather than per kind —
@@ -69,6 +71,7 @@ export const KIND_CLASS: Record<MomentKind, string> = {
   activity: "bg-teal-100 text-teal-700",
   completion: "bg-emerald-100 text-emerald-700",
   withdrawal: "bg-slate-100 text-slate-400",
+  pause: "bg-amber-50 text-amber-800",
 }
 
 /**
@@ -93,6 +96,9 @@ export const FAMILY_OF: Record<MomentKind, KindFamily> = {
   activity: "body",
   completion: "work",
   withdrawal: "work",
+  // A decision about what is expected, like an ending — work, not the body,
+  // even when what it paused is a regimen.
+  pause: "work",
 }
 
 /**
@@ -119,6 +125,7 @@ export const WEIGHT_OF: Record<MomentKind, Weight> = {
   visit: "small",
   completion: "medium",
   withdrawal: "medium",
+  pause: "medium",
   exchange: "medium",
   occasion: "large",
   reflection: "large",
@@ -196,6 +203,9 @@ export function describeMoment(
   if (m.title) return m.title
   const subject = subjectOf(m)
   const name = subject ? resolve(subject.entity_type, subject.entity_id) : undefined
+  // What was paused, and why — the reason is the decision's own words.
+  if (m.kind === "pause")
+    return [`Paused${name ? ` ${name}` : ""}`, firstLine(m.body)].filter(Boolean).join(" — ")
   // Prose is named by its own words. Named by its subject, a note on a task
   // read as the task — "Get projector screen" on the timeline was a link to a
   // mount someone had found, not the screen.

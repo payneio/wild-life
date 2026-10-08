@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { ArrowLeftRight, Check, ChevronDown, X, type LucideIcon } from "lucide-react"
+import { ArrowLeftRight, Check, ChevronDown, Pause, X, type LucideIcon } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
 import { MentionText } from "@/components/MentionText"
 import { apiClient } from "@/services/api/client"
@@ -148,6 +148,7 @@ const MEDIUM_MARK: Partial<Record<MomentKind, LucideIcon>> = {
   completion: Check,
   withdrawal: X,
   exchange: ArrowLeftRight,
+  pause: Pause,
 }
 
 /** Something that closed. A line — it has an outcome, not content. */

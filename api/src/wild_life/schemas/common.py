@@ -126,6 +126,10 @@ MomentKind = Literal[
     "activity",
     "completion",
     "withdrawal",
+    # Expecting nothing for a while, by decision: an occurrence with a span,
+    # from the pause's first day to its last (open while it lasts). Derived
+    # from the `pauses` row, which stays the one writer (`record_pause`).
+    "pause",
 ]
 # How a moment involves a thing. Four, closed, and about the *manner* of the
 # involvement rather than what is on the other end — a per-type vocabulary
