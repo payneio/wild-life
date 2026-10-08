@@ -10,6 +10,7 @@ import {
   CalendarDays,
 } from "lucide-react"
 import { AssignmentBar } from "@/components/AssignmentBar"
+import { InHeader } from "@/components/record/Record"
 import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
@@ -220,11 +221,13 @@ export function TaskWork({ task }: { task: Task }) {
             </Button>
           </>
         )}
-        <MoreActs
-          items={MORE.filter(([a]) => !(ended && a === "drop")).map(
-            ([a, label]) => [label, go(a)] as [string, () => void],
-          )}
-        />
+        <InHeader>
+          <MoreActs
+            items={MORE.filter(([a]) => !(ended && a === "drop")).map(
+              ([a, label]) => [label, go(a)] as [string, () => void],
+            )}
+          />
+        </InHeader>
       </div>
 
       {/* The sheets. Mounted always, shown one at a time — see `Sheet`. */}

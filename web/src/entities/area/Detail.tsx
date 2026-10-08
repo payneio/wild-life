@@ -3,7 +3,7 @@ import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { AreaTasks } from "@/components/detail/planning"
 import { OutcomesHere } from "@/components/OutcomesHere"
-import { Record, RecordSection } from "@/components/record/Record"
+import { InHeader, Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { ScopeContents } from "@/components/ScopeContents"
@@ -96,13 +96,15 @@ function AreaActs({ area }: { area: Area }) {
 
       <div className="flex flex-wrap items-center gap-1.5">
         <ReviewNow type="area" id={area.id} />
-        <MoreActs
-          items={[
-            ["Status", go("status")],
-            ["Hand off…", go("handoff")],
-            ["Review cadence", go("review")],
-          ]}
-        />
+        <InHeader>
+          <MoreActs
+            items={[
+              ["Status", go("status")],
+              ["Hand off…", go("handoff")],
+              ["Review cadence", go("review")],
+            ]}
+          />
+        </InHeader>
       </div>
 
       <Sheet open={open === "status"} title="Status" onClose={close}>

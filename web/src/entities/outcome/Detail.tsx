@@ -5,7 +5,7 @@ import { Fact, Facts, MoreActs } from "@/components/acts"
 import { OutcomeDetail as OutcomeVerdict } from "@/components/detail/planning"
 import { OutcomeServedBy } from "@/components/OutcomeServedBy"
 import { OutcomeTasks } from "@/components/OutcomeTasks"
-import { Record, RecordSection } from "@/components/record/Record"
+import { InHeader, Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { Sheet } from "@/components/Sheet"
@@ -44,14 +44,15 @@ export function OutcomeRecord({ entity, onClose }: { entity: Entity; onClose: ()
             {/* The statement *is* the name. */}
             <F.Title field="statement" placeholder="What must be true" />
           </RecordSection>
+          {/* Under the name, because it says what the name means. */}
+          <RecordSection>
+            <F.Textarea field="description" label="Description" minRows={2} />
+          </RecordSection>
           <OutcomeActs outcome={entity as Outcome} />
           <OutcomeVerdict entity={entity} />
         </>
       }
     >
-      <RecordSection>
-        <F.Textarea field="description" label="Description" minRows={2} />
-      </RecordSection>
       {/* What is left before it. No progress bar: finishing every contributing
           task does not make it true. */}
       <RecordSection title="What serves this" columns={false}>
@@ -142,16 +143,18 @@ function OutcomeActs({ outcome }: { outcome: Outcome }) {
             </Button>
           )
         )}
-        <MoreActs
-          items={[
-            ["Measure by…", go("measure")],
-            ["Dates", go("dates")],
-            ["Kind", go("kind")],
-            ["Status", go("status")],
-            ["Move to…", go("move")],
-            ["End", go("end")],
-          ]}
-        />
+        <InHeader>
+          <MoreActs
+            items={[
+              ["Measure by…", go("measure")],
+              ["Dates", go("dates")],
+              ["Kind", go("kind")],
+              ["Status", go("status")],
+              ["Move to…", go("move")],
+              ["End", go("end")],
+            ]}
+          />
+        </InHeader>
       </div>
 
       <Sheet open={open === "reading"} title={metric ? `Record ${metric.name}` : "Record"} onClose={close}>

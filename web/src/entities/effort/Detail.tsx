@@ -3,7 +3,7 @@ import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { EffortBoard } from "@/components/detail/planning"
 import { OutcomesHere } from "@/components/OutcomesHere"
-import { Record, RecordSection } from "@/components/record/Record"
+import { InHeader, Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { ScopeContents } from "@/components/ScopeContents"
@@ -153,17 +153,19 @@ function EffortActs({ effort }: { effort: Effort }) {
 
       <div className="flex flex-wrap items-center gap-1.5">
         <ReviewNow type="effort" id={effort.id} />
-        <MoreActs
-          items={[
-            ["Status", go("status")],
-            ["Move to…", go("move")],
-            ["Hand off…", go("handoff")],
-            ["Dates", go("dates")],
-            ["Review cadence", go("review")],
-            ["Priority", go("priority")],
-            ...(clinical ? ([["Clinical category", go("clinical")]] as [string, () => void][]) : []),
-          ]}
-        />
+        <InHeader>
+          <MoreActs
+            items={[
+              ["Status", go("status")],
+              ["Move to…", go("move")],
+              ["Hand off…", go("handoff")],
+              ["Dates", go("dates")],
+              ["Review cadence", go("review")],
+              ["Priority", go("priority")],
+              ...(clinical ? ([["Clinical category", go("clinical")]] as [string, () => void][]) : []),
+            ]}
+          />
+        </InHeader>
       </div>
 
       <Sheet open={open === "status"} title="Status" onClose={close}>

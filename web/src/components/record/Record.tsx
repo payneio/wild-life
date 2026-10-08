@@ -12,6 +12,7 @@ import { GitMerge, NotebookPen, Trash2 } from "lucide-react"
 import { Backlinks } from "@/components/Backlinks"
 import { Log } from "@/components/Log"
 import { Section } from "@/components/detail/kit"
+import { createPortal } from "react-dom"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { MergeDialog } from "@/components/MergeDialog"
 import { isMergeable } from "@/services/api/mergeable"
@@ -131,6 +132,7 @@ export function Record({
     [setParams],
   )
   const [asideOpen, setAsideOpen] = useState(false)
+  const [headerSlot, setHeaderSlot] = useState<HTMLElement | null>(null)
   const tabbed = head !== undefined
   // A hidden composer cannot take focus, and the tab change is a navigation
   // that commits after this handler — so the focus waits for the tab to show.
@@ -181,6 +183,7 @@ export function Record({
   const isTask = def.entityType === "task"
 
   return (
+    <HeaderSlot.Provider value={headerSlot}>
     <div className="space-y-5">
       {/* Where this sits, above everything it could act on — and tucked close to
           the action bar, since together they're one band of chrome. */}
@@ -223,10 +226,13 @@ export function Record({
           entity={entity}
           onSave={(involves) => update.mutate({ id: entity.id, body: { involves } })}
         />
+        {/* Where a record's rare acts go — its "⋯" — filled by the entity's
+            own layout through `InHeader`, at the right with Delete. */}
+        <span ref={setHeaderSlot} className="ml-auto flex items-center" />
         <Button
           variant="ghost"
           size="sm"
-          className="ml-auto text-slate-400 hover:text-red-600"
+          className="text-slate-400 hover:text-red-600"
           onClick={() => {
             if (onDelete) return onDelete()
             // On a task, delete is for one that should never have existed; one
@@ -473,6 +479,7 @@ export function Record({
         />
       )}
     </div>
+    </HeaderSlot.Provider>
   )
 }
 
@@ -506,6 +513,20 @@ export function RecordLog({
 
 /** True inside a record's properties panel. */
 const AsideContext = createContext(false)
+
+/** The spot in a record's header bar an entity's layout may fill. */
+const HeaderSlot = createContext<HTMLElement | null>(null)
+
+/**
+ * Put something in the record's header bar — an entity's "⋯" — from wherever in
+ * its layout the state that drives it lives. A portal, so the menu can open the
+ * sheets its own component renders without that state being lifted into the
+ * frame.
+ */
+export function InHeader({ children }: { children: ReactNode }) {
+  const slot = useContext(HeaderSlot)
+  return slot ? createPortal(children, slot) : null
+}
 
 /** A titled group of fields inside a record layout. */
 export function RecordSection({
