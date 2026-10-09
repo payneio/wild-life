@@ -21,11 +21,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { ArrowUpToLine, ChevronDown, GripVertical, Pause, Play } from "lucide-react"
+import { Check, ChevronDown, Copy, GripVertical, Pause, Play } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
 import { TaskRow } from "@/pages/TasksPage"
 import { cn } from "@/lib/utils"
 import { usePersistentState } from "@/lib/persistentState"
+import { showActionToast } from "@/lib/toast"
 import { useMoveTask } from "@/services/api/hooks"
 import type { Task, TaskStatus } from "@/services/api/types"
 
@@ -102,15 +103,14 @@ const ROW_TOOL =
 
 function SortableTaskRow({
   task,
-  onTop,
   onStart,
   onStop,
   canMove,
   isNext,
 }: {
   task: Task
-  onTop: () => void
-  /** Into In progress — picking it for today, in one click (2026-10-09). */
+  /** Into In progress, and first — picking it for today makes it the next
+   *  thing, in one click (2026-10-09). */
   onStart?: () => void
   /** Back to the top of To do. */
   onStop?: () => void
@@ -130,27 +130,17 @@ function SortableTaskRow({
       )}
     >
       {canMove && (
-        <div className="flex shrink-0 items-center pl-1">
-          <button
-            type="button"
-            {...attributes}
-            {...listeners}
-            aria-label={`Reorder ${task.title}`}
-            className="cursor-grab rounded p-1 text-slate-300 opacity-0 transition group-hover/row:opacity-100 focus:opacity-100 focus:outline-none active:cursor-grabbing"
-          >
-            <GripVertical size={14} />
-          </button>
-          {/* "Make this the next thing" is the dominant intent and deserves to
-              cost one click rather than a drag across a dozen rows. */}
-          <button
-            type="button"
-            onClick={onTop}
-            title="Move to top"
-            className={cn(ROW_TOOL, "hover:text-indigo-600")}
-          >
-            <ArrowUpToLine size={14} />
-          </button>
-        </div>
+        // Always there, faint: a handle that appears only on hover is one you
+        // have to know to look for, and a phone has no hover (2026-10-09).
+        <button
+          type="button"
+          {...attributes}
+          {...listeners}
+          aria-label={`Reorder ${task.title}`}
+          className="ml-1 shrink-0 cursor-grab touch-none rounded p-1 text-slate-200 transition group-hover/row:text-slate-400 focus:text-slate-500 focus:outline-none active:cursor-grabbing"
+        >
+          <GripVertical size={14} />
+        </button>
       )}
       <div className="min-w-0 flex-1">
         <TaskRow task={task} hideProject />
@@ -163,6 +153,7 @@ function SortableTaskRow({
           Next
         </span>
       )}
+      <CopyId id={task.id} />
       {onStart && (
         <button
           type="button"
@@ -186,6 +177,32 @@ function SortableTaskRow({
         </button>
       )}
     </div>
+  )
+}
+
+/**
+ * The task's id, onto the clipboard — for naming it to an agent, a CLI or a
+ * URL without opening it (2026-10-09).
+ */
+function CopyId({ id }: { id: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <button
+      type="button"
+      title="Copy the task's id"
+      aria-label="Copy id"
+      onClick={() => {
+        void navigator.clipboard?.writeText(id).then(
+          () => showActionToast("Copied the task's id"),
+          () => showActionToast("Couldn't copy — the browser refused", undefined, "error"),
+        )
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1200)
+      }}
+      className={cn(ROW_TOOL, "mr-1 shrink-0 hover:text-slate-600")}
+    >
+      {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+    </button>
   )
 }
 
@@ -361,20 +378,27 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
     [bySection, tasks, move, unsettled],
   )
 
-  // "Make this the next thing" — so first in the whole scope, not first in its
-  // section. The next action reads rank across sections, and anchoring only
-  // inside one did nothing for an in-progress task outranked by planned ones,
-  // and sent a task alone in its section to the *end* (no anchors on either
-  // side falls through to "append"). S45, 2026-10-01.
-  const toFront = useCallback(
+  // Start: into In progress, and first in the whole scope — picking a task
+  // for today is saying it is the next thing. First in the scope rather than
+  // in its section, because the next action reads rank across sections (S45):
+  // anchoring inside In progress alone sent a task started into an empty
+  // section to the *end* of everything (no anchors falls through to append).
+  const start = useCallback(
     (task: Task) => {
-      const first = [...tasks]
+      const others = [...tasks]
         .filter((t) => t.id !== task.id)
-        .sort((a, b) => a.position - b.position)[0]
-      if (!first || first.position > task.position) return
-      setPending({ ...unsettled, [task.id]: { position: first.position - GAP, status: task.status } })
+        .sort((a, b) => a.position - b.position)
+      const first = others[0]
+      const position = first ? Math.min(task.position, first.position - GAP) : task.position
+      setPending({ ...unsettled, [task.id]: { position, status: "in_progress" } })
       move.mutate(
-        { id: task.id, after_id: null, before_id: first.id, status: null },
+        {
+          id: task.id,
+          after_id: null,
+          // Ahead of every other task — which also keeps one already first there.
+          before_id: first?.id ?? null,
+          status: "in_progress",
+        },
         {
           onSuccess: (updated) =>
             setPending((p) => ({
@@ -481,12 +505,7 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
                     key={t.id}
                     task={t}
                     canMove={!!s.drop}
-                    onTop={() => toFront(t)}
-                    onStart={
-                      s.key === "todo"
-                        ? () => commit(t, "in_progress", bySection.in_progress.length)
-                        : undefined
-                    }
+                    onStart={s.key === "todo" ? () => start(t) : undefined}
                     onStop={s.key === "in_progress" ? () => commit(t, "todo", 0) : undefined}
                     isNext={t.id === nextId}
                   />

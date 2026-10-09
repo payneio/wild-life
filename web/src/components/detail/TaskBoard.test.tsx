@@ -21,7 +21,8 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
  */
 
 const tasks = [
-  { ...TASK, id: "open-1", title: "Still to do" },
+  { ...TASK, id: "first-1", title: "Ranked first", position: 1024 },
+  { ...TASK, id: "open-1", title: "Still to do", position: 2048 },
   { ...TASK, id: "done-1", title: "Finished thing", ending: "discharged" },
 ] as Task[]
 
@@ -74,9 +75,26 @@ describe("picking the day's work", () => {
     const user = userEvent.setup()
     mount()
     await user.click(screen.getByRole("button", { name: "Start Still to do" }))
-    expect(moved.at(-1)).toMatchObject({ id: "open-1", status: "in_progress" })
+    // Picked for today is the next thing: first in the whole scope, not last.
+    expect(moved.at(-1)).toMatchObject({ id: "open-1", status: "in_progress", before_id: "first-1" })
     // The guess moves it at once; stopping sends it back.
     await user.click(screen.getByRole("button", { name: "Stop Still to do" }))
     expect(moved.at(-1)).toMatchObject({ id: "open-1", status: "planned" })
+  })
+})
+
+describe("a task row", () => {
+  it("copies the task's id", async () => {
+    const user = userEvent.setup()
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    mount()
+    await user.click(screen.getAllByRole("button", { name: "Copy id" })[1])
+    expect(writeText).toHaveBeenCalledWith("open-1")
+  })
+
+  it("has no Move to top: Start puts a task first", () => {
+    mount()
+    expect(screen.queryByTitle("Move to top")).toBeNull()
   })
 })
