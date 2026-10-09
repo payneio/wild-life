@@ -72,7 +72,14 @@ export function TrendChart({
             height={H - B - 8}
             className="fill-indigo-500/10"
           />
-          <text x={x(s.a) + 3} y={18} className="fill-indigo-700 text-[10px]">
+          {/* Labelled from its start, or — near the right edge, where a recent
+              course sits — back from its end, so the name is not clipped. */}
+          <text
+            x={x(s.a) > W * 0.6 ? x(s.b) - 3 : x(s.a) + 3}
+            y={18}
+            textAnchor={x(s.a) > W * 0.6 ? "end" : "start"}
+            className="fill-indigo-700 text-[10px]"
+          >
             {s.label}
           </text>
           <title>{`${s.label}: ${s.start}${s.end ? ` – ${s.end}` : " – now"}`}</title>

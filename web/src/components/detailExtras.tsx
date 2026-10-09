@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { AffiliationsEditor } from "@/components/AffiliationsEditor"
 import { ChangeSheet } from "@/components/PracticeChange"
+import { protocolState } from "@/lib/protocol"
 import { StandingBadge } from "@/components/StandingBadge"
 import { useRoutineStanding, type RoutineStanding } from "@/services/api/standing"
 import { RuleTiming } from "@/components/RuleTiming"
@@ -178,8 +179,11 @@ export function ProtocolExtra({ entity }: { entity: Entity }) {
   const succeeded = new Set(all.map((s) => s.replaces_id).filter(Boolean))
   const list = all.filter((s) => !succeeded.has(s.id))
   const past = all.filter((s) => succeeded.has(s.id))
-  // How each practice stands, read where the course is attended to.
-  const standing = useRoutineStanding("effort", protocol.effort_id).data ?? []
+  // How each practice stands, read where the course is attended to — and only
+  // while the course runs: a finished course's practices are not paused or
+  // lapsing, they are over, which the course's own state already says.
+  const running = ["active", "ran out"].includes(protocolState(protocol))
+  const standing = useRoutineStanding("effort", running ? protocol.effort_id : null).data ?? []
 
   // Modeless, like everywhere else: adding a step creates the row immediately
   // (RoutineCreate needs only protocol_id) and opens it for editing, instead of
@@ -247,7 +251,7 @@ export function ProtocolExtra({ entity }: { entity: Entity }) {
         )}
         <div className="flex gap-2">
           <Button variant="secondary" onClick={add}>
-            Add step
+            Add practice
           </Button>
         </div>
       </div>

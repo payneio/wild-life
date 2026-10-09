@@ -178,7 +178,7 @@ describe("protocol steps", () => {
   it("adds a step by creating the row, not by staging a form", async () => {
     const user = userEvent.setup()
     mount(<ProtocolExtra entity={PROTOCOL} />)
-    await user.click(screen.getByRole("button", { name: "Add step" }))
+    await user.click(screen.getByRole("button", { name: "Add practice" }))
 
     expect(create).toHaveBeenCalled()
     const [body] = create.mock.calls[0]

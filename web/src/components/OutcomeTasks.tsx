@@ -26,7 +26,7 @@ export function OutcomeTasks({ outcomeId }: { outcomeId: string }) {
   if (!tasks || tasks.length === 0) {
     return (
       <p className="text-xs text-slate-400">
-        Nothing serves this yet. Tasks name what they are for from their own page.
+        No task serves this yet — a task or a course names what it is for from its own page.
       </p>
     )
   }
