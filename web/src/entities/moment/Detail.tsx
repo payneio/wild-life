@@ -7,7 +7,7 @@ import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { MomentDischarges } from "@/components/MomentDischarges"
 import { MomentGenerates } from "@/components/MomentGenerates"
-import { KIND_LABEL } from "@/lib/moments"
+import { isProse, KIND_LABEL } from "@/lib/moments"
 import { REGISTRY } from "@/services/api/registry"
 import { useEntityResolver } from "@/services/api/mentions"
 import { OccasionDetail } from "@/entities/moment/Occasion"
@@ -114,6 +114,8 @@ export function MomentDetail({
 }) {
   if ((entity as Moment).kind === "occasion")
     return <OccasionDetail entity={entity} onClose={onClose} onDelete={onDelete} />
+  if (isProse((entity as Moment).kind))
+    return <ProseDetail entity={entity} onClose={onClose} onDelete={onDelete} />
 
   return (
     <Record
@@ -166,6 +168,70 @@ export function MomentDetail({
       </Fold>
 
       <Provenance label={KIND_LABEL[(entity as Moment).kind]} />
+    </Record>
+  )
+}
+
+/**
+ * Writing, on its own page: the words first, then what they are about.
+ *
+ * The generic layout put a note's text under "Description", below two empty
+ * commitment panels, beneath a title reading "Untitled" — a note shown as the
+ * metadata of itself (2026-10-09). A note is its text. The title is optional,
+ * so it reads as an invitation rather than as a missing name, and what the
+ * writing finished or started follows it, because S23 asks for that from a
+ * meeting's notes, not instead of them.
+ */
+function ProseDetail({
+  entity,
+  onClose,
+  onDelete,
+}: {
+  entity: Entity
+  onClose: () => void
+  onDelete?: () => void
+}) {
+  const m = entity as Moment
+  return (
+    <Record
+      def={REGISTRY.moment}
+      entity={entity}
+      onClose={onClose}
+      onDelete={onDelete}
+      omit={["rule_id", "occurrence_at"]}
+    >
+      <RecordSection>
+        <F.Title field="title" placeholder="Title (optional)" />
+      </RecordSection>
+      <RecordSection title="About">
+        <Involvement />
+      </RecordSection>
+      <RecordSection columns={false}>
+        <F.Markdown field="body" label="" minRows={8} placeholder="Write…" />
+      </RecordSection>
+      <When />
+      <WrittenBy />
+
+      <RecordSection title="What this finished" columns={false}>
+        <MomentDischarges momentId={m.id} />
+      </RecordSection>
+      <RecordSection title="What came out of this" columns={false}>
+        <MomentGenerates momentId={m.id} />
+      </RecordSection>
+
+      <Fold label="Times">
+        <RecordSection title="When it was written">
+          <F.DateTime field="started_at" label="At" />
+          <F.DateTime field="ended_at" label="Until" />
+          <F.Checkbox field="all_day" label="All day" />
+        </RecordSection>
+        <RecordSection title="Withdrawn">
+          <F.DateTime field="withdrawn_at" label="Withdrawn at" />
+          <F.Text field="withdrawal_reason" label="Because" />
+        </RecordSection>
+      </Fold>
+
+      <Provenance label={KIND_LABEL[m.kind]} />
     </Record>
   )
 }

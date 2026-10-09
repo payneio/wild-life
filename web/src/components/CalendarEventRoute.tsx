@@ -6,15 +6,17 @@ import { RecurrenceScopeDialog } from "@/components/RecurrenceScopeDialog"
 import { EmptyState, Modal } from "@/components/ui/primitives"
 import { moments, useDeleteOccurrence } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
-import { KIND_LABEL } from "@/lib/moments"
+import { KIND_LABEL, routeForMoment } from "@/lib/moments"
+import { OccasionSummary } from "@/components/calendar/OccasionSummary"
 import { asInstant } from "@/lib/date"
 import { useIsDesktop } from "@/lib/viewport"
 import type { RecurrenceScope } from "@/services/api/types"
 
 /**
- * Deep-linkable occurrence detail on the calendar: `/calendar/:id`, where `:id`
- * is a **moment**. Unlike a generic record (which always opens full-page), it
- * opens in a slide-over so the calendar grid stays put.
+ * Deep-linkable occurrence on the calendar: `/calendar/:id`, where `:id` is a
+ * **moment**. Unlike a generic record (which always opens full-page), it opens
+ * over the grid so the calendar stays put — and for a meeting it is a glance,
+ * not the record: writing is the meeting's own page (`OccasionSummary`).
  *
  * Only a stored occurrence reaches here. A projection has no row to address, and
  * creating one just because someone clicked it is what "computed, never
@@ -78,10 +80,32 @@ export function CalendarEventRoute() {
     close()
   }
 
+  // An occasion gets the calendar's glance — when, where, am I going — with the
+  // way to its page; anything else on the grid (rare) opens its record here.
   const content = isLoading ? (
     <EmptyState>Loading…</EmptyState>
   ) : isError || !event ? (
     <EmptyState>Not found.</EmptyState>
+  ) : event.kind === "occasion" ? (
+    <OccasionSummary
+      title={event.title}
+      start={event.started_at ?? ""}
+      end={event.ended_at}
+      allDay={event.all_day}
+      ruleId={event.rule_id}
+      momentId={event.id}
+      page={routeForMoment(event)}
+      description={event.body}
+      extra={
+        <button
+          type="button"
+          onClick={onDelete}
+          className="ml-auto text-sm text-slate-400 hover:text-red-600"
+        >
+          Delete
+        </button>
+      }
+    />
   ) : (
     <def.detail entity={event} onClose={close} onDelete={onDelete} />
   )

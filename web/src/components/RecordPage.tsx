@@ -16,16 +16,24 @@ export function RecordPage({
   entityKey,
   backTo,
   backLabel,
+  backByHistory = false,
 }: {
   entityKey: string
   backTo: string
   backLabel: string
+  /** Back returns where you came from, and `backTo` only on a cold open — for
+   *  a record reached from many places rather than from one list. */
+  backByHistory?: boolean
 }) {
   const { id } = useParams()
   const navigate = useNavigate()
   const def = REGISTRY[entityKey]
   const { data, isLoading, isError } = def.crud.useGet(id)
-  const close = () => navigate(backTo)
+  const close = () => {
+    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
+    if (backByHistory && idx > 0) navigate(-1)
+    else navigate(backTo)
+  }
 
   // Every full-page record is a place you have been, which is the second band of
   // the ⌘K launcher. Recorded here rather than at each call site because this is

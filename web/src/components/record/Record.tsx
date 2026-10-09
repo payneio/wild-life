@@ -496,9 +496,12 @@ export function RecordLog({
   id,
   title = "Log",
   autoFocus = false,
+  exclude,
 }: {
   type: EntityType
   id: string
+  /** An entry the page shows elsewhere (a meeting's notes). */
+  exclude?: string | null
   /** Absent when the composer *is* the lead and a heading over it would be
    *  naming the obvious. */
   title?: string
@@ -506,7 +509,7 @@ export function RecordLog({
 }) {
   return (
     <Section title={title}>
-      <Log subject={{ type, id }} base="/moments" autoFocus={autoFocus} />
+      <Log subject={{ type, id }} base="/moments" autoFocus={autoFocus} exclude={exclude} />
     </Section>
   )
 }

@@ -7,6 +7,7 @@
 // kinds carry prose you wrote, and where a moment sits in time.
 
 import { asDay, dayLabel, type CalendarDay, type Instant } from "@/lib/date"
+import { routeFor } from "@/services/api/routes"
 import type { EntityType, Moment, MomentKind, MomentLink, MomentRole } from "@/services/api/types"
 
 /**
@@ -163,20 +164,30 @@ export function subjectOf(m: Moment): MomentLink | undefined {
 }
 
 /**
- * Where a moment opens.
+ * Where a moment opens, from anywhere but the calendar grid.
  *
- * An occasion opens on the calendar, because that is where you operate one —
- * the grid stays put and the detail floats over it. Everything else opens as
- * itself.
+ * - **An occasion opens as its own page.** The calendar grid keeps a glance
+ *   over the canvas (`OccasionSummary`), because there you are scheduling; from
+ *   the timeline, search or a journal entry you came for what the meeting held,
+ *   not where it sits among other meetings (2026-10-09).
+ * - **Prose about something opens that thing, at the note** (`#m-<id>`): a
+ *   note on a meeting is read on the meeting, the way a comment's link opens
+ *   its thread. Its page on its own — the text, and a Log of notes about the
+ *   note — was the one view nobody wanted.
+ * - Everything else opens as itself.
  *
  * This replaced a `sourceRoute` that read `source_ref` and sent occasions to
- * `/calendar/<event id>`. That was right while `events` was still the surface
- * that owned them, and became a 404 the moment `/calendar/:id` started loading
- * moments — every occasion on the timeline led to "not found". A moment's route
- * is a fact about the moment, not about the row it was once derived from.
+ * `/calendar/<event id>`, which became a 404 the moment `/calendar/:id` started
+ * loading moments. A moment's route is a fact about the moment, not about the
+ * row it was once derived from.
  */
 export function routeForMoment(m: Moment): string {
-  return m.kind === "occasion" ? `/calendar/${m.id}` : `/moments/${m.id}`
+  if (m.kind !== "occasion" && isProse(m.kind)) {
+    const about = subjectOf(m)
+    const home = about ? routeFor(about.entity_type, about.entity_id) : undefined
+    if (home) return `${home}#m-${m.id}`
+  }
+  return `/moments/${m.id}`
 }
 
 /**
@@ -324,7 +335,7 @@ function ordinalSuffix(n: number): string {
 }
 
 /**
- * Where a click on an occurrence goes.
+ * Where a click on an occurrence goes — its page, from anywhere but the grid.
  *
  * Written three times with three different answers, and two of them sent a
  * *projected* occurrence to the rule that generates it — which is the 2026-07-30
@@ -332,18 +343,17 @@ function ordinalSuffix(n: number): string {
  * not part of that fix. Landing on the series means notes taken during one
  * Thursday meeting are filed on all fifty-two, and the day you clicked is lost.
  *
- * A stored occurrence has its own record; a projected one is addressed by
- * `(rule, occurrence_at)`, which is what `/calendar/slot` exists to accept.
- * `?occ=` is carried in both cases so a scoped edit knows which instance it is.
+ * A stored occurrence has its own page; a projected one is addressed by
+ * `(rule, occurrence_at)`, which is what `/moments/slot` exists to accept.
  */
 export function occurrenceHref(o: {
   moment_id?: string | null
   rule_id?: string | null
   occurrence_at?: string | null
 }): string {
+  if (o.moment_id) return `/moments/${o.moment_id}`
   const occ = o.occurrence_at ? `?occ=${encodeURIComponent(o.occurrence_at)}` : ""
-  if (o.moment_id) return `/calendar/${o.moment_id}${occ}`
-  return o.rule_id ? `/calendar/slot/${o.rule_id}${occ}` : "/calendar"
+  return o.rule_id ? `/moments/slot/${o.rule_id}${occ}` : "/calendar"
 }
 
 export function summarizeCadence(rule: {

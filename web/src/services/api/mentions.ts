@@ -263,6 +263,20 @@ export function parseMentions(body: string): MentionResult[] {
 }
 
 /** The markdown token for a mention. */
+/**
+ * Where an `@` the writer just typed starts, or null when it is not a mention.
+ *
+ * Open unless the `@` is welded to a word, which is the one case that isn't a
+ * mention: an email address. The rule used to require *whitespace* before it,
+ * so `@` was dead after every punctuation mark — "(@abby", "Ben, @abby",
+ * "done.@abby" all silently did nothing, which reads as the feature being
+ * broken rather than as a rule you could learn. One rule for every composer
+ * (S4), which is why it lives here rather than in one of them.
+ */
+export function mentionStartAt(text: string, caret: number): number | null {
+  return /(^|[^\w@])@$/.test(text.slice(0, caret)) ? caret - 1 : null
+}
+
 export function mentionToken(r: MentionResult): string {
   return `[@${r.label}](${r.type}:${r.id})`
 }

@@ -50,16 +50,18 @@ describe("an occurrence links to the occurrence", () => {
    * 2026-07-30 defect, which survived on Today and Coming-up because the fix
    * landed on the calendar grid only.
    */
-  it("sends a projected occurrence to its slot, carrying the day", () => {
+  // Its page, not the calendar's glance: from Today or Coming-up you came for
+  // the meeting, not for where it sits among others (2026-10-09).
+  it("sends a projected occurrence to its page, carrying the day", () => {
     expect(
       occurrenceHref({ rule_id: "r1", occurrence_at: "2026-08-20T15:00:00Z" }),
-    ).toBe("/calendar/slot/r1?occ=2026-08-20T15%3A00%3A00Z")
+    ).toBe("/moments/slot/r1?occ=2026-08-20T15%3A00%3A00Z")
   })
 
-  it("sends a stored occurrence to its own record, still carrying the day", () => {
+  it("sends a stored occurrence to its own page", () => {
     expect(
       occurrenceHref({ moment_id: "m1", occurrence_at: "2026-08-20T15:00:00Z" }),
-    ).toBe("/calendar/m1?occ=2026-08-20T15%3A00%3A00Z")
+    ).toBe("/moments/m1")
   })
 
   it("never links an occurrence to the rule that generates it", () => {

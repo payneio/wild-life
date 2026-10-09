@@ -1,7 +1,7 @@
 // Run with `pnpm test` (pins TZ=America/Los_Angeles), so "evening" below really
 // is an evening west of Greenwich and the assertions are deterministic.
 import { describe, it, expect } from "vitest"
-import { describeMoment, firstLine, groupMomentsByDay } from "./moments"
+import { describeMoment, firstLine, groupMomentsByDay, routeForMoment } from "./moments"
 import type { Instant } from "@/lib/date"
 import type { Moment } from "@/services/api/types"
 
@@ -76,5 +76,28 @@ describe("firstLine", () => {
     const out = firstLine("word ".repeat(30))
     expect(out.endsWith("…")).toBe(true)
     expect(out.length).toBeLessThanOrEqual(81)
+  })
+})
+
+describe("routeForMoment", () => {
+  const mk = (over: Partial<Moment>): Moment =>
+    ({ id: "n1", kind: "observation", title: null, body: "", links: [], ...over }) as unknown as Moment
+  const about = (entity_type: string, entity_id: string) =>
+    [{ role: "subject", entity_type, entity_id }] as never
+
+  // 2026-10-09: a note taken in a meeting opened as a page of the note alone,
+  // its text under "Description". It is read on the meeting, at the note.
+  it("opens a note on what it is about, at the note", () => {
+    expect(routeForMoment(mk({ links: about("moment", "meet1") }))).toBe("/moments/meet1#m-n1")
+    expect(routeForMoment(mk({ links: about("task", "t1") }))).toBe("/tasks/t1#m-n1")
+  })
+
+  it("opens a meeting as its page, not the calendar's glance", () => {
+    expect(routeForMoment(mk({ id: "meet1", kind: "occasion" }))).toBe("/moments/meet1")
+  })
+
+  it("opens writing about nothing, and every other act, as itself", () => {
+    expect(routeForMoment(mk({ kind: "reflection" }))).toBe("/moments/n1")
+    expect(routeForMoment(mk({ kind: "dose", links: about("medication", "d1") }))).toBe("/moments/n1")
   })
 })

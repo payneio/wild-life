@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import { ChevronLeft, ChevronRight, Folder, Link2, Pencil, Trash2 } from "lucide-react"
 import { Backlinks } from "@/components/Backlinks"
 import { ListToolbar } from "@/components/ListToolbar"
@@ -301,7 +301,11 @@ export function Log({
   deepLink = false,
   autoFocus = false,
   focusSignal,
+  exclude,
 }: {
+  /** An entry shown elsewhere on the page — a meeting's notes, above its Log —
+   *  and so not again in the stream. */
+  exclude?: string | null
   /** Whose timeline this is. Null in the Journal, which is scoped by kind. */
   subject?: { type: EntityType; id: string } | null
   /** Narrow the stream to one act, and write that act. Absent means every kind
@@ -324,7 +328,12 @@ export function Log({
   focusSignal?: number
 }) {
   const params = useParams()
-  const id = deepLink ? params.id : undefined
+  const { hash } = useLocation()
+  // Which entry was asked for: the Journal's route param, or `#m-<id>` on any
+  // record — a timeline link to a note opens what the note is about, with the
+  // note in view (`routeForMoment`), rather than a page of the note alone.
+  const anchored = /^#m-([0-9a-f-]{36})$/.exec(hash)?.[1]
+  const id = deepLink ? params.id : anchored === exclude ? undefined : anchored
   const navigate = useNavigate()
   // A thing's timeline is what involved it, not what named it: a reflection that
   // happens to mention this program belongs in its backlinks, and putting it in
@@ -410,17 +419,17 @@ export function Log({
     (momentId: string) => {
       if (confirm("Delete this entry?")) {
         removeMutate(momentId)
-        if (momentId === id) navigate(base)
+        if (deepLink && momentId === id) navigate(base)
       }
     },
-    [removeMutate, id, navigate, base],
+    [removeMutate, id, navigate, base, deepLink],
   )
   // Merge in a permalinked entry from another stream so its link never dead-ends
   // — `/moments/:id` addresses any moment, not just this log's.
   const rows = useMemo(() => {
-    const list = data ?? []
+    const list = (data ?? []).filter((m) => m.id !== exclude)
     return focused && !list.some((m) => m.id === focused.id) ? [focused, ...list] : list
-  }, [data, focused])
+  }, [data, focused, exclude])
 
   // What acts are actually in front of you. One derivation answers two
   // questions — whether the kind filter has anything to choose between, and

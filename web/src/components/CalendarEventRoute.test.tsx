@@ -85,9 +85,18 @@ describe("an event opened from the calendar", () => {
 
   /** The same defect, said structurally: two frames means two of everything
    *  inside them, and a draft you typed lives in only one of the two. */
-  it("mounts the record once", () => {
+  it("mounts the meeting once", () => {
     mount()
-    expect(screen.getAllByText("the record")).toHaveLength(1)
+    expect(screen.getAllByRole("button", { name: /Take notes/ })).toHaveLength(1)
+  })
+
+  // The calendar is for scheduling: a meeting there is a glance with the way
+  // to its page, and writing happens on the page, not in the dialog.
+  it("is a glance that leads to the meeting's page", () => {
+    mount()
+    const take = screen.getByRole("button", { name: /Take notes/ }).closest("a")
+    expect(take?.getAttribute("href")).toBe(`/moments/${MOMENT.id}?notes`)
+    expect(screen.queryByPlaceholderText("What's on your mind?")).toBeNull()
   })
 })
 

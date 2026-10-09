@@ -104,19 +104,27 @@ A record opens **full-page**, always: a standalone `/<obj>/:id` route rendering
 | Framing | Routing | Component |
 |---|---|---|
 | **Full-page** | detail route standalone | `RecordPage` |
-| **Modal** (over a canvas) | detail route nested under a canvas layout | `CalendarEventRoute` |
-| **Modal, for a thing with no row** | a *projected* occurrence, addressed by `(rule, occurrence_at)` | `CalendarSlotRoute` |
+| **Full-page, for a meeting with no row** | a *projected* occurrence, `/moments/slot/:rule?occ=` | `OccasionSlotPage` |
+| **Glance** (over a canvas) | nested under the calendar | `CalendarEventRoute`, `CalendarSlotRoute` → `OccasionSummary` |
 
 A pane beside the list is deliberately gone: every record now carries the Log, and a
-384px column is not somewhere you write. The modal survives because being *summoned
-from a canvas* is a different question from how wide a record is.
+384px column is not somewhere you write. **A dialog is not somewhere you write
+either.** The calendar keeps a glance — when, where, am I going, the join link — because
+there you are scheduling; "Take notes" and "Open" go to the meeting's page. From
+anywhere else (timeline, search, a journal entry, Today) a meeting opens as its page
+directly: there you came for what it held (2026-10-09).
+
+**A meeting's notes are one document**, saved as you type (`MeetingNotes`): the
+earliest observation written about it, read rather than marked. Its Log holds the rest.
+**A note opens on what it is about**, at the note (`#m-<id>`), the way a comment's link
+opens its thread — `routeForMoment`.
 
 Pick the representation by intent:
 
 - **Browse many** → collection — or a **canvas** if position or time *is* data.
 - **Reference / assign** → chip (`RefName`) or picker (`EntityRefField`).
-- **Inspect-and-work one** → the detail-editor, full-page — or modal when summoned
-  from a canvas.
+- **Inspect-and-work one** → the detail-editor, full-page. Summoned from a canvas, a
+  glance over it first, one click from the page.
 
 ## When an object earns *bespoke* views
 
@@ -151,7 +159,8 @@ threshold, it earns richer views — a representation change, not a new object.
 |---|---|
 | Object model | `src/services/api/registry.ts` |
 | Detail + editor | `src/entities/<obj>/Detail.tsx` · `src/components/record/` |
-| Framings | `RecordPage.tsx` · `CalendarEventRoute.tsx` / `CalendarSlotRoute.tsx` |
+| Framings | `RecordPage.tsx` · `OccasionSlotPage.tsx` · `CalendarEventRoute.tsx` / `CalendarSlotRoute.tsx` (`calendar/OccasionSummary.tsx`) |
+| Meeting notes | `src/components/MeetingNotes.tsx` |
 | List launcher | `src/components/SimpleEntityPage.tsx` |
 | The Log band | `src/components/Log.tsx`, rendered by `record/Record.tsx` |
 | Reference / collection cells | `src/components/cells.tsx` |

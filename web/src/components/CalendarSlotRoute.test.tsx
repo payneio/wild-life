@@ -1,12 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
+import { render, screen } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import type { Body } from "@/services/api/crud"
 
 /**
- * Writing on a slot that has no row yet.
+ * A slot that has no row yet, glanced at from the calendar.
  *
  * A recurring meeting is projected and never stored, so it has no id; the grid
  * used to send the click to the *series*, which is how one Thursday's notes came
@@ -21,7 +19,6 @@ const RULE = "83ced2b4-75e8-4fe6-8e84-dc9f8d74f58a"
 const OCC_OFFSET = "2026-07-30T08:30:00-07:00"
 const OCC_Z = "2026-07-30T15:30:00Z"
 
-const created: Body[] = []
 const materialised: unknown[] = []
 
 vi.mock("@/services/api/hooks", async (importOriginal) => ({
@@ -53,10 +50,6 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
       return { moment_id: "new-occurrence-id" }
     },
   }),
-  useCreateMomentWithImages: () => async (body: Body) => {
-    created.push(body)
-    return { id: "note-id" }
-  },
 }))
 
 const { CalendarSlotRoute } = await import("@/components/CalendarSlotRoute")
@@ -78,7 +71,6 @@ function mount() {
 }
 
 beforeEach(() => {
-  created.length = 0
   materialised.length = 0
 })
 
@@ -105,27 +97,14 @@ describe("a projected slot", () => {
   it("creates nothing merely by being opened", () => {
     mount()
     expect(materialised).toEqual([])
-    expect(created).toEqual([])
   })
 
-  it("materialises the slot on the first note, and roots the note at it", async () => {
+  // Writing is the meeting's page, addressed the same way the slot is.
+  it("leads to the meeting's page to take notes", () => {
     mount()
-    const user = userEvent.setup()
-    await user.type(
-      screen.getAllByPlaceholderText("What's on your mind?")[0],
-      "Brian wants us more product-oriented",
+    const take = screen.getAllByRole("button", { name: /Take notes/ })[0].closest("a")
+    expect(take?.getAttribute("href")).toBe(
+      `/moments/slot/${RULE}?occ=${encodeURIComponent(OCC_Z)}&notes`,
     )
-    await user.keyboard("{Control>}{Enter}{/Control}")
-
-    await waitFor(() => expect(created).toHaveLength(1))
-
-    expect(materialised).toEqual([
-      { scope: "this", rule_id: RULE, occurrence_at: OCC_Z, changes: {} },
-    ])
-    expect(created[0].links).toContainEqual({
-      role: "subject",
-      entity_type: "moment",
-      entity_id: "new-occurrence-id",
-    })
   })
 })

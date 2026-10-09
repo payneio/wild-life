@@ -1,4 +1,7 @@
 import { useState } from "react"
+import { useSearchParams } from "react-router-dom"
+import { MeetingNotes } from "@/components/MeetingNotes"
+import { useMeetingNotes } from "@/services/api/meetingNotes"
 import { CalendarClock, MapPin, MapPinPlus, Send, UserPlus, X } from "lucide-react"
 import { Record, RecordLog, RecordSection } from "@/components/record/Record"
 import { EntityCombobox } from "@/components/EntityCombobox"
@@ -63,6 +66,11 @@ export function OccasionDetail({
   // occasion, so there is no third case to handle — an occasion with no instant
   // is not a calendar entry.
   const begun = !m.started_at || new Date(m.started_at) <= new Date()
+  const { notes } = useMeetingNotes(m.id)
+  // "Take notes" from the calendar lands here with the cursor in them.
+  const [params] = useSearchParams()
+  const focusNotes = params.has("notes")
+  const described = !!m.body?.trim()
 
   return (
     <Record
@@ -92,17 +100,23 @@ export function OccasionDetail({
       {/* The invitation's own text. Open before it starts, because the wall of
           Teams boilerplate that is noise on a meeting three weeks gone holds
           the join link on one starting in ten minutes. */}
-      <Description defaultOpen={!begun} />
+      {!begun && described && <Description defaultOpen />}
 
-      {/* After: the composer leads. This is the job. */}
+      {/* The notes: one document per meeting, saved as you type (S33). After
+          it has begun they lead — this is the job; before, they are where an
+          agenda goes, below what still has to be settled. */}
+      <MeetingNotes meetingId={m.id} autoFocus={focusNotes} />
+
       {begun && (
         <>
-          <RecordLog type="moment" id={m.id} title="" />
           <WhatCameOfThis momentId={m.id} />
+          {described && <Description />}
         </>
       )}
 
-      {!begun && <RecordLog type="moment" id={m.id} />}
+      {/* Everything else written about it, later or by others. The notes are
+          above, so not again here. */}
+      <RecordLog type="moment" id={m.id} exclude={notes?.id} />
 
       <Fold label="Change or cancel this">
         <RecordSection title="When">
@@ -114,6 +128,11 @@ export function OccasionDetail({
         {/* Deciding not to go is an act and is recorded. Letting a date pass is
             a silence, and *that* is derived — S27. */}
         <Cancel />
+
+        {/* An empty description is not a second place to write notes — the
+            notes are above. It is the text an invitation you send carries, so
+            it waits here until there is one (2026-10-09). */}
+        {!described && <Description />}
 
         {/* Once it has happened, who replied is machinery rather than news: the
             brief above already says who was there. */}
@@ -469,7 +488,7 @@ function Cancel() {
  * heading reading "Shared", which is the shape of a form rather than of an
  * answer, and neither said whether anything was actually waiting on you.
  */
-function Settle({ momentId }: { momentId: string }) {
+export function Settle({ momentId }: { momentId: string }) {
   const record = useCalendarRecord(momentId).data
   const guests = useMomentGuests(momentId).data ?? []
   const setRsvp = useSetRsvp()

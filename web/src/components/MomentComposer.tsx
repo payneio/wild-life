@@ -7,6 +7,7 @@ import { Button, Field, Input } from "@/components/ui/primitives"
 import { asDay, dayOf, localInputToInstant, today } from "@/lib/date"
 import type { Body } from "@/services/api/crud"
 import {
+  mentionStartAt,
   mentionToken,
   mergeLinks,
   useEntityResolver,
@@ -138,13 +139,7 @@ export function MomentComposer({
     const val = e.target.value
     const caret = e.target.selectionStart
     setBody(val)
-    // Open unless the `@` is welded to a word, which is the one case that isn't
-    // a mention: an email address. The rule used to require *whitespace* before
-    // it, so `@` was dead after every punctuation mark — "(@abby", "Ben, @abby",
-    // "done.@abby" all silently did nothing, which reads as the feature being
-    // broken rather than as a rule you could learn.
-    if (/(^|[^\w@])@$/.test(val.slice(0, caret))) setMentionAt(caret - 1)
-    else setMentionAt(null)
+    setMentionAt(mentionStartAt(val, caret))
   }
 
   function insertMention(r: MentionResult) {

@@ -66,15 +66,15 @@ describe("a moment's Log band", () => {
   })
 
   /**
-   * On an occasion that has happened the composer *is* the record, so the band
-   * loses its heading — a rule reading "LOG" over the first thing on the page
-   * names the obvious. The previous assertion here was for that heading, which
-   * tested where the band sat rather than that it existed; what has to stay
-   * true is that there is somewhere to write.
+   * On an occasion that has happened its notes lead — one document, saved as
+   * you type (S33) — and the Log follows under its heading, holding whatever
+   * else is written about it.
    */
-  it("leads, with no heading, once the occasion has happened", () => {
+  it("follows the notes once the occasion has happened", () => {
     mount(OCCASION)
-    expect(screen.queryByText("Log")).not.toBeInTheDocument()
+    const notes = screen.getByRole("region", { name: "Notes" })
+    const log = screen.getByText("Log")
+    expect(notes.compareDocumentPosition(log) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it("keeps its heading on an occasion still to come", () => {

@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom"
 import { Layout } from "@/router/Layout"
 import { CalendarEventRoute, EventsRedirect } from "@/components/CalendarEventRoute"
+import { OccasionSlotPage } from "@/components/OccasionSlotPage"
 import { RecordPage } from "@/components/RecordPage"
 import { TodayPage } from "@/pages/TodayPage"
 import { CalendarPage } from "@/pages/CalendarPage"
@@ -95,7 +96,13 @@ export const router = createBrowserRouter([
       { path: "notes", element: <JournalRoute />, children: [{ path: ":id", element: <></> }] },
       // A moment is addressable wherever it appears — Backlinks, mention chips
       // and a record's Log all route here, whatever act the moment is.
-      { path: "moments/:id", element: <RecordPage entityKey="moment" backTo="/notes" backLabel="Journal" /> },
+      // A meeting's page while it is still a projection: addressed by (rule,
+      // occurrence_at), because it has no id until something is written on it.
+      // Before `:id`, so `slot` is not read as a moment id.
+      { path: "moments/slot/:ruleId", element: <OccasionSlotPage /> },
+      // Back goes where you came from: a moment is reached from the timeline,
+      // a meeting, search or a link — "Journal" was right for one of them.
+      { path: "moments/:id", element: <RecordPage entityKey="moment" backTo="/timeline" backLabel="Back" backByHistory /> },
       // Everything recorded, read downward like a core sample. The payoff of the
       // inversion: one query answers thirty years, because every dated thing is a moment.
       { path: "timeline", element: <TimelinePage /> },
