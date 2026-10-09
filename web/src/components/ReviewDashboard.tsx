@@ -18,7 +18,19 @@ interface Cat {
   type: EntityType | ((r: DashRow) => EntityType)
   label: (r: DashRow) => string
   sub?: (r: DashRow) => string
+  /**
+   * What the row is about, when that is not the row itself. A docket entry is
+   * docket's; its subject is ours — linking the entry's own id as a task opened
+   * a page that said not found (2026-10-09). Null renders the label unlinked.
+   */
+  about?: (r: DashRow) => { type: EntityType; id: string } | null
 }
+
+/** A docket entry's subject, when it is something in this system. */
+const docketSubject = (r: DashRow) =>
+  r.subject_type && r.subject_id
+    ? { type: String(r.subject_type) as EntityType, id: String(r.subject_id) }
+    : null
 
 const linkType = (c: Cat, r: DashRow): EntityType =>
   typeof c.type === "function" ? c.type(r) : c.type
@@ -47,9 +59,9 @@ const CATS: Cat[] = [
   // What is owed between parties, read from the register rather than from three
   // tables that each held part of the answer. `task` because every entry here
   // names one; the label is what was asked, which is what you need to decide.
-  { key: "awaiting_me", title: "Somebody is waiting on you", type: "task", label: (r) => String(r.terms ?? r.subject_label ?? "") },
-  { key: "overdue_entries", title: "Past the date they promised", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
-  { key: "quiet_entries", title: "Quiet for a week", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? "") },
+  { key: "awaiting_me", title: "Somebody is waiting on you", type: "task", label: (r) => String(r.terms ?? r.subject_label ?? ""), about: docketSubject },
+  { key: "overdue_entries", title: "Past the date they promised", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? ""), about: docketSubject },
+  { key: "quiet_entries", title: "Quiet for a week", type: "task", label: (r) => String(r.subject_label ?? r.terms ?? ""), about: docketSubject },
   { key: "completed_with_open_tasks", title: "Done, but tasks open", type: "effort", label: (r) => String(r.name ?? "") },
   { key: "conditions_without_protocol", title: "Conditions, no protocol", type: "effort", label: (r) => String(r.name ?? "") },
   // Asked for by a measurement step and not had — the step says how often.
@@ -122,18 +134,25 @@ export function ReviewDashboardView({
               </span>
             </div>
             <ul className="space-y-1 text-sm">
-              {rows.map((r) => (
-                <li key={r.id} className="flex items-start justify-between gap-2">
-                  <EntityRef
-                    type={linkType(c, r)}
-                    id={String(r.id)}
-                    className="min-w-0 flex-1 break-words text-slate-700"
-                  >
-                    {c.label(r)}
-                  </EntityRef>
-                  {c.sub && <span className="shrink-0 text-xs text-slate-400">{c.sub(r)}</span>}
-                </li>
-              ))}
+              {rows.map((r) => {
+                const to = c.about ? c.about(r) : { type: linkType(c, r), id: String(r.id) }
+                return (
+                  <li key={r.id} className="flex items-start justify-between gap-2">
+                    {to ? (
+                      <EntityRef
+                        type={to.type}
+                        id={to.id}
+                        className="min-w-0 flex-1 break-words text-slate-700"
+                      >
+                        {c.label(r)}
+                      </EntityRef>
+                    ) : (
+                      <span className="min-w-0 flex-1 break-words text-slate-700">{c.label(r)}</span>
+                    )}
+                    {c.sub && <span className="shrink-0 text-xs text-slate-400">{c.sub(r)}</span>}
+                  </li>
+                )
+              })}
             </ul>
           </Card>
         )

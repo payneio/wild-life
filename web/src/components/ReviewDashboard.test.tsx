@@ -50,6 +50,15 @@ const DASH = {
     { id: "p1", name: "ZZ-Gut protocol", type: "effort", days_overdue: 12 },
   ],
   inert_objectives: [{ id: "o1", name: "ZZ-No relationship neglected", type: "area" }],
+  // A docket entry: its id is docket's, its subject is ours.
+  awaiting_me: [
+    {
+      id: "entry-1",
+      terms: "ZZ-Is this in scope?",
+      subject_type: "task",
+      subject_id: "t1",
+    },
+  ],
 } as unknown as ReviewDashboard
 
 function mount() {
@@ -77,6 +86,12 @@ describe("a flagged row links to what it flags", () => {
     mount()
     // The row's `type` is the scope it hangs on; the id is the Outcome's.
     expect(hrefOf("ZZ-No relationship neglected")).toBe("/outcomes/o1")
+  })
+
+  it("sends a docket entry to what it is about, not to the entry's own id", () => {
+    mount()
+    // 2026-10-09: the entry id was sent as a task id, and the page said not found.
+    expect(hrefOf("ZZ-Is this in scope?")).toBe("/tasks/t1")
   })
 
   it("does not call an attention failure overdue", () => {

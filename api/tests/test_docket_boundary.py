@@ -94,3 +94,46 @@ def test_with_docket_unconfigured_nothing_is_attempted_and_nothing_is_wrong(
         assert body == {"configured": False, "reachable": False, "entry": None}
     finally:
         client.delete(f"/tasks/{t['id']}", headers=h)
+
+
+def test_waiting_on_you_is_your_move_and_links_to_what_it_is_about(
+    client, auth_headers: dict, require_db: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2026-10-09: an answer you had delivered sat under "Somebody is waiting
+    on you", and its link opened a task page that said not found — the entry's
+    own id, which names nothing here, sent as a task id."""
+    from wild_life import docket
+
+    me = docket.owner_party()
+    them = "wild-life:person:00000000-0000-0000-0000-0000000000ff"
+    task = "11111111-1111-1111-1111-111111111111"
+
+    def entry(n: int, state: str, requester: str, delegate: str) -> dict:
+        return {
+            "id": f"entry-{n}",
+            "subject": f"wild-life:task:{task}",
+            "state": state,
+            "requester": requester,
+            "delegate": delegate,
+            "quiet_for_seconds": 0,
+        }
+
+    entries = [
+        entry(1, "offered", them, me),  # asked of you: yours to answer
+        entry(2, "delivered", them, me),  # you answered: theirs to settle
+        entry(3, "delivered", me, them),  # they delivered: yours to settle
+        entry(4, "accepted", me, them),  # they are doing it: theirs
+    ]
+
+    async def fake_entries(party: str, **_: object) -> list[dict]:
+        return entries
+
+    monkeypatch.setattr(settings, "docket_url", "http://docket.invalid")
+    monkeypatch.setattr(settings, "docket_token", "t")
+    monkeypatch.setattr(docket, "entries_for", fake_entries)
+
+    dash = client.get("/review-dashboard", headers=auth_headers).json()
+    mine = {r["id"] for r in dash["awaiting_me"]}
+    assert mine == {"entry-1", "entry-3"}
+    row = dash["awaiting_me"][0]
+    assert (row["subject_type"], row["subject_id"]) == ("task", task)

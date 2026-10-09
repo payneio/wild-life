@@ -34,6 +34,11 @@ from wild_life.models.reviews import Review
 ADHERENCE_DAYS = 14
 
 
+# Whose move an open assignment is on, by its state (`docket/docs/assignment.md`).
+DELEGATES_MOVE = frozenset({"offered", "accepted", "returned"})
+REQUESTERS_MOVE = frozenset({"countered", "delivered"})
+
+
 router = APIRouter()
 
 router.include_router(
@@ -242,8 +247,17 @@ async def review_dashboard(
             docket_reachable = False
 
     def _entry_row(e: dict) -> dict:
+        # The entry is docket's; what it is *about* is ours, named
+        # "wild-life:<type>:<id>". The row links there — the entry's own id
+        # names nothing in this system, which is how "Somebody is waiting on
+        # you" opened a task page that said not found (2026-10-09).
+        system, _, ref = (e.get("subject") or "").partition(":")
+        subject_type, _, subject_id = ref.partition(":")
+        here = system == "wild-life" and subject_id
         return {
             "id": e["id"],
+            "subject_type": subject_type if here else None,
+            "subject_id": subject_id if here else None,
             "subject": e.get("subject"),
             "subject_label": e.get("subject_label"),
             "state": e.get("state"),
@@ -254,12 +268,29 @@ async def review_dashboard(
             "quiet_for_seconds": e.get("quiet_for_seconds"),
         }
 
-    awaiting_me = [_entry_row(e) for e in mine if e.get("delegate") == party]
-    awaiting_them = [_entry_row(e) for e in mine if e.get("requester") == party]
+    # Waiting on you means it is your move, which the state says — not which
+    # side you are on. Offered, accepted and returned wait on the delegate
+    # (answer it, do it, do it again); countered and delivered wait on the
+    # requester (take the terms,
+    # declare it done) — `docket/docs/assignment.md`. Sorting by side alone
+    # put an answer you had delivered, and the asker never settled, under
+    # "Somebody is waiting on you".
+    def _my_move(e: dict) -> bool:
+        if e.get("state") in DELEGATES_MOVE:
+            return e.get("delegate") == party
+        if e.get("state") in REQUESTERS_MOVE:
+            return e.get("requester") == party
+        return False
+
+    awaiting_me = [_entry_row(e) for e in mine if _my_move(e)]
+    awaiting_them = [_entry_row(e) for e in mine if not _my_move(e)]
+    # A date someone promised is theirs only when they are the one performing.
     overdue_entries = [
         r
         for r in awaiting_them
-        if r["expected_by"] and r["expected_by"] < today.isoformat()
+        if r["delegate"] != party
+        and r["expected_by"]
+        and r["expected_by"] < today.isoformat()
     ]
     # A week of nothing is the failure S21 names, and it is only a failure if
     # something counts it.
