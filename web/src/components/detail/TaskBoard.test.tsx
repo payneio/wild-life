@@ -2,10 +2,16 @@ import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { TaskBoard } from "@/components/detail/TaskBoard"
 import { TASK } from "@/test/fixtures"
 import type { Task } from "@/services/api/types"
+
+const { moved } = vi.hoisted(() => ({ moved: [] as Record<string, unknown>[] }))
+vi.mock("@/services/api/hooks", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/services/api/hooks")>()),
+  useMoveTask: () => ({ mutate: (v: Record<string, unknown>) => moved.push(v) }),
+}))
 
 /**
  * Finished work folds to one line, and whether you keep it open is remembered
@@ -30,7 +36,10 @@ function mount() {
   )
 }
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  moved.length = 0
+})
 
 describe("the Done section", () => {
   it("opens, stays open across a reload, and folds back", async () => {
@@ -50,5 +59,24 @@ describe("the Done section", () => {
 
     mount()
     expect(screen.queryByText("Finished thing")).toBeNull()
+  })
+})
+
+describe("picking the day's work", () => {
+  // 2026-10-09: the section appeared only once a drag had begun, so there was
+  // nowhere to aim — and dragging is the hard way on a phone.
+  it("keeps In progress on the board as somewhere to drop, even when empty", () => {
+    mount()
+    expect(screen.getByText(/In progress · 0/)).toBeInTheDocument()
+  })
+
+  it("starts a task in one click, and stops one back to the top of To do", async () => {
+    const user = userEvent.setup()
+    mount()
+    await user.click(screen.getByRole("button", { name: "Start Still to do" }))
+    expect(moved.at(-1)).toMatchObject({ id: "open-1", status: "in_progress" })
+    // The guess moves it at once; stopping sends it back.
+    await user.click(screen.getByRole("button", { name: "Stop Still to do" }))
+    expect(moved.at(-1)).toMatchObject({ id: "open-1", status: "planned" })
   })
 })

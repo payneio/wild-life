@@ -21,7 +21,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { ArrowUpToLine, ChevronDown, GripVertical } from "lucide-react"
+import { ArrowUpToLine, ChevronDown, GripVertical, Pause, Play } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
 import { TaskRow } from "@/pages/TasksPage"
 import { cn } from "@/lib/utils"
@@ -95,14 +95,25 @@ const GAP = 1024
 
 type Pending = Record<string, { position: number; status: TaskStatus }>
 
+/** Visible where there is no hover to reveal it — a phone — and on hover
+ *  where there is. The reverse never resolves on a touch screen. */
+const ROW_TOOL =
+  "rounded p-1 text-slate-300 transition focus:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100"
+
 function SortableTaskRow({
   task,
   onTop,
+  onStart,
+  onStop,
   canMove,
   isNext,
 }: {
   task: Task
   onTop: () => void
+  /** Into In progress — picking it for today, in one click (2026-10-09). */
+  onStart?: () => void
+  /** Back to the top of To do. */
+  onStop?: () => void
   canMove: boolean
   isNext: boolean
 }) {
@@ -135,7 +146,7 @@ function SortableTaskRow({
             type="button"
             onClick={onTop}
             title="Move to top"
-            className="rounded p-1 text-slate-300 opacity-0 transition group-hover/row:opacity-100 hover:text-indigo-600 focus:opacity-100"
+            className={cn(ROW_TOOL, "hover:text-indigo-600")}
           >
             <ArrowUpToLine size={14} />
           </button>
@@ -151,6 +162,28 @@ function SortableTaskRow({
         <span className="mr-2 shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-indigo-700">
           Next
         </span>
+      )}
+      {onStart && (
+        <button
+          type="button"
+          onClick={onStart}
+          title="Start — move to In progress"
+          aria-label={`Start ${task.title}`}
+          className={cn(ROW_TOOL, "mr-1 shrink-0 hover:text-indigo-600")}
+        >
+          <Play size={14} />
+        </button>
+      )}
+      {onStop && (
+        <button
+          type="button"
+          onClick={onStop}
+          title="Stop — back to To do"
+          aria-label={`Stop ${task.title}`}
+          className={cn(ROW_TOOL, "mr-1 shrink-0 hover:text-amber-600")}
+        >
+          <Pause size={14} />
+        </button>
       )}
     </div>
   )
@@ -405,7 +438,11 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
           // An empty section is not drawn — until a drag is under way, when the
           // two drop targets appear so there is somewhere to drop. A heading per
           // empty status was most of a child group's height on a busy effort.
-          if (list.length === 0 && !(s.drop && dragging)) return null
+          // In progress is the exception, as one line: it is where you drop
+          // the day's work, and a target that only appears once you are
+          // already dragging is one you cannot aim for (2026-10-09).
+          if (list.length === 0 && s.key !== "in_progress" && !(s.drop && dragging))
+            return null
           // Finished work folds to one line: it is the record, not the work.
           // 169 done tasks drew a scrolling box on every visit (2026-10-07).
           if (s.key === "done" && !showDone) {
@@ -445,6 +482,12 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
                     task={t}
                     canMove={!!s.drop}
                     onTop={() => toFront(t)}
+                    onStart={
+                      s.key === "todo"
+                        ? () => commit(t, "in_progress", bySection.in_progress.length)
+                        : undefined
+                    }
+                    onStop={s.key === "in_progress" ? () => commit(t, "todo", 0) : undefined}
                     isNext={t.id === nextId}
                   />
                 ))}
