@@ -192,7 +192,14 @@ async def collect(
     for moment, record in rows:
         if moment.rule_id is not None and moment.occurrence_at is not None:
             claimed.add((moment.rule_id, moment.occurrence_at))
-            if moment.withdrawn_at is None:
+            # In the window by where it now is — or by its slot, when it was
+            # moved out of one. A stored occurrence can arrive here by its
+            # series' recurrence alone, and was returned for every window
+            # asked: the 8 October meeting on every day's Today (2026-10-09).
+            here = moment.started_at is not None and since <= moment.started_at <= until
+            if moment.withdrawn_at is None and (
+                here or since <= moment.occurrence_at <= until
+            ):
                 out.append(_from_moment(moment, record, links[moment.id]))
             continue
         if moment.rule_id is not None:
