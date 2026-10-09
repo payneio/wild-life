@@ -21,10 +21,11 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { ArrowUpToLine, GripVertical } from "lucide-react"
+import { ArrowUpToLine, ChevronDown, GripVertical } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
 import { TaskRow } from "@/pages/TasksPage"
 import { cn } from "@/lib/utils"
+import { usePersistentState } from "@/lib/persistentState"
 import { useMoveTask } from "@/services/api/hooks"
 import type { Task, TaskStatus } from "@/services/api/types"
 
@@ -161,6 +162,7 @@ function SectionShell({
   count,
   droppable,
   capped,
+  onFold,
   children,
 }: {
   id: string
@@ -168,6 +170,8 @@ function SectionShell({
   count: number
   droppable: boolean
   capped?: boolean
+  /** Fold the section back to its one-line summary — the Done section's. */
+  onFold?: () => void
   children: React.ReactNode
 }) {
   const { setNodeRef, isOver } = useDroppable({ id, disabled: !droppable })
@@ -192,9 +196,20 @@ function SectionShell({
   }
   return (
     <div className="space-y-1" ref={count === 0 ? setNodeRef : undefined}>
-      <div className="text-xs font-medium text-slate-500">
-        {title} · {count}
-      </div>
+      {onFold ? (
+        <button
+          type="button"
+          onClick={onFold}
+          aria-expanded
+          className="flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-700"
+        >
+          {title} · {count} <ChevronDown size={12} />
+        </button>
+      ) : (
+        <div className="text-xs font-medium text-slate-500">
+          {title} · {count}
+        </div>
+      )}
       <div
         ref={count === 0 ? undefined : setNodeRef}
         className={cn(
@@ -220,7 +235,9 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
   const move = useMoveTask()
   const [pending, setPending] = useState<Pending>({})
   const [dragging, setDragging] = useState<Task | null>(null)
-  const [showDone, setShowDone] = useState(false)
+  // Remembered in this browser, for every board: whether you keep finished
+  // work in view is a habit, not a property of one effort (2026-10-09).
+  const [showDone, setShowDone] = usePersistentState("taskboard:showDone", false)
 
   // A guess applies only while the server still disagrees with it — derived at
   // render rather than cleared in an effect, so there's no window where the row
@@ -416,6 +433,7 @@ export function TaskBoard({ tasks: rows, nextId }: { tasks: Task[]; nextId?: str
               count={list.length}
               droppable={!!s.drop}
               capped={s.capped}
+              onFold={s.key === "done" ? () => setShowDone(false) : undefined}
             >
               <SortableContext
                 items={list.map((t) => t.id)}
