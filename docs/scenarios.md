@@ -325,6 +325,26 @@ one rather than nagging on a fixed quarter; a dose change starts the clock again
 *Guards:* a follow-up that lives only in your head, and a schedule that cannot
 say "since the last one".
 
+**S54 · The course stopped early.** An antibiotic course is set for fourteen
+days; on day five the side effects end it. Another course of the same drug runs
+its full two weeks.
+*Must work:* stop the first in one act with its reason, so every practice in it
+stops expecting anything from that day; mark the second finished as planned; and
+a year later, from the effort or from the outcome they served, tell the two apart
+at a glance — and tell both from a course that simply ran past its end with
+nothing said.
+*Guards:* a course ended by editing its end date, where "finished" and "gave up"
+are the same row.
+
+**S55 · Running a course you've run before.** The botanical protocol worked last
+spring; the methane is back.
+*Must work:* start it again from a day, in one act, from the effort's page — its
+practices, its follow-up test at week four and the task to reorder the herbs
+appearing with real dates — serving the same IMO outcomes rather than new copies
+of them; and change this run without changing the last one.
+*Guards:* re-typing a regimen from memory, and a template edit that rewrites the
+history of the courses made from it.
+
 ---
 
 ## G · Places
@@ -470,7 +490,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Delegations, requests, assignment | S21, S22, S46 |
 | People, Organizations | S23, S24, S25 |
 | Merge, Duplicates | S24 |
-| Medications, Protocols, Routines, doses, measurement steps | S9, S16, S26, S27, S29, S52, S53 |
+| Medications, Protocols, recipes, practices, doses, measurement steps | S9, S16, S26, S27, S29, S52, S53, S54, S55 |
 | Allergies, Insurance | S29 |
 | Metrics, Panels, check-ins | S15, S19, S28, S52 |
 | Locations, Places, tracking ingest, candidates | S30, S31 |

@@ -177,15 +177,18 @@ you mark it achieved; a target with no targets is that milestone. Inert outcomes
 cannot yet measure is worth capturing — but they are reported as inert rather
 than carried silently among outcomes that mean something.
 
-**Contribution is not satisfaction.** A task may serve one or more outcomes, M:N
-and optional; not everything you do serves a declared end. Drafting, editing and
-submitting do not publish the paper.
+**Contribution is not satisfaction.** A task or a protocol may serve one or more
+outcomes, M:N and optional; not everything you do serves a declared end. Drafting,
+editing and submitting do not publish the paper, and finishing a statin course does
+not put the lipid panel in range — only the readings do.
 
 **An outcome has one home and many contributors.** Its home is the scope that
 holds it to account — where it is shown, reviewed and owned. Which efforts
-*serve* it is not a second link: it is read off the tasks that contribute, so an
-objective that cuts across two efforts is served by both without either owning
-it, and without a link that could disagree with the work.
+*serve* it is not a second link: it is read off the tasks and protocols that
+contribute, so an objective that cuts across two efforts is served by both without
+either owning it, and without a link that could disagree with the work. What was
+*tried* against it (S16) is the same reading: the protocols that served it, each
+with its own window.
 
 **A next action is a reading of a scope's intentions, never a fact about the
 scope.** It is the first *available* one — available meaning you could begin it
@@ -239,6 +242,55 @@ later judgement of it. The causes follow [Cohen & Levesque
 dropped when it is achieved, believed impossible, or its reason no longer holds:
 *discharged* and *voided*. *Abandoned* is the reconsideration Bratman allows and
 they do not.
+
+**Protocol** — a *course*: a commitment to follow a set of practices, and the
+tasks that go with them, for a while, toward outcomes. "Rifaximin three times a
+day for two weeks, then a breath test" is one; so is "the statin, every night,
+indefinitely". It is an intention, not a folder: it has a window — a Day 1 and,
+when it is bounded, an end — someone who set it, the outcomes it serves, and an
+ending with a cause. A course run as planned is *discharged*; one stopped on day
+five for side effects is *abandoned*; and the two must not look alike a year later
+(S54). It may be paused, as a span (see *Effort*), and pausing it is one decision
+for all of its practices.
+
+It is not an effort. An effort is attention — indefinite, reviewed, failing by
+neglect; a protocol is commitment — bounded, failing by not being done, and
+ending by an act. A trial against high cholesterol is a protocol *in* the
+Hyperlipidemia effort, not an effort of its own. Nor is it a label over things
+you do regularly: practices that start and stop on their own belong directly to
+their effort, and a protocol is used when several start, pause and end together.
+
+This is [FHIR CarePlan](https://hl7.org/fhir/R5/careplan.html)'s split, and every
+system with both levels draws it the same way: the plan carries the commitment —
+period, author, goals, how it ended (`completed`, `revoked`,
+`entered-in-error`) — and each activity carries its own timing. A plan's own
+offsets count from its Day 1, as a trial's
+[schedule of activities](https://database.ich.org/sites/default/files/ICH_Step4_M11_Final_Template_2025_1119.pdf)
+does; and a dose change starts that clock again, because the lipid panel that
+follows a statin is due weeks after the *change*, not after the first dose
+([ACC/AHA 2018](https://www.ahajournals.org/doi/10.1161/CIR.0000000000000625)).
+
+**A recipe is a protocol not yet applied.** It names its practices, its tasks and
+the outcomes it aims at, timed relative to a Day 1 and belonging to no effort.
+Applying it in an effort, from a day, makes a protocol: practices and tasks are
+*created*, with real dates; what they act on — a medication, a metric, an outcome
+already held — is *matched*, never duplicated, so a statin recipe applied on
+Hyperlipidemia serves the "Cholesterol in check" that is already there (S16).
+The protocol remembers which recipe made it and is not linked to it: editing a
+recipe later changes no course already run (S29). This is FHIR's
+[PlanDefinition](https://hl7.org/fhir/R5/plandefinition.html) and its `$apply`,
+and a project tool's template; a protocol may also be written without one.
+
+**Practice** — a recurring intention: something you commit to doing repeatedly —
+a dose, an activity, a measurement — on a timing (see *Rule*). It belongs to a
+protocol or directly to an effort or area. Each occurrence ends the way a task
+does: done, skipped as a decision with a reason, or — derived from silence —
+lapsed. **A practice changes by succession, not by edit.** Changing what it asks
+— the dose, the medication, the timing — ends it the day before and starts its
+successor, which names what it replaces; the past is judged against what was
+asked then (S29). Correcting a mistake is different, and edits in place. This is
+how a prescription changes ([FHIR MedicationRequest](https://hl7.org/fhir/R5/medicationrequest.html)'s
+`priorPrescription`): a new request, not a rewritten one.
 
 **Letting go is not deleting.** A dropped commitment stays, so that a year later
 "I let this go" can be told apart from "I never had it" (S11). Delete is for a
@@ -299,6 +351,15 @@ commitments; one meeting generates two.
 materialised*; a projection becomes a moment only when something happens to it.
 `kind` says what its occurrences are, exactly as a moment's `kind` names an act.
 
+**A rule is a practice or a series, and the two share only their timing.** A
+practice (a dose, an activity, a measurement) is an intention that recurs: it can
+lapse, be skipped, and be measured for adherence. A *series* — a weekly meeting —
+is an occurrence that recurs: it happens whether or not you commit to anything,
+and missing one is not a lapse. [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html)
+draws the same line between a recurring `VTODO` and a recurring `VEVENT`. What
+they share is *timing*, which is a property things have rather than a thing —
+FHIR's `Timing` is a datatype used by many resources, not a resource.
+
 **A rule is timed one of three ways.** *On the calendar* — "Sundays at 8pm" —
 following [FHIR Timing](https://build.fhir.org/datatypes-definitions.html) and
 RFC 5545. *Since the last time* — a window after the last fulfilment, *not
@@ -318,7 +379,7 @@ way to say that something recurs, not one for tasks and another for the rest.
 days — "three times a week" — is declined until something needs it, because it
 moves *missed* to the period's end.
 
-**A protocol's steps are doses, activities and measurements.** A measurement
+**A protocol's practices are doses, activities and measurements.** A measurement
 step reads one metric or one panel, and is *fulfilled by the reading* — recorded
 from Today, from an outcome, or from the panel itself, the step is met the same
 way. As with every step, a missed one is derived from silence and a skipped one
