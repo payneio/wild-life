@@ -1,8 +1,9 @@
 """Routes for routines + their completable instances."""
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
+from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +15,7 @@ from wild_life.record_moments import (
     record_routine_instance,
 )
 from wild_life.models.protocols import Protocol
-from wild_life.models.routines import Routine, RoutineInstance
+from wild_life.models.routines import Routine, RoutineInstance, RuleLink
 from wild_life.rules import dormancy, expected_on, is_live, timed_by_window
 from wild_life.routers.crud import crud_router
 from wild_life.schemas.routines import (
@@ -233,6 +234,79 @@ async def skip_routine(
     await session.refresh(instance)
     await record_routine_instance(session, instance, routine)
     return instance
+
+
+class RoutineRevise(BaseModel):
+    """Change what a practice asks, from a day (`models.routines.replaces_id`).
+
+    `changes` are the fields to differ; everything else carries over. `from_date`
+    is the successor's first day, today unless said otherwise."""
+
+    changes: RoutineUpdate
+    from_date: date | None = None
+
+
+@extra.post(
+    "/{routine_id}/revise",
+    response_model=RoutineRead,
+    status_code=status.HTTP_201_CREATED,
+    operation_id="routines_revise",
+)
+async def revise_routine(
+    routine_id: UUID,
+    payload: RoutineRevise,
+    session: AsyncSession = Depends(get_session),
+) -> Routine:
+    """Change a practice going forward, without rewriting what it asked before.
+
+    The practice ends the day before `from_date`; its successor starts that day
+    with the changes and names what it replaces. Adherence and lapses before
+    the change are judged against what was asked then (S29), and a dose change
+    inside a course restarts the course's clock (S53). Correcting a mistake is a
+    different act and is an ordinary edit.
+    """
+    old = await session.get(Routine, routine_id)
+    if old is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Routine not found")
+    start = payload.from_date or date.today()
+    if old.start_date is not None and start <= old.start_date:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="a change starts after the practice it changes did; edit it instead",
+        )
+    if await session.scalar(select(Routine.id).where(Routine.replaces_id == old.id)):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail="this practice has already been changed; change its successor",
+        )
+    carried = {
+        c.key: getattr(old, c.key)
+        for c in Routine.__table__.columns
+        if c.key not in ("id", "created_at", "updated_at", "source_ref")
+    }
+    sent = payload.changes.model_dump(exclude_unset=True)
+    successor = Routine(**{**carried, **sent})
+    successor.start_date = start
+    successor.end_date = sent.get("end_date", old.end_date)
+    successor.replaces_id = old.id
+    old.end_date = start - timedelta(days=1)
+    await _before_write(session, successor, sent)
+    session.add(successor)
+    await session.flush()
+    for link in (
+        await session.execute(select(RuleLink).where(RuleLink.rule_id == old.id))
+    ).scalars():
+        session.add(
+            RuleLink(
+                rule_id=successor.id,
+                role=link.role,
+                entity_type=link.entity_type,
+                entity_id=link.entity_id,
+            )
+        )
+    await session.flush()
+    await session.refresh(successor)
+    return successor
 
 
 router.include_router(extra)

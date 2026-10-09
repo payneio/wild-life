@@ -40,14 +40,17 @@ from sqlalchemy import (
     Numeric,
     Text,
     UniqueConstraint,
+    func,
+    select,
     text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, column_property, mapped_column
 
 from wild_life.db.base import Base
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.owners import never_empty, owner_fk
+from wild_life.models.protocols import Protocol
 
 
 class Routine(UUIDPrimaryKey, TimestampMixin, Base):
@@ -104,6 +107,14 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
         UUID(as_uuid=True),
         ForeignKey("protocols.id", ondelete="CASCADE"),
         index=True,
+    )
+    # The practice this one succeeds. Changing what a practice asks — the dose,
+    # the medication, the timing — ends it the day before and starts this,
+    # so the past is judged against what was asked then (S29) and a course's
+    # clock can restart on a dose change (S53). FHIR MedicationRequest's
+    # `priorPrescription`. SET NULL: deleting the old one leaves this standing.
+    replaces_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("routines.id", ondelete="SET NULL"), index=True
     )
     # What a `measurement` step reads: one metric, or one panel read at a
     # sitting. It is *fulfilled by the reading* — `fulfilment.py` reads the
@@ -197,13 +208,6 @@ class Routine(UUIDPrimaryKey, TimestampMixin, Base):
     # is what makes the occasion-rule backfill idempotent, and null for anything
     # authored here. The same device, for the same reason, as `Moment.source_ref`.
     source_ref: Mapped[str | None] = mapped_column(Text)
-
-    # Legacy free-text cadence — superseded by the structured cadence above, kept
-    # until the best-effort migration lands, then dropped.
-    frequency: Mapped[str | None] = mapped_column(Text)
-    preferred_days: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default="{}")
-    preferred_time: Mapped[str | None] = mapped_column(Text)
-    tracking_method: Mapped[str | None] = mapped_column(Text)
 
 
 never_empty(Routine.responsible_id)
@@ -306,3 +310,23 @@ class RuleLink(UUIDPrimaryKey, Base):
     role: Mapped[str] = mapped_column(Text, nullable=False)
     entity_type: Mapped[str] = mapped_column(Text, nullable=False)
     entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+
+
+# `Protocol.clock_from` — read-only, computed, never stored: the day a course's
+# offsets count from. Its Day 1, or the latest dose change inside it, whichever
+# is later — the lipid panel after a statin is due weeks after the *change*
+# (ACC/AHA 2018; S53), and a dose change is a dose practice succeeded by another
+# (`replaces_id`), so the day is read off the successors, never typed.
+Protocol.clock_from = column_property(
+    func.greatest(
+        Protocol.start_date,
+        select(func.max(Routine.start_date))
+        .where(
+            Routine.protocol_id == Protocol.id,
+            Routine.replaces_id.isnot(None),
+            Routine.kind == "dose",
+        )
+        .correlate_except(Routine)
+        .scalar_subquery(),
+    )
+)

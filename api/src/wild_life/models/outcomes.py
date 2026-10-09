@@ -25,12 +25,14 @@ from sqlalchemy import (
     func,
     literal_column,
     select,
+    union,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, UUID
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from wild_life.db.base import Base
 from wild_life.models.intentions import TaskObjective
+from wild_life.models.protocols import Protocol, ProtocolObjective
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.tasks import Task
 
@@ -127,24 +129,34 @@ class OutcomeTarget(UUIDPrimaryKey, TimestampMixin, Base):
 #
 # domain.md → *An outcome has one home and many contributors*. The home is
 # `entity_type`/`entity_id`: the scope that holds the claim to account. Which
-# scopes *serve* it is read off the tasks that contribute (`task_objectives`),
-# as `type:id` refs — the convention `reviews.entities_reviewed` already uses.
-# A link table beside it would be a second writer of the same fact, and the
-# first time someone filed a contributing task elsewhere and forgot the link,
-# the two would disagree about what the work was for.
+# scopes *serve* it is read off what contributes — tasks (`task_objectives`) and
+# courses (`protocol_objectives`) — as `type:id` refs, the convention
+# `reviews.entities_reviewed` already uses. A link table beside it would be a
+# second writer of the same fact, and the first time someone filed a
+# contributing task elsewhere and forgot the link, the two would disagree about
+# what the work was for.
+_by_task = (
+    select(
+        (Task.scope_type + literal_column("':'") + cast(Task.scope_id, Text)).label(
+            "ref"
+        )
+    )
+    .select_from(TaskObjective)
+    .join(Task, Task.id == TaskObjective.task_id)
+    .where(TaskObjective.outcome_id == Outcome.id, Task.scope_id.isnot(None))
+    .correlate(Outcome)
+)
+_by_course = (
+    select((literal_column("'effort:'") + cast(Protocol.effort_id, Text)).label("ref"))
+    .select_from(ProtocolObjective)
+    .join(Protocol, Protocol.id == ProtocolObjective.protocol_id)
+    .where(ProtocolObjective.outcome_id == Outcome.id, Protocol.effort_id.isnot(None))
+    .correlate(Outcome)
+)
+_refs = union(_by_task, _by_course).subquery()
 Outcome.served_by = column_property(
     func.coalesce(
-        select(
-            func.array_agg(
-                distinct(
-                    Task.scope_type + literal_column("':'") + cast(Task.scope_id, Text)
-                )
-            )
-        )
-        .select_from(TaskObjective)
-        .join(Task, Task.id == TaskObjective.task_id)
-        .where(TaskObjective.outcome_id == Outcome.id, Task.scope_id.isnot(None))
-        .scalar_subquery(),
+        select(func.array_agg(distinct(_refs.c.ref))).scalar_subquery(),
         literal_column("'{}'::text[]"),
         type_=ARRAY(Text),
     )

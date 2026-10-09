@@ -34,6 +34,8 @@ class TaskCreate(BaseModel):
     effort_id: uuid.UUID | None = None
     scope_type: ScopeType | None = None
     scope_id: uuid.UUID | None = None
+    #: The course it belongs to (`models.tasks`).
+    protocol_id: uuid.UUID | None = None
     priority: Priority = "medium"
     accountable_owner_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
@@ -75,6 +77,8 @@ class TaskUpdate(BaseModel):
     effort_id: uuid.UUID | None = None
     scope_type: ScopeType | None = None
     scope_id: uuid.UUID | None = None
+    #: The course it belongs to (`models.tasks`).
+    protocol_id: uuid.UUID | None = None
     priority: Priority | None = None
     accountable_owner_id: uuid.UUID | None = None
     responsible_id: uuid.UUID | None = None
@@ -95,6 +99,8 @@ class TaskRead(Entity):
     status: TaskStatus
     scope_type: ScopeType | None
     scope_id: uuid.UUID | None
+    #: The course it belongs to (`models.tasks`).
+    protocol_id: uuid.UUID | None
     priority: Priority
     accountable_owner_id: uuid.UUID
     responsible_id: uuid.UUID

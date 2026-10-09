@@ -56,6 +56,11 @@ export type Review = S["ReviewRead"]
 export type Medication = S["MedicationRead"]
 export type Protocol = S["ProtocolRead"]
 export type Pause = S["PauseRead"]
+export type Recipe = S["RecipeRead"]
+export type RecipePractice = S["RecipePracticeRead"]
+export type RecipeTask = S["RecipeTaskRead"]
+export type RecipeAim = S["RecipeAimRead"]
+export type RecipeApplied = S["RecipeApplied"]
 export type InsurancePlan = S["InsurancePlanRead"]
 export type Allergy = S["AllergyRead"]
 
@@ -125,6 +130,13 @@ export type AllergyType = NonNullable<Allergy["allergy_type"]>
 export type AllergySeverity = NonNullable<Allergy["severity"]>
 export type AllergyStatus = Allergy["status"]
 
-/** A protocol's lifecycle is derived client-side (planned/active/completed from
- *  its window); `paused` is the one stored bit. Display state, not an API enum. */
-export type ProtocolState = "paused" | "planned" | "active" | "completed"
+/** Where a course stands, read off its window, its pauses and its ending act
+ *  (`lib/protocol.ts`). Display state, not an API enum. */
+export type ProtocolState =
+  | "planned"
+  | "active"
+  | "paused"
+  | "completed"
+  | "stopped"
+  | "voided"
+  | "ran out"

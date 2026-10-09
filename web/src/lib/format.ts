@@ -37,9 +37,9 @@ export function statusClass(status: string): string {
   const s = status.toLowerCase()
   if (["completed", "discharged", "fulfilled", "achieved", "accepted_as_complete", "received"].includes(s))
     return "bg-emerald-100 text-emerald-700"
-  if (["cancelled", "abandoned", "voided", "declined", "broken", "dropped", "archived", "inactive"].includes(s))
+  if (["cancelled", "abandoned", "voided", "declined", "broken", "dropped", "archived", "inactive", "stopped"].includes(s))
     return "bg-slate-100 text-slate-400"
-  if (["blocked", "waiting", "waiting_for_update", "paused", "overdue", "revision_requested"].includes(s))
+  if (["blocked", "waiting", "waiting_for_update", "paused", "overdue", "revision_requested", "ran out"].includes(s))
     return "bg-amber-100 text-amber-700"
   if (["in_progress", "active", "delivered", "delegated", "requested", "accepted"].includes(s))
     return "bg-indigo-100 text-indigo-700"

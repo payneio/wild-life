@@ -12,6 +12,7 @@ import {
   Home,
   Layers,
   LayoutList,
+  BookOpen,
   Bot,
   LayoutGrid,
   LineChart,
@@ -66,6 +67,7 @@ const WORK: Item[] = [
   { to: "/efforts", label: "Efforts", icon: FolderKanban },
   { to: "/tasks", label: "Tasks", icon: ListChecks },
   { to: "/protocols", label: "Protocols", icon: Repeat },
+  { to: "/recipes", label: "Recipes", icon: BookOpen },
 ]
 
 /** What must be true, how it's read, and the periodic look at both. */

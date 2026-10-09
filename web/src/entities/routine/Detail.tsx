@@ -1,8 +1,12 @@
+import { useState } from "react"
 import { Record, RecordSection } from "@/components/record/Record"
 import { RoutineDetail as RoutineConsistency } from "@/components/detail/planning"
 import { recordFields } from "@/components/record/typed"
 import { Pauses } from "@/components/Pauses"
 import { RuleTiming } from "@/components/RuleTiming"
+import { Facts } from "@/components/acts"
+import { ChangeSheet, Lineage } from "@/components/PracticeChange"
+import { Button } from "@/components/ui/primitives"
 import { Repeat } from "lucide-react"
 import { SLOTS, WEEKDAYS } from "@/lib/slots"
 import { summarizeCadence } from "@/lib/moments"
@@ -55,6 +59,8 @@ function SeriesDetail({ entity, onClose }: { entity: Entity; onClose: () => void
         "since_last_max_days",
         "from_start_days",
         "from_start_window_days",
+        // A series changes by scoped edits on the calendar, not by succession.
+        "replaces_id",
       ]}
     >
       <RecordSection>
@@ -155,9 +161,16 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
       ]}
     >
       <RecordSection>
-        <F.Title field="name" placeholder="What's the routine?" />
+        {/* A dose is named by its medication and a measurement by what it
+            reads; a name of its own is optional for both. */}
+        <F.Title
+          field="name"
+          placeholder={(entity as Routine).kind === "activity" ? "What's the practice?" : "Name (optional)"}
+        />
         <F.Select field="status" label="Status" options={ROUTINE_STATUS} />
       </RecordSection>
+
+      <PracticeActs routine={entity as Routine} />
 
       <RoutineConsistency entity={entity} />
 
@@ -167,9 +180,6 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
 
       <RecordSection title="Schedule">
         <RuleTiming />
-        <F.MultiSelect field="preferred_days" label="Preferred days" options={WEEKDAYS} />
-        <F.Text field="frequency" label="Frequency" placeholder="daily" />
-        <F.Text field="preferred_time" label="Preferred time" />
         <F.Date field="start_date" label="Start" />
         <F.Date field="end_date" label="End" />
       </RecordSection>
@@ -191,9 +201,22 @@ export function RoutineDetail({ entity, onClose }: { entity: Entity; onClose: ()
         <F.Ref field="area_id" label="Area" lookup="area" />
         <F.Ref field="effort_id" label="Effort" lookup="effort" />
         <F.Ref field="responsible_id" label="Responsible" lookup="people" required />
-        <F.Text field="tracking_method" label="Tracking method" />
         <F.Textarea field="rationale" label="Why / prescribed by" />
       </RecordSection>
     </Record>
+  )
+}
+
+/** Where this practice sits in its succession, and the act that changes it. */
+function PracticeActs({ routine }: { routine: Routine }) {
+  const [changing, setChanging] = useState(false)
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Facts>{[<Lineage key="lineage" routine={routine} />]}</Facts>
+      <Button variant="secondary" size="sm" onClick={() => setChanging(true)}>
+        Change from a day…
+      </Button>
+      <ChangeSheet routine={routine} open={changing} onClose={() => setChanging(false)} />
+    </div>
   )
 }

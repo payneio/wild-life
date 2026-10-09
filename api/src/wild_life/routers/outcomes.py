@@ -11,6 +11,7 @@ from wild_life.db.session import get_session
 from wild_life.derivations import series_for
 from wild_life.fulfilment import reading_periods
 from wild_life.models.intentions import TaskObjective
+from wild_life.models.protocols import Protocol, ProtocolObjective
 from wild_life.models.metric_groups import GroupMember, MetricGroup
 from wild_life.models.routines import Routine
 from wild_life.models.metrics import Metric, MetricEntry
@@ -18,6 +19,7 @@ from wild_life.models.outcomes import Outcome, OutcomeTarget
 from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
 from wild_life.record_moments import record_finish
+from wild_life.schemas.protocols import ProtocolRead
 from wild_life.schemas.tasks import TaskRead
 from wild_life.schemas.outcomes import (
     Evaluation,
@@ -410,6 +412,29 @@ async def outcome_tasks(
         .join(TaskObjective, TaskObjective.task_id == Task.id)
         .where(TaskObjective.outcome_id == outcome_id)
         .order_by(Task.ending.is_(None).desc(), Task.due_date, Task.created_at)
+    )
+    return list(rows.scalars().all())
+
+
+@served.get(
+    "/{outcome_id}/protocols",
+    response_model=list[ProtocolRead],
+    operation_id="outcomes_protocols",
+)
+async def outcome_protocols(
+    outcome_id: UUID, session: AsyncSession = Depends(get_session)
+) -> list[Protocol]:
+    """The courses run against this objective — what was tried, and when (S16).
+
+    Newest Day 1 first, each with its window and how it ended, so the readings
+    can be read against them. Like the tasks above, this says nothing about
+    satisfaction: a course finished is not a claim made true.
+    """
+    rows = await session.execute(
+        select(Protocol)
+        .join(ProtocolObjective, ProtocolObjective.protocol_id == Protocol.id)
+        .where(ProtocolObjective.outcome_id == outcome_id)
+        .order_by(Protocol.start_date.desc().nullslast(), Protocol.created_at.desc())
     )
     return list(rows.scalars().all())
 

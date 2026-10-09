@@ -42,7 +42,9 @@ export const DERIVED_FROM: Record<string, readonly string[]> = {
   // on the phone left the laptop's Today saying the old thing until the tab was
   // hidden for a minute.
   routines: ["regimen"],
-  protocols: ["regimen"],
+  // A course's ending moves what it expects and how the outcomes it serves
+  // read their history (what was tried, S16).
+  protocols: ["regimen", "outcomes"],
   // A pause changes what is expected — today's regimen, how a step stands,
   // adherence, whether an effort reads stalled — and each scope's own
   // `paused_since`, without touching any of their rows.

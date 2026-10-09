@@ -16,6 +16,8 @@ export interface MentionResult {
   type: EntityType
   id: string
   label: string
+  /** Made just now by the picker's inline create, rather than found. */
+  created?: boolean
 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

@@ -30,6 +30,7 @@ import {
   InsurancePage,
   MedicationsPage,
   ProtocolsPage,
+  RecipesPage,
 } from "@/pages/health"
 
 export const router = createBrowserRouter([
@@ -87,7 +88,10 @@ export const router = createBrowserRouter([
       { path: "medications", element: <MedicationsPage /> },
       { path: "medications/:id", element: <RecordPage entityKey="medication" backTo="/medications" backLabel="Medications" /> },
       { path: "protocols", element: <ProtocolsPage /> },
-      { path: "protocols/:id", element: <RecordPage entityKey="protocol" backTo="/protocols" backLabel="Protocols" /> },
+      { path: "protocols/:id", element: <RecordPage entityKey="protocol" backTo="/protocols" backLabel="Back" backByHistory /> },
+      // Protocols not yet applied: run one in an effort from a day (S55).
+      { path: "recipes", element: <RecipesPage /> },
+      { path: "recipes/:id", element: <RecordPage entityKey="recipe" backTo="/recipes" backLabel="Recipes" /> },
       { path: "insurance", element: <InsurancePage /> },
       { path: "insurance/:id", element: <RecordPage entityKey="insurancePlan" backTo="/insurance" backLabel="Insurance" /> },
       { path: "allergies", element: <AllergiesPage /> },

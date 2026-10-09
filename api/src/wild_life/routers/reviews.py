@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import fulfilment, regimen, rules
+from wild_life import fulfilment, rules
 from wild_life.attention import Attention, scope_ref
 from wild_life import docket
 from wild_life.db.session import get_session
@@ -18,7 +18,7 @@ from wild_life.models.health import Medication
 from wild_life.models.protocols import Protocol
 from wild_life.models.metric_groups import MetricGroup
 from wild_life.models.metrics import Metric
-from wild_life.models.routines import Routine, RoutineInstance
+from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
 from wild_life.routers.crud import crud_router
 from wild_life.record_moments import record_finish
@@ -400,60 +400,67 @@ async def review_dashboard(
         )
     ]
 
-    # Low medication adherence over the trailing window (done vs expected doses).
+    # Practices lapsing over the trailing fortnight: expected days, by the same
+    # reading Today and adherence make (`fulfilment.py`), against days met.
+    # Every kind a practice can be — a walk you stopped doing is as much a
+    # lapse as a dose (S9) — except measurements, whose overdue reading is
+    # its own list above. A skip leaves the count; it was a decision (S27).
     adh_start = today - timedelta(days=ADHERENCE_DAYS)
-    low_adherence = []
-    for r in await _rows(
-        session,
-        select(Routine).where(Routine.medication_id.isnot(None)),
-    ):
-        med = await session.get(Medication, r.medication_id)
-        proto = await session.get(Protocol, r.protocol_id)
-        # Only judge adherence for a step that is live today — the same reading
-        # Today and the calendar make. This checked the protocol's pause alone,
-        # so a paused routine, or one under a paused effort, was reported as
-        # missed doses: a declared pause read as silence (S9).
-        if med is None or proto is None or not rules.is_live(r, proto, today, dormant):
-            continue
-        anchor = proto.start_date or r.created_at.date()
-        expected = regimen.expected_days(r, anchor, max(adh_start, anchor), today)
-        # S27: a day you decided to skip is not a day you failed to take. It
-        # leaves the denominator rather than counting against you — the whole
-        # reason a skip is recorded at all. Silence still counts, which is the
-        # distinction being drawn.
-        skipped = (
-            await session.scalar(
-                select(func.count(func.distinct(RoutineInstance.scheduled_date))).where(
-                    RoutineInstance.routine_id == r.id,
-                    RoutineInstance.status == "skipped",
-                    RoutineInstance.scheduled_date >= adh_start,
-                    RoutineInstance.scheduled_date <= today,
-                )
+    lapsing_steps = [
+        (r, p)
+        for r, p in (
+            await session.execute(
+                select(Routine, Protocol)
+                .outerjoin(Protocol, Protocol.id == Routine.protocol_id)
+                .where(Routine.kind.in_(("dose", "activity")))
             )
-        ) or 0
-        expected = max(0, expected - int(skipped))
-        if expected < 4:
-            continue
-        done = (
-            await session.scalar(
-                select(func.count(func.distinct(RoutineInstance.scheduled_date))).where(
-                    RoutineInstance.routine_id == r.id,
-                    RoutineInstance.status == "done",
-                    RoutineInstance.scheduled_date >= adh_start,
-                    RoutineInstance.scheduled_date <= today,
-                )
-            )
-        ) or 0
-        if done < expected * 0.6:
-            low_adherence.append(
+        ).all()
+        if rules.is_live(r, p, today, dormant)
+    ]
+    step_marks = await fulfilment.marks(
+        session, [r for r, _ in lapsing_steps], adh_start
+    )
+    med_names = dict(
+        (await session.execute(select(Medication.id, Medication.name))).all()
+    )
+    lapsed_steps = []
+    for r, protocol in lapsing_steps:
+        anchor = rules.anchor_for(r, protocol)
+        expected = done = 0
+        day = adh_start
+        while day < today:  # today is not over
+            if (
+                rules.is_live(r, protocol, day, dormant)
+                and rules.is_due(r, anchor, day)
+                and not step_marks.is_skipped(r.id, day)
+            ):
+                expected += 1
+                done += step_marks.is_done(r.id, day)
+            day += timedelta(days=1)
+        if expected >= 4 and done < expected * 0.6:
+            lapsed_steps.append(
                 {
                     "id": str(r.id),
-                    "medication_id": str(r.medication_id),
-                    "label": med.name,
-                    "done": int(done),
+                    "label": med_names.get(r.medication_id) or r.name or "Practice",
+                    "protocol": protocol.name if protocol else None,
+                    "done": done,
                     "expected": expected,
                 }
             )
+
+    # Courses past their planned end with nothing said: run as planned, or
+    # stopped? A silence the record cannot read either way (S54).
+    unclosed_courses = [
+        {"id": str(p.id), "name": p.name, "end_date": p.end_date.isoformat()}
+        for p in (
+            await session.execute(
+                select(Protocol)
+                .where(Protocol.end_date < today)
+                .order_by(Protocol.end_date)
+            )
+        ).scalars()
+        if p.ending is None
+    ]
 
     # No inbox counts. An occasion nobody has filed owes you nothing — it is on
     # the calendar and on the timeline already, and saying what it concerns is
@@ -464,7 +471,8 @@ async def review_dashboard(
         "conditions_without_protocol": conditions_without_protocol,
         "readings_overdue": readings_overdue,
         "outcomes_overdue": outcomes_overdue,
-        "low_adherence": low_adherence,
+        "lapsed_steps": lapsed_steps,
+        "unclosed_courses": unclosed_courses,
         "overdue_tasks": [task_row(t) for t in overdue_tasks],
         "due_today": [task_row(t) for t in due_today],
         "untouched_tasks": [task_row(t) for t in untouched_tasks],

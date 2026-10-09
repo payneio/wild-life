@@ -52,6 +52,7 @@ type Act =
   | "waits"
   | "handoff"
   | "move"
+  | "course"
   | "estimate"
   | "priority"
   | "drop"
@@ -62,6 +63,7 @@ const MORE: [Act, string][] = [
   ["waits", "Waits on…"],
   ["handoff", "Hand off…"],
   ["move", "Move to…"],
+  ["course", "Part of a course…"],
   ["estimate", "Estimate"],
   ["priority", "Priority"],
   ["drop", "Drop"],
@@ -90,6 +92,7 @@ export function TaskWork({ task }: { task: Task }) {
     "not_before",
     "due_date",
     "estimated_minutes",
+    "protocol_id",
     "priority",
     "responsible_id",
     "accountable_owner_id",
@@ -152,6 +155,13 @@ export function TaskWork({ task }: { task: Task }) {
     self && accountable && accountable !== self && (
       <Fact key="acc" onOpen={go("handoff")}>
         Accountable: <RefName kind="people" id={accountable} />
+      </Fact>
+    ),
+    // The course it goes with — "book the follow-up test" in an antibiotic
+    // course — whose page lists it beside the practices (S55).
+    !!row.protocol_id && (
+      <Fact key="course" onOpen={go("course")}>
+        Part of <RefName kind="protocol" id={String(row.protocol_id)} />
       </Fact>
     ),
     !!row.acceptance_required && (
@@ -251,6 +261,10 @@ export function TaskWork({ task }: { task: Task }) {
         <F.Ref field="responsible_id" label="Responsible" lookup="people" required />
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
         <F.Checkbox field="acceptance_required" label="Requires acceptance" />
+      </Sheet>
+
+      <Sheet open={open === "course"} title="Part of a course" onClose={close}>
+        <F.Ref field="protocol_id" label="Course" lookup="protocol" />
       </Sheet>
 
       <Sheet open={open === "move"} title="Move to…" onClose={close}>

@@ -4,7 +4,9 @@ import { RelatedPanel } from "@/components/graph/RelatedPanel"
 import { StandingBadge } from "@/components/StandingBadge"
 import { useRoutineStanding, type RoutineStanding } from "@/services/api/standing"
 import { REGISTRY_BY_TYPE, type EntityDef, type RelationSpec } from "@/services/api/registry"
-import type { Entity, EntityType } from "@/services/api/types"
+import { StatusBadge } from "@/components/cells"
+import { protocolState } from "@/lib/protocol"
+import type { Entity, EntityType, Protocol } from "@/services/api/types"
 
 /**
  * What a scope holds besides its work: routines, protocols, medications,
@@ -110,8 +112,13 @@ function extraFor(type: EntityType, standing: RoutineStanding[]) {
           ? "medication_id"
           : null
   if (!key) return undefined
-  const ExtraForRow = (row: Entity) => (
-    <StandingBadge steps={standing.filter((s) => s[key] === row.id)} />
-  )
+  const ExtraForRow = (row: Entity) =>
+    type === "protocol" && protocolState(row as Protocol) !== "active" ? (
+      // A course ended, paused, ahead or run out says so; its practices'
+      // standing is a question only while it runs.
+      <StatusBadge status={protocolState(row as Protocol)} />
+    ) : (
+      <StandingBadge steps={standing.filter((s) => s[key] === row.id)} />
+    )
   return ExtraForRow
 }

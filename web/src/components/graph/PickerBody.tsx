@@ -83,7 +83,7 @@ export function PickerBody({
     if (!creator || busy) return
     setBusy(true)
     try {
-      onSelect(await creator.create(trimmed, createDefaults))
+      onSelect({ ...(await creator.create(trimmed, createDefaults)), created: true })
     } finally {
       setBusy(false)
     }

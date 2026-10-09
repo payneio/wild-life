@@ -8,7 +8,12 @@ import { RecordSheet } from "@/components/RecordSheet"
 import { TrendChart } from "@/components/TrendChart"
 import { Button, Input, Select } from "@/components/ui/primitives"
 import { apiClient } from "@/services/api/client"
-import { metrics, useMetricSeries, useOutcomeEvaluation } from "@/services/api/hooks"
+import {
+  metrics,
+  useMetricSeries,
+  useOutcomeCourses,
+  useOutcomeEvaluation,
+} from "@/services/api/hooks"
 import { routeFor } from "@/services/api/routes"
 import { formatBand, formatInstant } from "@/lib/format"
 import {
@@ -115,6 +120,8 @@ function TargetCard({
   const qc = useQueryClient()
   const metric = metrics.useGet(target.metric_id).data as Metric | undefined
   const series = useMetricSeries(target.metric_id).data ?? []
+  // What was tried against the outcome, shaded under its readings (S16).
+  const tried = useOutcomeCourses(outcome.id).data ?? []
   const [open, setOpen] = useState<"record" | "edit" | null>(null)
   const band = formatBand(target.target_min, target.target_max)
   const said = ev ? STATE[ev.state] : undefined
@@ -184,6 +191,13 @@ function TargetCard({
           min={target.target_min}
           max={target.target_max}
           unit={metric?.unit}
+          spans={tried
+            .filter((p) => p.start_date)
+            .map((p) => ({
+              start: p.start_date as string,
+              end: (p.ended_at?.slice(0, 10) ?? p.end_date) as string | null,
+              label: p.name,
+            }))}
         />
       )}
       {/* Recorded where its reading comes from: the panel a measurement step

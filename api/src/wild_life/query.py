@@ -100,12 +100,12 @@ SEARCH_FIELDS: dict[str, tuple[str, list[str]]] = {
     # itself answers with.
     "effort": ("name", ["name", "purpose"]),
     "task": ("title", ["title", "description"]),
-    "routine": ("name", ["name", "frequency", "tracking_method", "rationale"]),
+    "routine": ("name", ["name", "rationale"]),
     "outcome": ("statement", ["statement", "description"]),
     "metric": ("name", ["name", "unit", "data_source", "scale"]),
     "metric_group": ("name", ["name", "description"]),
     "medication": ("name", ["name", "brand", "reason", "instructions", "adjustments"]),
-    "protocol": ("name", ["name", "category", "purpose", "adjustments"]),
+    "protocol": ("name", ["name", "purpose", "adjustments"]),
     "insurance_plan": ("name", ["name", "network", "member_id"]),
     "allergy": ("substance", ["substance", "reaction"]),
     "review": (

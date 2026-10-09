@@ -162,8 +162,27 @@ def is_live(
     if not in_window(rule.start_date, rule.end_date, day):
         return False
     if protocol is not None:
-        return in_window(protocol.start_date, protocol.end_date, day)
+        return in_window(protocol.start_date, protocol.end_date, day) and not ended_by(
+            protocol, day
+        )
     return True
+
+
+def ended_by(protocol: Protocol, day: date) -> bool:
+    """Whether the course had ended by ``day`` (`models.protocols`).
+
+    A course ended by an act expects nothing after it. Run as planned
+    (*discharged*), its last day still counted — you finished the course on it;
+    stopped (*abandoned*, *voided*), the day it stopped did not — the evening
+    dose after you gave up on day five was not missed (S54).
+    """
+    ended_at = getattr(protocol, "ended_at", None)
+    if ended_at is None:
+        return False
+    last = ended_at.astimezone().date()
+    if getattr(protocol, "ending", None) == "discharged":
+        return day > last
+    return day >= last
 
 
 def anchor_for(rule: Routine, protocol: Protocol | None) -> date:
@@ -270,7 +289,11 @@ def window(
     protocol's start (`anchor_for`), met by anything on or after it opens.
     """
     if rule.from_start_days is not None:
-        due = anchor_for(rule, protocol) + timedelta(days=rule.from_start_days)
+        # From the course's clock: its Day 1, or the latest dose change in it.
+        clock = getattr(protocol, "clock_from", None) if protocol is not None else None
+        due = (clock or anchor_for(rule, protocol)) + timedelta(
+            days=rule.from_start_days
+        )
         spread = timedelta(days=rule.from_start_window_days or 0)
         opens = due - spread
         if last is not None and last >= opens:

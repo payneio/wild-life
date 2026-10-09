@@ -5,6 +5,7 @@ from datetime import date, time
 
 from sqlalchemy import (
     Boolean,
+    ForeignKey,
     Date,
     Float,
     Index,
@@ -56,6 +57,14 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     # refuses the delete instead (`routers/core._refuse_if_holding`).
     scope_type: Mapped[str | None] = mapped_column(Text)
     scope_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    # The course this task is part of — "book the follow-up breath test" in
+    # an antibiotic course. Membership, not filing: the scope says where it is
+    # attended to (the course's effort), this says which commitment it belongs
+    # to, as a practice's `protocol_id` does. SET NULL: a deleted course leaves
+    # its tasks in their effort.
+    protocol_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("protocols.id", ondelete="SET NULL"), index=True
+    )
     priority: Mapped[str] = mapped_column(
         Text, server_default="medium", nullable=False
     )  # low/medium/high/urgent

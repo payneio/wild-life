@@ -118,13 +118,15 @@ export const MEDICATION_FIELDS: FieldSpec[] = [
 
 export const PROTOCOL_FIELDS: FieldSpec[] = [
   { name: "name", label: "Name" },
-  { name: "category", label: "Category" },
   { name: "effort_id", label: "Effort", type: "entity", lookup: "effort" },
-  { name: "duration", label: "Duration", placeholder: "4-6 wk" },
-  { name: "start_date", label: "Start", type: "date" },
-  { name: "end_date", label: "End", type: "date" },
-  { name: "provider_id", label: "Provider", type: "entity", lookup: "people" },
-  { name: "intended_outcome", label: "Intended outcome", type: "textarea", full: true },
+  { name: "start_date", label: "Day 1", type: "date" },
+  { name: "end_date", label: "Planned end", type: "date" },
+  { name: "provider_id", label: "Set by", type: "entity", lookup: "people" },
+]
+
+export const RECIPE_FIELDS: FieldSpec[] = [
+  { name: "name", label: "Name" },
+  { name: "length_days", label: "Days", type: "number" },
 ]
 
 export const INSURANCE_FIELDS: FieldSpec[] = [

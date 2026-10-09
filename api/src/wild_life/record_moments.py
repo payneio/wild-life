@@ -36,6 +36,7 @@ from wild_life.models.history import ChangeLog
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.moments import Moment, MomentDose, MomentLink, MomentReading
 from wild_life.models.pauses import Pause
+from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
 
@@ -274,7 +275,39 @@ async def end_task(
     by: uuid.UUID | None = None,
     why: str | None = None,
 ) -> None:
-    """End a commitment by an act — the one writer of how a task ended.
+    """End a task by an act (`end_intention`)."""
+    await end_intention(session, "task", task, role, at=at, by=by, why=why)
+
+
+async def reopen_task(
+    session: AsyncSession, task: Any, *, announce: bool = True
+) -> None:
+    """Make a task open again (`reopen_intention`)."""
+    await reopen_intention(session, "task", task, announce=announce)
+
+
+# The intentions that end by an act: their table, for the announcement, and the
+# attribute that names them. A task and a course end the same way — the domain
+# says so, and one writer means they cannot drift (`api/docs/domain.md` →
+# Endings are acts).
+_ENDABLE: dict[str, tuple[Any, str]] = {
+    "task": (Task, "title"),
+    "protocol": (Protocol, "name"),
+}
+
+
+async def end_intention(
+    session: AsyncSession,
+    kind: str,
+    row: Any,
+    role: str,
+    *,
+    at: datetime | None = None,
+    by: uuid.UUID | None = None,
+    why: str | None = None,
+) -> None:
+    """End a commitment — a task or a course — by an act: the one writer of how
+    it ended.
 
     `role` is what the act did to it: `discharges`, `abandons` or `voids`
     (`models.intentions.ENDING_ROLES`). With `by`, an act that already happened
@@ -287,29 +320,30 @@ async def end_task(
     answer to "how did this end" — the latest — and the unique index on the edge
     would refuse a second.
     """
-    was = getattr(task, "ending", None)
-    await reopen_task(session, task, announce=False)
+    _, label = _ENDABLE[kind]
+    was = getattr(row, "ending", None)
+    await reopen_intention(session, kind, row, announce=False)
     if by is None:
-        kind = "completion" if role == "discharges" else "withdrawal"
+        act = "completion" if role == "discharges" else "withdrawal"
         by = await upsert_moment(
             session,
-            f"task:{task.id}:{kind}",
-            kind=kind,
+            f"{kind}:{row.id}:{act}",
+            kind=act,
             started_at=at or datetime.now(timezone.utc),
-            title=task.title,
+            title=getattr(row, label),
             body=why or "",
         )
-        await set_links(session, by, [("subject", "task", task.id)])
+        await set_links(session, by, [("subject", kind, row.id)])
     await link_intention(
-        session, intention_type="task", intention_id=task.id, moment_id=by, role=role
+        session, intention_type=kind, intention_id=row.id, moment_id=by, role=role
     )
-    await _announce_ending(session, task, was, ENDING_ROLES[role])
+    await _announce_ending(session, kind, row, was, ENDING_ROLES[role])
 
 
-async def reopen_task(
-    session: AsyncSession, task: Any, *, announce: bool = True
+async def reopen_intention(
+    session: AsyncSession, kind: str, row: Any, *, announce: bool = True
 ) -> None:
-    """Make a task open again: no act ended it.
+    """Make a task or a course open again: no act ended it.
 
     The edge goes, and so does the moment if it was the task's own — a
     completion asserting a finish that was undone would be a lie on the
@@ -318,18 +352,18 @@ async def reopen_task(
     """
     await session.execute(
         delete(IntentionMoment).where(
-            IntentionMoment.intention_type == "task",
-            IntentionMoment.intention_id == task.id,
+            IntentionMoment.intention_type == kind,
+            IntentionMoment.intention_id == row.id,
             IntentionMoment.role.in_(ENDING_ROLES),
         )
     )
-    await forget(session, f"task:{task.id}:completion", f"task:{task.id}:withdrawal")
-    if announce and getattr(task, "ending", None) is not None:
-        await _announce_ending(session, task, task.ending, None)
+    await forget(session, f"{kind}:{row.id}:completion", f"{kind}:{row.id}:withdrawal")
+    if announce and getattr(row, "ending", None) is not None:
+        await _announce_ending(session, kind, row, row.ending, None)
 
 
 async def _announce_ending(
-    session: AsyncSession, task: Any, was: str | None, now: str | None
+    session: AsyncSession, kind: str, row: Any, was: str | None, now: str | None
 ) -> None:
     """Say on the task that it ended, or opened again.
 
@@ -339,14 +373,15 @@ async def _announce_ending(
     a moment and not the task (S40), and an effort's last activity — which
     counts `tasks.updated_at` — would not count finishing work in it (S49).
     """
+    model, label = _ENDABLE[kind]
     await session.execute(
-        update(Task.__table__).where(Task.id == task.id).values(updated_at=func.now())
+        update(model.__table__).where(model.id == row.id).values(updated_at=func.now())
     )
     await session.execute(
         insert(ChangeLog).values(
-            entity_type="tasks",
-            entity_id=task.id,
-            entity_label=(task.title or "")[:140] or None,
+            entity_type=model.__tablename__,
+            entity_id=row.id,
+            entity_label=(getattr(row, label) or "")[:140] or None,
             action="update",
             changes={"ending": {"old": was, "new": now}},
         )

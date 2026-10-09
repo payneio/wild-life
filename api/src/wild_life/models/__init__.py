@@ -8,7 +8,8 @@ from wild_life.models.health import (
     InsurancePlan,
     Medication,
 )
-from wild_life.models.protocols import Protocol
+from wild_life.models.protocols import Protocol, ProtocolObjective
+from wild_life.models.recipes import Recipe, RecipeAim, RecipePractice, RecipeTask
 from wild_life.models.history import ChangeLog
 from wild_life.models.duplicates import NotDuplicate
 from wild_life.models.links import EntityLink
@@ -59,6 +60,11 @@ __all__ = [
     "Pause",
     "Medication",
     "Protocol",
+    "ProtocolObjective",
+    "Recipe",
+    "RecipeAim",
+    "RecipePractice",
+    "RecipeTask",
     "InsurancePlan",
     "Allergy",
     "Metric",

@@ -67,7 +67,11 @@ const CATS: Cat[] = [
   // Asked for by a measurement step and not had — the step says how often.
   { key: "readings_overdue", title: "Readings overdue", type: "routine", label: (r) => String(r.name ?? ""), sub: (r) => `due ${formatDate(asDay(String(r.due)))} · ${r.latest_entry ? `last ${formatDate(asDay(String(r.latest_entry)))}` : "never measured"}` },
   { key: "outcomes_overdue", title: "Targets past due", type: "outcome", label: (r) => String(r.name ?? "") },
-  { key: "low_adherence", title: "Low med adherence", type: "routine", label: (r) => String(r.label ?? ""), sub: (r) => `${r.done ?? 0}/${r.expected ?? 0} days` },
+  // Practices of any kind met on under 60% of their expected days this
+  // fortnight — a walk you stopped doing lapses as surely as a dose (S9).
+  { key: "lapsed_steps", title: "Practices lapsing", type: "routine", label: (r) => String(r.label ?? ""), sub: (r) => `${r.done ?? 0}/${r.expected ?? 0} days${r.protocol ? ` · ${r.protocol}` : ""}` },
+  // Past their planned end with nothing said: finished, or stopped? (S54)
+  { key: "unclosed_courses", title: "Courses to close", type: "protocol", label: (r) => String(r.name ?? ""), sub: (r) => `ended ${formatDate(asDay(String(r.end_date)))}?` },
 ]
 
 export function ReviewDashboardView({

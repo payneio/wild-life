@@ -56,11 +56,6 @@ class RoutineCreate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     rationale: str | None = None
-    # legacy free-text cadence (accepted during transition)
-    frequency: str | None = None
-    preferred_days: list[str] = []
-    preferred_time: str | None = None
-    tracking_method: str | None = None
 
     @model_validator(mode="after")
     def _kind_follows_the_medication(self) -> "RoutineCreate":
@@ -114,10 +109,6 @@ class RoutineUpdate(BaseModel):
     start_date: date | None = None
     end_date: date | None = None
     rationale: str | None = None
-    frequency: str | None = None
-    preferred_days: list[str] | None = None
-    preferred_time: str | None = None
-    tracking_method: str | None = None
 
 
 class RoutineRead(Entity):
@@ -128,6 +119,8 @@ class RoutineRead(Entity):
     medication_id: uuid.UUID | None
     metric_id: uuid.UUID | None
     metric_group_id: uuid.UUID | None
+    #: The practice this one succeeds (`models.routines`).
+    replaces_id: uuid.UUID | None
     protocol_id: uuid.UUID | None
     kind: MomentKind
     amount: float | None
@@ -152,10 +145,6 @@ class RoutineRead(Entity):
     start_date: date | None
     end_date: date | None
     rationale: str | None
-    frequency: str | None
-    preferred_days: list[str]
-    preferred_time: str | None
-    tracking_method: str | None
 
 
 class RoutineInstanceCreate(BaseModel):

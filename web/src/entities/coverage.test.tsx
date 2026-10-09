@@ -70,7 +70,9 @@ describe("record layout coverage", () => {
    * position an entity chooses is a band an entity can forget. Being forgettable
    * is exactly how nine objects ended up growing a `notes` column.
    */
-  it.each(converted.map((d) => d.key))("%s: can be written into", (key) => {
+  // Only what a moment can be about: a recipe is not — nothing happens to a
+  // recipe; things happen to the courses run from it.
+  it.each(converted.filter((d) => d.entityType).map((d) => d.key))("%s: can be written into", (key) => {
     const def = REGISTRY[key]
     const shapes = VARIANTS[key] ?? [FIXTURES[key]]
     for (const shape of shapes) {

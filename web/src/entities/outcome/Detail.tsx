@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Check } from "lucide-react"
 import { Fact, Facts, MoreActs } from "@/components/acts"
+import { OutcomeCourses } from "@/components/OutcomeCourses"
 import { OutcomeServedBy } from "@/components/OutcomeServedBy"
 import { OutcomeTargets } from "@/components/OutcomeTargets"
 import { OutcomeTasks } from "@/components/OutcomeTasks"
@@ -54,6 +55,7 @@ export function OutcomeRecord({ entity, onClose }: { entity: Entity; onClose: ()
           task does not make it true. */}
       <RecordSection title="What serves this" columns={false}>
         <OutcomeServedBy />
+        <OutcomeCourses outcomeId={entity.id} />
         <OutcomeTasks outcomeId={entity.id} />
       </RecordSection>
     </Record>

@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { compareInstants, formatDay, type Instant } from "@/lib/date"
 
 /**
@@ -14,13 +15,20 @@ export function TrendChart({
   min,
   max,
   unit,
+  spans = [],
 }: {
   entries: { value: number; recorded_at: Instant }[]
   /** The band the outcome asks for, either end open. */
   min: number | null
   max: number | null
   unit?: string | null
+  /** What was tried, and when — a course's window, shaded so the readings can
+   *  be read against it (S16). An open end runs to today. */
+  spans?: { start: string; end: string | null; label: string }[]
 }) {
+  // Read once: "now" is where an open course's shading ends, and a render
+  // must not move it.
+  const [now] = useState(() => Date.now())
   if (entries.length === 0) return null
   const W = 600
   const H = 160
@@ -28,8 +36,16 @@ export function TrendChart({
   const B = 20 // room for the date labels
   const sorted = [...entries].sort((a, b) => compareInstants(a.recorded_at, b.recorded_at))
   const ts = sorted.map((e) => new Date(e.recorded_at).getTime())
-  const t0 = ts[0]
-  const t1 = Math.max(ts[ts.length - 1], t0 + 86_400_000)
+  const spanT = spans.map((s) => ({
+    ...s,
+    a: new Date(`${s.start}T12:00:00`).getTime(),
+    b: s.end ? new Date(`${s.end}T12:00:00`).getTime() : now,
+  }))
+  // The time axis reaches what was tried as well as what was read: a course
+  // begun after the last reading is the most important thing the chart can
+  // show — that nothing has been measured since.
+  const t0 = Math.min(ts[0], ...spanT.map((s) => s.a))
+  const t1 = Math.max(ts[ts.length - 1], t0 + 86_400_000, ...spanT.map((s) => s.b))
   const vals = sorted.map((e) => e.value)
   const lo = Math.min(...vals, ...(min != null ? [min] : []), ...(max != null ? [max] : []))
   const hi = Math.max(...vals, ...(min != null ? [min] : []), ...(max != null ? [max] : []))
@@ -47,6 +63,21 @@ export function TrendChart({
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Readings over time">
+      {spanT.map((s, i) => (
+        <g key={`span-${i}`}>
+          <rect
+            x={x(s.a)}
+            y={8}
+            width={Math.max(2, x(s.b) - x(s.a))}
+            height={H - B - 8}
+            className="fill-indigo-500/10"
+          />
+          <text x={x(s.a) + 3} y={18} className="fill-indigo-700 text-[10px]">
+            {s.label}
+          </text>
+          <title>{`${s.label}: ${s.start}${s.end ? ` – ${s.end}` : " – now"}`}</title>
+        </g>
+      ))}
       {(min != null || max != null) && (
         <rect
           x={L}

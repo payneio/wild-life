@@ -57,6 +57,7 @@ export const TASK: Task = {
   ending: null,
   ended_at: null,
   ended_by: null,
+  protocol_id: null,
   scope_type: "effort" as const,
   scope_id: "33333333-3333-3333-3333-333333333333",
 }
@@ -162,15 +163,18 @@ export const INSURANCE_PLAN: InsurancePlan = {
 export const PROTOCOL: Protocol = {
   ...BASE,
   name: "Heel rehab",
-  category: "physio",
   purpose: "Pain-free walking",
   paused_since: null,
   effort_id: null,
   start_date: "2026-06-01" as CalendarDay,
   end_date: null,
-  duration: "8 weeks",
   provider_id: null,
   adjustments: null,
+  ending: null,
+  ended_at: null,
+  ended_by: null,
+  clock_from: "2026-06-01" as CalendarDay,
+  recipe_id: null,
 }
 
 export const METRIC: Metric = {
@@ -273,6 +277,7 @@ export const ROUTINE: Routine = {
   medication_id: null,
   metric_id: null,
   metric_group_id: null,
+  replaces_id: null,
   since_last_min_days: null,
   since_last_max_days: null,
   from_start_days: null,
@@ -282,13 +287,9 @@ export const ROUTINE: Routine = {
   unit: null,
   timing: ["morning", "evening"],
   days_of_week: [],
-  preferred_days: [],
-  preferred_time: null,
-  frequency: "daily",
   interval_days: 1,
   start_date: "2026-06-01" as CalendarDay,
   end_date: null,
-  tracking_method: null,
   sort_order: 0,
   rationale: null,
 }
@@ -389,7 +390,16 @@ export const VARIANTS: Record<string, Entity[]> = {
 }
 
 /** Keyed by `EntityDef.key`. Every def carrying a `detail` needs an entry. */
+export const RECIPE = {
+  ...BASE,
+  name: "Botanical course",
+  purpose: "Methane down",
+  length_days: 32,
+  adjustments: null,
+}
+
 export const FIXTURES: Record<string, Entity> = {
+  recipe: RECIPE as unknown as Entity,
   effort: EFFORT,
   outcome: OUTCOME,
   routine: ROUTINE,

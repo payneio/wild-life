@@ -38,7 +38,8 @@ const empty = Object.fromEntries(
     "conditions_without_protocol",
     "readings_overdue",
     "outcomes_overdue",
-    "low_adherence",
+    "lapsed_steps",
+    "unclosed_courses",
   ].map((k) => [k, []]),
 )
 

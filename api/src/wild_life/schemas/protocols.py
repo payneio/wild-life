@@ -1,33 +1,31 @@
-"""Schemas for Protocol — grouped routines aimed at an outcome."""
+"""Schemas for Protocol — a course: practices and tasks run together, toward
+outcomes, from a Day 1 (`models.protocols`)."""
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
-from wild_life.schemas.common import Entity
+from wild_life.schemas.common import EndingCause, Entity
 
 
 class ProtocolCreate(BaseModel):
     name: str
-    category: str | None = None
     purpose: str | None = None
     effort_id: uuid.UUID | None = None
+    # The window: Day 1 and, when the course is bounded, its planned end.
     start_date: date | None = None
     end_date: date | None = None
-    duration: str | None = None
     provider_id: uuid.UUID | None = None
     adjustments: str | None = None
 
 
 class ProtocolUpdate(BaseModel):
     name: str | None = None
-    category: str | None = None
     purpose: str | None = None
     effort_id: uuid.UUID | None = None
     start_date: date | None = None
     end_date: date | None = None
-    duration: str | None = None
     provider_id: uuid.UUID | None = None
     adjustments: str | None = None
 
@@ -37,11 +35,17 @@ class ProtocolRead(Entity):
     #: from above — or null (`models.pauses`).
     paused_since: date | None
     name: str
-    category: str | None
     purpose: str | None
     effort_id: uuid.UUID | None
     start_date: date | None
     end_date: date | None
-    duration: str | None
     provider_id: uuid.UUID | None
     adjustments: str | None
+    #: How it ended, by an act — null while it is open (`models.protocols`).
+    ending: EndingCause | None
+    ended_at: datetime | None
+    ended_by: uuid.UUID | None
+    #: The day its offsets count from: Day 1, or the latest dose change.
+    clock_from: date | None
+    #: The recipe it was made from, if any.
+    recipe_id: uuid.UUID | None

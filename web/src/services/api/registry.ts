@@ -10,6 +10,7 @@ import { MedicationDetail as MedicationRecord } from "@/entities/medication/Deta
 import { AllergyDetail as AllergyRecord } from "@/entities/allergy/Detail"
 import { InsurancePlanDetail as InsurancePlanRecord } from "@/entities/insurancePlan/Detail"
 import { ProtocolDetail as ProtocolRecord } from "@/entities/protocol/Detail"
+import { RecipeDetail as RecipeRecord } from "@/entities/recipe/Detail"
 import { MetricDetail as MetricRecord } from "@/entities/metric/Detail"
 import { MetricGroupDetail as MetricGroupRecord } from "@/entities/metricGroup/Detail"
 import { OutcomeRecord } from "@/entities/outcome/Detail"
@@ -30,6 +31,7 @@ import {
   organizations,
   efforts,
   protocols,
+  recipes,
   reviews,
   routines,
   tasks,
@@ -153,6 +155,11 @@ export interface EntityDef {
   /** Whether this type can be created inline from a picker, given its title and
    *  whatever `createRequires` names. */
   quickCreate?: boolean
+  /** Open the new record once a picker has made it from a name — for an
+   *  object a name alone leaves unfinished, which you will elaborate at once
+   *  (`ui-architecture.md` → Creation is capture). A practice needs a
+   *  schedule. */
+  openOnCreate?: boolean
   /**
    * Fields the Create schema demands *beyond* `titleField`, which the surface
    * offering quick-create must therefore supply as `createDefaults`.
@@ -240,6 +247,7 @@ import {
   ORGANIZATION_FIELDS,
   EFFORT_FIELDS,
   PROTOCOL_FIELDS,
+  RECIPE_FIELDS,
   REVIEW_FIELDS,
   ROUTINE_FIELDS,
   TASK_FIELDS,
@@ -269,7 +277,7 @@ export const REGISTRY: Record<string, EntityDef> = {
   metricGroup: { key: "metricGroup", label: "Panel", crud: metricGroups, fields: METRIC_GROUP_FIELDS, title: (e) => e.name, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "metric_group", titleField: "name", quickCreate: true, createRequires: ["entity_type", "entity_id"], detail: MetricGroupRecord },
   // The rule table also holds `occasion` rules (recurring calendar series), which
   // are not routines to a reader and get their own surface in the calendar step.
-  routine: { key: "routine", label: "Routine", crud: routines, listParams: { kind__in: "dose,activity,measurement", limit: "200" }, fields: ROUTINE_FIELDS, title: (e) => e.name ?? "Routine", parent: (e) => refOf(e, ["protocol_id", "protocol"], ["effort_id", "effort"], ["area_id", "area"]), entityType: "routine", titleField: "name", quickCreate: true, detail: RoutineRecord },
+  routine: { key: "routine", label: "Routine", crud: routines, listParams: { kind__in: "dose,activity,measurement", limit: "200" }, fields: ROUTINE_FIELDS, title: (e) => e.name ?? "Routine", parent: (e) => refOf(e, ["protocol_id", "protocol"], ["effort_id", "effort"], ["area_id", "area"]), entityType: "routine", titleField: "name", quickCreate: true, openOnCreate: true, detail: RoutineRecord },
   // One container at every depth (`api/docs/domain.md` → Effort). Whether it can
   // finish is its status; health is a facet any effort can carry, which is why
   // the clinical panels hide until `involves` asks for them rather than living
@@ -304,6 +312,10 @@ export const REGISTRY: Record<string, EntityDef> = {
   ] },
   location: { key: "location", label: "Location", crud: locations, fields: LOCATION_FIELDS, title: (e) => e.name, context: (e) => e.city ?? undefined, entityType: "location", titleField: "name", quickCreate: true, detail: LocationRecord },
   protocol: { key: "protocol", label: "Protocol", crud: protocols, fields: PROTOCOL_FIELDS, title: (e) => e.name, parent: (e) => refOf(e, ["effort_id", "effort"]), entityType: "protocol", titleField: "name", quickCreate: true, detail: ProtocolRecord },
+  // A protocol not yet applied. Not a moment's subject — nothing happens to a
+  // recipe; things happen to the courses run from it — so no `entityType`,
+  // and no Log.
+  recipe: { key: "recipe", label: "Recipe", crud: recipes, fields: RECIPE_FIELDS, title: (e) => e.name, titleField: "name", quickCreate: true, detail: RecipeRecord },
   // Moments. Deliberately has no `parent`: involvement replaces rootedness, so
   // the display parent is *derived* tightest-first from the links rather than
   // read off a privileged column — which is what lets one moment concern the

@@ -1,7 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { recordFields } from "@/components/record/typed"
 import { TaskEndingLine } from "@/components/TaskEnding"
-import { TaskObjectives } from "@/components/TaskObjectives"
+import { Serves } from "@/components/Serves"
 import { TaskWork } from "@/entities/task/Work"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Task } from "@/services/api/types"
@@ -45,7 +45,7 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
               says nothing about whether the objective holds — completing every
               contributing task does not make a claim true. */}
           <RecordSection title="Serves" columns={false}>
-            <TaskObjectives taskId={entity.id} />
+            <Serves of={{ type: "task", id: entity.id }} />
           </RecordSection>
         </>
       }

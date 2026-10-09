@@ -3,6 +3,7 @@ import { SimpleEntityPage, type Column } from "@/components/SimpleEntityPage"
 import {
   MEDICATION_FIELDS,
   PROTOCOL_FIELDS,
+  RECIPE_FIELDS,
   INSURANCE_FIELDS,
   ALLERGY_FIELDS,
 } from "@/services/api/fields"
@@ -14,12 +15,14 @@ import {
   insurancePlans,
   medications,
   protocols,
+  recipes,
 } from "@/services/api/hooks"
 import type {
   Allergy,
   InsurancePlan,
   Medication,
   Protocol,
+  Recipe,
 } from "@/services/api/types"
 
 // --- Medications ------------------------------------------------------------
@@ -52,25 +55,45 @@ export function MedicationsPage() {
 }
 
 // --- Protocols --------------------------------------------------------------
+// Courses: practices and tasks run together from a Day 1, toward outcomes
+// (`api/docs/domain.md` → Protocol) — a regimen, a trial, a training block.
 export function ProtocolsPage() {
-  const fields = PROTOCOL_FIELDS
   const columns: Column<Protocol>[] = [
-    { key: "name", label: "Protocol", render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: "name", label: "Course", render: (r) => <span className="font-medium">{r.name}</span> },
     { key: "state", label: "State", render: (r) => <StatusBadge status={protocolState(r)} /> },
+    { key: "start_date", label: "Day 1", render: (r) => r.start_date ?? "—" },
     { key: "effort_id", label: "Effort", render: (r) => <RefName kind="effort" id={r.effort_id} /> },
-    { key: "effort_id", label: "Treats", render: (r) => <RefName kind="effort" id={r.effort_id} /> },
   ]
   return (
     <SimpleEntityPage
       title="Protocols"
-      subtitle="Treatment regimens and their dosed steps"
+      subtitle="Courses you run — a regimen, a trial, a training block — each from a Day 1"
       crud={protocols}
-      fields={fields}
+      fields={PROTOCOL_FIELDS}
       columns={columns}
     />
   )
 }
 
+// --- Recipes ----------------------------------------------------------------
+// Protocols not yet applied: run one in an effort from a day (S55).
+export function RecipesPage() {
+  const columns: Column<Recipe>[] = [
+    { key: "name", label: "Recipe", render: (r) => <span className="font-medium">{r.name}</span> },
+    { key: "length_days", label: "Runs", render: (r) => (r.length_days != null ? `${r.length_days} days` : "open-ended") },
+  ]
+  return (
+    <SimpleEntityPage
+      title="Recipes"
+      subtitle="Courses to run again — saved from one you ran, or written fresh"
+      crud={recipes}
+      fields={RECIPE_FIELDS}
+      columns={columns}
+      newLabel="New recipe"
+      emptyText="No recipes yet. Save one from a course with ⋯ → Save as recipe."
+    />
+  )
+}
 
 // --- Insurance --------------------------------------------------------------
 export function InsurancePage() {

@@ -27,6 +27,7 @@ from wild_life.hierarchy import tasks_rooted_at
 from wild_life.identity import Identity, current_identity
 from wild_life.models.moments import Moment
 from wild_life.models.owners import principal
+from wild_life.models.protocols import Protocol
 from wild_life.models.tasks import Dependency, Task
 from wild_life.query import apply_query
 from wild_life.ranking import position_between, start_position
@@ -154,6 +155,22 @@ def _file_under_one_parent(values: dict) -> dict:
     return values
 
 
+async def _course_files(session: AsyncSession, values: dict) -> dict:
+    """A task joining a course is attended to where the course is — its
+    effort — unless the caller files it somewhere itself. Membership is not a
+    second home: the scope stays one reference (`models.tasks`)."""
+    pid = values.get("protocol_id")
+    if pid is None or values.get("scope_id") is not None:
+        return values
+    course = await session.get(Protocol, pid)
+    if course is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Protocol not found")
+    if course.effort_id is not None:
+        values["scope_type"] = "effort"
+        values["scope_id"] = course.effort_id
+    return values
+
+
 @router.post(
     "",
     response_model=TaskRead,
@@ -168,7 +185,9 @@ async def create_task(
     raw = payload.model_dump()
     # Not a column: the relation is M:N and lives in `intention_moments`.
     generated_by = raw.pop("generated_by_moment_id", None)
-    values = await scope_task_create(session, _file_under_one_parent(raw), identity)
+    values = await scope_task_create(
+        session, await _course_files(session, _file_under_one_parent(raw)), identity
+    )
     task = Task(**values)
     # Ranked first among its siblings unless the caller placed it deliberately:
     # a freshly captured task lands at the top of its list (Paul's preference).
@@ -349,7 +368,9 @@ async def update_task(
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
     await assert_can_write_task(session, task, identity)
-    changes = _file_under_one_parent(payload.model_dump(exclude_unset=True))
+    changes = await _course_files(
+        session, _file_under_one_parent(payload.model_dump(exclude_unset=True))
+    )
     assert_worker_task_fields(changes, identity)
     for field, value in changes.items():
         setattr(task, field, value)

@@ -1,10 +1,12 @@
 import { useRef, useState, type ReactNode } from "react"
+import { useNavigate } from "react-router-dom"
 import { Plus, X } from "lucide-react"
 import { StatusBadge } from "@/components/cells"
 import { Section } from "@/components/detail/kit"
 import { EntityPicker } from "@/components/graph/EntityPicker"
 import { EntityRef } from "@/components/graph/EntityRef"
 import type { Body } from "@/services/api/crud"
+import { routeFor } from "@/services/api/routes"
 import { byLifecycle } from "@/services/api/lifecycle"
 import type { EntityDef, RelationSpec } from "@/services/api/registry"
 import type { Entity, EntityType } from "@/services/api/types"
@@ -56,6 +58,7 @@ export function RelatedPanel({
   const loading = listed.isLoading
   const update = targetDef.crud.useUpdate()
   const [open, setOpen] = useState(startAdding)
+  const navigate = useNavigate()
   const [shown, setShown] = useState(false)
   const addRef = useRef<HTMLButtonElement>(null)
 
@@ -200,6 +203,8 @@ export function RelatedPanel({
             // Idempotent for a freshly quick-created row (already linked).
             update.mutate({ id: sel.id, body: linkBody })
             setOpen(false)
+            const page = routeFor(spec.type, sel.id)
+            if (sel.created && targetDef.openOnCreate && page) navigate(page)
           }}
         />
       )}

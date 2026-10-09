@@ -7,7 +7,9 @@ import type { MentionResult } from "@/services/api/mentions"
 import type { Outcome } from "@/services/api/types"
 
 /**
- * What this task is *for* — A9's means-end edge.
+ * What this task or course is *for* — A9's means-end edge. A course serves
+ * outcomes exactly as a task does (`api/docs/domain.md` → Contribution), and
+ * the outcome reads both as what serves it — the courses as what was tried.
  *
  * The one thing this deliberately does not do is close anything. Contribution
  * is not satisfaction: an objective becomes true when its claim is true, never
@@ -18,28 +20,33 @@ import type { Outcome } from "@/services/api/types"
  * Optional by design. Plenty of what you do serves no declared end, and a task
  * that has to name one before it can exist is a task you stop capturing.
  */
-export function TaskObjectives({ taskId }: { taskId: string }) {
+export function Serves({ of }: { of: { type: "task" | "protocol"; id: string } }) {
   const qc = useQueryClient()
   const [picking, setPicking] = useState(false)
+  const base = `/${of.type}s/${of.id}/objectives`
+  const key = [`${of.type}s`, of.id, "objectives"]
 
   const { data: serving } = useQuery({
-    queryKey: ["tasks", taskId, "objectives"],
-    queryFn: () => apiClient.get<Outcome[]>(`/tasks/${taskId}/objectives`),
+    queryKey: key,
+    queryFn: () => apiClient.get<Outcome[]>(base),
   })
 
-  const refresh = () =>
-    qc.invalidateQueries({ queryKey: ["tasks", taskId, "objectives"] })
+  // The outcome side reads these too — what serves it, what was tried.
+  const refresh = () => {
+    void qc.invalidateQueries({ queryKey: key })
+    void qc.invalidateQueries({ queryKey: ["outcomes"] })
+  }
 
   const add = async (r: MentionResult) => {
     if (r.type !== "outcome") return
-    await apiClient.put(`/tasks/${taskId}/objectives/${r.id}`, {})
+    await apiClient.put(`${base}/${r.id}`, {})
     setPicking(false)
-    void refresh()
+    refresh()
   }
 
   const drop = async (outcomeId: string) => {
-    await apiClient.delete(`/tasks/${taskId}/objectives/${outcomeId}`)
-    void refresh()
+    await apiClient.delete(`${base}/${outcomeId}`)
+    refresh()
   }
 
   return (
@@ -68,7 +75,9 @@ export function TaskObjectives({ taskId }: { taskId: string }) {
         <EntityCombobox
           intent="reference"
           type="outcome"
-          placeholder="Which objective does this serve?"
+          placeholder={
+            of.type === "protocol" ? "Which outcome is this course for?" : "Which objective does this serve?"
+          }
           onSelect={add}
           onClose={() => setPicking(false)}
         />

@@ -96,4 +96,7 @@ class ReviewDashboard(BaseModel):
     #: Measurement steps whose reading is past due — the step says how often.
     readings_overdue: list[DashRow]
     outcomes_overdue: list[DashRow]
-    low_adherence: list[DashRow]
+    #: Practices met on under 60% of their expected days this fortnight.
+    lapsed_steps: list[DashRow]
+    #: Courses past their planned end that no act has ended (S54).
+    unclosed_courses: list[DashRow]

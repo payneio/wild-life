@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { AffiliationsEditor } from "@/components/AffiliationsEditor"
+import { ChangeSheet } from "@/components/PracticeChange"
+import { StandingBadge } from "@/components/StandingBadge"
+import { useRoutineStanding, type RoutineStanding } from "@/services/api/standing"
 import { RuleTiming } from "@/components/RuleTiming"
 import { RefName } from "@/components/cells"
 import { Segmented, Sparkline } from "@/components/detail/kit"
@@ -14,6 +18,7 @@ import {
   instantToLocalInput,
   localInputToInstant,
   nowInstant,
+  type CalendarDay,
 } from "@/lib/date"
 import {
   metricEntries,
@@ -166,7 +171,15 @@ export function ProtocolExtra({ entity }: { entity: Entity }) {
   const create = routines.useCreate()
   const remove = routines.useRemove()
   const [open, setOpen] = useState<string | null>(null)
-  const list = data ?? []
+  const [earlier, setEarlier] = useState(false)
+  const all = data ?? []
+  // A practice changed from a day is two versions; the one in force is the
+  // practice, the one it replaced is history (`api/docs/domain.md` → Practice).
+  const succeeded = new Set(all.map((s) => s.replaces_id).filter(Boolean))
+  const list = all.filter((s) => !succeeded.has(s.id))
+  const past = all.filter((s) => succeeded.has(s.id))
+  // How each practice stands, read where the course is attended to.
+  const standing = useRoutineStanding("effort", protocol.effort_id).data ?? []
 
   // Modeless, like everywhere else: adding a step creates the row immediately
   // (RoutineCreate needs only protocol_id) and opens it for editing, instead of
@@ -187,10 +200,10 @@ export function ProtocolExtra({ entity }: { entity: Entity }) {
   }
 
   return (
-    <ExtraSection title={`Steps (${list.length})`}>
+    <ExtraSection title={`Practices (${list.length})`}>
       <div className="space-y-3">
         {list.length === 0 ? (
-          <EmptyState>No steps yet.</EmptyState>
+          <EmptyState>No practices yet.</EmptyState>
         ) : (
           <ul className="space-y-1 text-sm">
             {list.map((it) => (
@@ -203,9 +216,34 @@ export function ProtocolExtra({ entity }: { entity: Entity }) {
                   if (open === it.id) setOpen(null)
                   remove.mutate(it.id)
                 }}
+                standing={standing.filter((x) => x.routine_id === it.id)}
+                changeable
               />
             ))}
           </ul>
+        )}
+        {past.length > 0 && (
+          <div>
+            <button
+              type="button"
+              className="text-xs text-slate-400 hover:text-slate-600"
+              onClick={() => setEarlier((v) => !v)}
+            >
+              {earlier ? "Hide" : "Show"} {past.length} earlier version{past.length === 1 ? "" : "s"}
+            </button>
+            {earlier && (
+              <ul className="mt-1 space-y-1 text-sm opacity-70">
+                {past.map((it) => (
+                  <li key={it.id} className="flex gap-2 text-xs text-slate-500">
+                    <Link className="hover:underline" to={`/routines/${it.id}`}>
+                      {stepLabel(it)}
+                    </Link>
+                    {it.end_date && <span>until {dayLabel(it.end_date as CalendarDay)}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
         <div className="flex gap-2">
           <Button variant="secondary" onClick={add}>
@@ -239,18 +277,35 @@ function stepKind(step: Routine, intent: StepKindValue): StepKindValue {
   return intent
 }
 
-/** One step: a summary line that expands into inline, autosaving fields. */
-function StepRow({
+/** A practice in a few words, for a list of earlier versions. */
+function stepLabel(it: Routine): string {
+  const amount = it.amount != null ? ` · ${it.amount}${it.unit ? ` ${it.unit}` : ""}` : ""
+  return `${it.name ?? "Practice"}${amount}${stepMeta(it) ? ` ${stepMeta(it)}` : ""}`
+}
+
+/** One practice: a summary line that expands into inline, autosaving fields.
+ *  `crud` is the store it edits — a course's practices, or a recipe's, which
+ *  have the same fields (`models.recipes`). */
+export function StepRow({
   step,
   open,
   onToggle,
   onDelete,
+  standing,
+  changeable = false,
+  crud = routines,
 }: {
   step: Routine
   open: boolean
   onToggle: () => void
   onDelete: () => void
+  /** How it stands, when it is a practice in force. */
+  standing?: RoutineStanding[]
+  /** Offer "change from a day" — a practice in force, not a recipe's. */
+  changeable?: boolean
+  crud?: typeof routines
 }) {
+  const [changing, setChanging] = useState(false)
   const [intent, setIntent] = useState<StepKindValue>(() =>
     step.name != null ? "activity" : "dose",
   )
@@ -290,6 +345,17 @@ function StepRow({
           ) : null}
           {stepMeta(step) ? <span className="text-slate-500"> {stepMeta(step)}</span> : null}
         </button>
+        {standing && standing.length > 0 && <StandingBadge steps={standing} />}
+        {changeable && step.kind !== "occasion" && (
+          <button
+            type="button"
+            className="shrink-0 rounded px-1 text-xs text-slate-400 hover:text-indigo-600"
+            onClick={() => setChanging(true)}
+            title="Change what it asks, from a day — the past stays as it was"
+          >
+            change…
+          </button>
+        )}
         <button
           className="shrink-0 rounded px-1 text-xs text-slate-400 hover:text-red-600"
           onClick={onDelete}
@@ -297,8 +363,11 @@ function StepRow({
           delete
         </button>
       </div>
+      {changeable && (
+        <ChangeSheet routine={step} open={changing} onClose={() => setChanging(false)} follow={false} />
+      )}
       {open && (
-        <SubRecord crud={routines} entity={step}>
+        <SubRecord crud={crud} entity={step}>
           <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg bg-surface-2 p-3 sm:grid-cols-2">
             <StepKind value={kind} onChange={setIntent} />
             {kind === "dose" ? (

@@ -49,6 +49,11 @@ import type {
   SeriesPoint,
   Task,
   Pause,
+  Recipe,
+  RecipeAim,
+  RecipeApplied,
+  RecipePractice,
+  RecipeTask,
 } from "@/services/api/types"
 
 // --- CRUD resources ---
@@ -56,6 +61,11 @@ export const areas = createCrud<Area>("areas")
 export const efforts = createCrud<Effort>("efforts")
 /** Dated spans in which an effort, a protocol or a routine expects nothing. */
 export const pauses = createCrud<Pause>("pauses")
+/** Protocols not yet applied, and their parts (`models.recipes`). */
+export const recipes = createCrud<Recipe>("recipes")
+export const recipePractices = createCrud<RecipePractice>("recipe-practices")
+export const recipeTasks = createCrud<RecipeTask>("recipe-tasks")
+export const recipeAims = createCrud<RecipeAim>("recipe-aims")
 export const tasks = createCrud<Task>("tasks")
 export const people = createCrud<Person>("people")
 export const organizations = createCrud<Organization>("organizations")
@@ -892,6 +902,16 @@ export function useDerivations() {
   })
 }
 
+/** The courses run against an outcome — what was tried, and when (S16). */
+export function useOutcomeCourses(outcomeId: string | null) {
+  return useQuery({
+    // Under "outcomes" and "protocols" alike: serving and ending both move it.
+    queryKey: ["outcomes", outcomeId, "protocols"],
+    queryFn: () => apiClient.get<Protocol[]>(`/outcomes/${outcomeId}/protocols`),
+    enabled: !!outcomeId,
+  })
+}
+
 export function useOutcomeEvaluation(outcomeId: string | null) {
   return useQuery({
     queryKey: ["outcomes", outcomeId, "evaluation"],
@@ -1006,5 +1026,59 @@ export function useResumePause() {
   return useMutation({
     mutationFn: (id: string) => apiClient.post(`/pauses/${id}/resume`, {}),
     onSuccess: () => invalidate("pauses", "efforts", "protocols", "routines", "regimen"),
+  })
+}
+
+/** End a course by an act, or open it again (`api/docs/domain.md` → Protocol). */
+export function useEndCourse() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (v: {
+      id: string
+      act: "complete" | "drop" | "reopen"
+      cause?: "abandoned" | "voided"
+      why?: string | null
+    }) =>
+      apiClient.post<Protocol>(
+        `/protocols/${v.id}/${v.act}`,
+        v.act === "drop" ? { cause: v.cause ?? "abandoned", why: v.why ?? null } : {},
+      ),
+    onSuccess: () => invalidate("protocols", "regimen", "routines", "moments", "review-dashboard"),
+  })
+}
+
+/** Keep a course's shape to run again. */
+export function useSaveRecipe() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (protocolId: string) => apiClient.post<Recipe>(`/protocols/${protocolId}/recipe`, {}),
+    onSuccess: () => invalidate("recipes", "recipe-practices", "recipe-tasks", "recipe-aims"),
+  })
+}
+
+/** Run a recipe in an effort from a day — a course with real dates (S55). */
+export function useApplyRecipe() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (v: { recipeId: string; effort_id: string; start_date: string; name?: string | null }) =>
+      apiClient.post<RecipeApplied>(`/recipes/${v.recipeId}/apply`, {
+        effort_id: v.effort_id,
+        start_date: v.start_date,
+        name: v.name ?? null,
+      }),
+    onSuccess: () => invalidate("protocols", "routines", "tasks", "outcomes", "regimen"),
+  })
+}
+
+/** Change what a practice asks from a day: it ends, its successor starts (S29). */
+export function useRevisePractice() {
+  const invalidate = useInvalidator()
+  return useMutation({
+    mutationFn: (v: { id: string; from_date: string; changes: Record<string, unknown> }) =>
+      apiClient.post<Routine>(`/routines/${v.id}/revise`, {
+        from_date: v.from_date,
+        changes: v.changes,
+      }),
+    onSuccess: () => invalidate("routines", "protocols", "regimen"),
   })
 }

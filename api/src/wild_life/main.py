@@ -49,6 +49,7 @@ from wild_life.routers import (
     place_candidates,
     preferences,
     protocols,
+    recipes,
     push,
     reminders,
     reviews,
@@ -213,6 +214,7 @@ app.include_router(reviews.router)
 app.include_router(standing.router)
 app.include_router(health_routes.router)
 app.include_router(protocols.router)
+app.include_router(recipes.router)
 app.include_router(history.router)
 app.include_router(stream.router)
 app.include_router(push.router)

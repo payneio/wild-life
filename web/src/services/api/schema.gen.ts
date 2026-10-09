@@ -1635,6 +1635,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/outcomes/{outcome_id}/protocols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outcome Protocols
+         * @description The courses run against this objective — what was tried, and when (S16).
+         *
+         *     Newest Day 1 first, each with its window and how it ended, so the readings
+         *     can be read against them. Like the tasks above, this says nothing about
+         *     satisfaction: a course finished is not a claim made true.
+         */
+        get: operations["outcomes_protocols"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/outcomes/{outcome_id}/targets": {
         parameters: {
             query?: never;
@@ -1991,6 +2015,128 @@ export interface paths {
         patch: operations["protocols_update"];
         trace?: never;
     };
+    "/protocols/{item_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Protocol
+         * @description The course ran as planned. Its last day still counted.
+         */
+        post: operations["protocols_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/protocols/{item_id}/drop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Drop Protocol
+         * @description Stop the course, and say why — every practice in it stops expecting
+         *     anything from that day (S54). Not a delete: a stopped course stays.
+         */
+        post: operations["protocols_drop"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/protocols/{item_id}/objectives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Protocol Objectives
+         * @description The outcomes this course is run in service of.
+         */
+        get: operations["protocols_objectives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/protocols/{item_id}/objectives/{outcome_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Serve Objective
+         * @description Say this course is *for* that outcome. Contribution, not satisfaction:
+         *     finishing the course does not make the claim true; the readings do.
+         */
+        put: operations["protocols_serve_objective"];
+        post?: never;
+        /** Unserve Objective */
+        delete: operations["protocols_unserve_objective"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/protocols/{item_id}/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save As Recipe
+         * @description Keep this course's shape to run again (S55): its practices as they stand
+         *     now — the latest of each succession — its tasks timed from its Day 1, and
+         *     what it aims at, by the metrics that measure the outcomes it serves.
+         */
+        post: operations["protocols_save_recipe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/protocols/{item_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Protocol */
+        post: operations["protocols_reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push/send": {
         parameters: {
             query?: never;
@@ -2085,6 +2231,181 @@ export interface paths {
         get: operations["vapid_public_key_push_vapid_public_key_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipe-aims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["recipe_aims_list"];
+        put?: never;
+        /** Create */
+        post: operations["recipe_aims_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipe-aims/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["recipe_aims_get"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["recipe_aims_delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["recipe_aims_update"];
+        trace?: never;
+    };
+    "/recipe-practices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["recipe_practices_list"];
+        put?: never;
+        /** Create */
+        post: operations["recipe_practices_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipe-practices/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["recipe_practices_get"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["recipe_practices_delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["recipe_practices_update"];
+        trace?: never;
+    };
+    "/recipe-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["recipe_tasks_list"];
+        put?: never;
+        /** Create */
+        post: operations["recipe_tasks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipe-tasks/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["recipe_tasks_get"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["recipe_tasks_delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["recipe_tasks_update"];
+        trace?: never;
+    };
+    "/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List All */
+        get: operations["recipes_list"];
+        put?: never;
+        /** Create */
+        post: operations["recipes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recipes/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get One */
+        get: operations["recipes_get"];
+        put?: never;
+        post?: never;
+        /** Delete */
+        delete: operations["recipes_delete"];
+        options?: never;
+        head?: never;
+        /** Update */
+        patch: operations["recipes_update"];
+        trace?: never;
+    };
+    "/recipes/{recipe_id}/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Recipe
+         * @description Run a recipe in an effort from a day: a course, with real dates.
+         *
+         *     Practices and tasks are created; what they act on is matched — a
+         *     medication or metric by the record the recipe names, an outcome by the
+         *     metric it targets, in the effort or above it — so a statin recipe on
+         *     Hyperlipidemia serves the "Cholesterol in check" that is already there and
+         *     the claim keeps one history (S16, S55). The course remembers the recipe and
+         *     is not linked to it.
+         */
+        post: operations["recipes_apply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2256,6 +2577,32 @@ export interface paths {
         get: operations["list_routine_instances_routines__routine_id__instances_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/routines/{routine_id}/revise": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Routine
+         * @description Change a practice going forward, without rewriting what it asked before.
+         *
+         *     The practice ends the day before `from_date`; its successor starts that day
+         *     with the changes and names what it replaces. Adherence and lapses before
+         *     the change are judged against what was asked then (S29), and a dose change
+         *     inside a course restarts the course's clock (S53). Correcting a mistake is a
+         *     different act and is an ordinary edit.
+         */
+        post: operations["routines_revise"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5344,10 +5691,6 @@ export interface components {
         ProtocolCreate: {
             /** Adjustments */
             adjustments?: string | null;
-            /** Category */
-            category?: string | null;
-            /** Duration */
-            duration?: string | null;
             /** Effort Id */
             effort_id?: string | null;
             /** End Date */
@@ -5365,19 +5708,23 @@ export interface components {
         ProtocolRead: {
             /** Adjustments */
             adjustments: string | null;
-            /** Category */
-            category: string | null;
+            /** Clock From */
+            clock_from: CalendarDay | null;
             /**
              * Created At
              * Format: date-time
              */
             created_at: Instant;
-            /** Duration */
-            duration: string | null;
             /** Effort Id */
             effort_id: string | null;
             /** End Date */
             end_date: CalendarDay | null;
+            /** Ended At */
+            ended_at: Instant | null;
+            /** Ended By */
+            ended_by: string | null;
+            /** Ending */
+            ending: ("discharged" | "abandoned" | "voided") | null;
             /**
              * Id
              * Format: uuid
@@ -5391,6 +5738,8 @@ export interface components {
             provider_id: string | null;
             /** Purpose */
             purpose: string | null;
+            /** Recipe Id */
+            recipe_id: string | null;
             /** Start Date */
             start_date: CalendarDay | null;
             /**
@@ -5403,10 +5752,6 @@ export interface components {
         ProtocolUpdate: {
             /** Adjustments */
             adjustments?: string | null;
-            /** Category */
-            category?: string | null;
-            /** Duration */
-            duration?: string | null;
             /** Effort Id */
             effort_id?: string | null;
             /** End Date */
@@ -5494,6 +5839,352 @@ export interface components {
             metric_id: string;
             /** Value */
             value: number;
+        };
+        /** RecipeAimCreate */
+        RecipeAimCreate: {
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Target Max */
+            target_max?: number | null;
+            /** Target Min */
+            target_min?: number | null;
+        };
+        /** RecipeAimRead */
+        RecipeAimRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Metric Id
+             * Format: uuid
+             */
+            metric_id: string;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Target Max */
+            target_max: number | null;
+            /** Target Min */
+            target_min: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: Instant;
+        };
+        /** RecipeAimUpdate */
+        RecipeAimUpdate: {
+            /** Target Max */
+            target_max?: number | null;
+            /** Target Min */
+            target_min?: number | null;
+        };
+        /** RecipeApplied */
+        RecipeApplied: {
+            /** Created */
+            created: string[];
+            protocol: components["schemas"]["ProtocolRead"];
+            /** Serves */
+            serves: string[];
+            /** Unmet Metric Ids */
+            unmet_metric_ids: string[];
+        };
+        /**
+         * RecipeApply
+         * @description Run a recipe in an effort from a day.
+         */
+        RecipeApply: {
+            /**
+             * Create Missing Outcomes
+             * @default true
+             */
+            create_missing_outcomes: boolean;
+            /**
+             * Effort Id
+             * Format: uuid
+             */
+            effort_id: string;
+            /** Name */
+            name?: string | null;
+            /** Start Date */
+            start_date?: CalendarDay | null;
+        };
+        /** RecipeCreate */
+        RecipeCreate: {
+            /** Adjustments */
+            adjustments?: string | null;
+            /** Length Days */
+            length_days?: number | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose?: string | null;
+        };
+        /** RecipePracticeCreate */
+        RecipePracticeCreate: {
+            /** Amount */
+            amount?: number | null;
+            /**
+             * Days Of Week
+             * @default []
+             */
+            days_of_week: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+            /** From Start Days */
+            from_start_days?: number | null;
+            /** From Start Window Days */
+            from_start_window_days?: number | null;
+            /**
+             * Interval Days
+             * @default 1
+             */
+            interval_days: number;
+            /** Kind */
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
+            /** Medication Id */
+            medication_id?: string | null;
+            /** Metric Group Id */
+            metric_group_id?: string | null;
+            /** Metric Id */
+            metric_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Rationale */
+            rationale?: string | null;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Since Last Max Days */
+            since_last_max_days?: number | null;
+            /** Since Last Min Days */
+            since_last_min_days?: number | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
+            /**
+             * Timing
+             * @default []
+             */
+            timing: string[];
+            /** Unit */
+            unit?: string | null;
+        };
+        /** RecipePracticeRead */
+        RecipePracticeRead: {
+            /** Amount */
+            amount: number | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /** Days Of Week */
+            days_of_week: string[];
+            /** From Start Days */
+            from_start_days: number | null;
+            /** From Start Window Days */
+            from_start_window_days: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Interval Days */
+            interval_days: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause";
+            /** Medication Id */
+            medication_id: string | null;
+            /** Metric Group Id */
+            metric_group_id: string | null;
+            /** Metric Id */
+            metric_id: string | null;
+            /** Name */
+            name: string | null;
+            /** Rationale */
+            rationale: string | null;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Since Last Max Days */
+            since_last_max_days: number | null;
+            /** Since Last Min Days */
+            since_last_min_days: number | null;
+            /** Sort Order */
+            sort_order: number;
+            /** Timing */
+            timing: string[];
+            /** Unit */
+            unit: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: Instant;
+        };
+        /** RecipePracticeUpdate */
+        RecipePracticeUpdate: {
+            /** Amount */
+            amount?: number | null;
+            /** Days Of Week */
+            days_of_week?: ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[] | null;
+            /** From Start Days */
+            from_start_days?: number | null;
+            /** From Start Window Days */
+            from_start_window_days?: number | null;
+            /** Interval Days */
+            interval_days?: number | null;
+            /** Kind */
+            kind?: ("reflection" | "observation" | "occasion" | "exchange" | "visit" | "measurement" | "dose" | "activity" | "completion" | "withdrawal" | "pause") | null;
+            /** Medication Id */
+            medication_id?: string | null;
+            /** Metric Group Id */
+            metric_group_id?: string | null;
+            /** Metric Id */
+            metric_id?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Rationale */
+            rationale?: string | null;
+            /** Since Last Max Days */
+            since_last_max_days?: number | null;
+            /** Since Last Min Days */
+            since_last_min_days?: number | null;
+            /** Sort Order */
+            sort_order?: number | null;
+            /** Timing */
+            timing?: string[] | null;
+            /** Unit */
+            unit?: string | null;
+        };
+        /** RecipeRead */
+        RecipeRead: {
+            /** Adjustments */
+            adjustments: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Length Days */
+            length_days: number | null;
+            /** Name */
+            name: string;
+            /** Purpose */
+            purpose: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: Instant;
+        };
+        /** RecipeTaskCreate */
+        RecipeTaskCreate: {
+            /** Description */
+            description?: string | null;
+            /** Due Day */
+            due_day?: number | null;
+            /** Not Before Day */
+            not_before_day?: number | null;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Title */
+            title: string;
+        };
+        /** RecipeTaskRead */
+        RecipeTaskRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: Instant;
+            /** Description */
+            description: string | null;
+            /** Due Day */
+            due_day: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Not Before Day */
+            not_before_day: number | null;
+            /** Position */
+            position: number;
+            /**
+             * Recipe Id
+             * Format: uuid
+             */
+            recipe_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: Instant;
+        };
+        /** RecipeTaskUpdate */
+        RecipeTaskUpdate: {
+            /** Description */
+            description?: string | null;
+            /** Due Day */
+            due_day?: number | null;
+            /** Not Before Day */
+            not_before_day?: number | null;
+            /** Position */
+            position?: number | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** RecipeUpdate */
+        RecipeUpdate: {
+            /** Adjustments */
+            adjustments?: string | null;
+            /** Length Days */
+            length_days?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Purpose */
+            purpose?: string | null;
         };
         /**
          * RegimenEntry
@@ -5599,8 +6290,8 @@ export interface components {
             generated_for: CalendarDay;
             /** Inert Objectives */
             inert_objectives: components["schemas"]["DashRow"][];
-            /** Low Adherence */
-            low_adherence: components["schemas"]["DashRow"][];
+            /** Lapsed Steps */
+            lapsed_steps: components["schemas"]["DashRow"][];
             /** Outcomes Overdue */
             outcomes_overdue: components["schemas"]["DashRow"][];
             /** Overdue Entries */
@@ -5615,6 +6306,8 @@ export interface components {
             stale_efforts: components["schemas"]["DashRow"][];
             /** Stalled Efforts */
             stalled_efforts: components["schemas"]["DashRow"][];
+            /** Unclosed Courses */
+            unclosed_courses: components["schemas"]["DashRow"][];
             /** Unexamined Scopes */
             unexamined_scopes: components["schemas"]["DashRow"][];
             /** Untouched Tasks */
@@ -5699,8 +6392,6 @@ export interface components {
             end_date?: CalendarDay | null;
             /** Expected Minutes */
             expected_minutes?: number | null;
-            /** Frequency */
-            frequency?: string | null;
             /** From Start Days */
             from_start_days?: number | null;
             /** From Start Window Days */
@@ -5725,13 +6416,6 @@ export interface components {
             months: number[];
             /** Name */
             name?: string | null;
-            /**
-             * Preferred Days
-             * @default []
-             */
-            preferred_days: string[];
-            /** Preferred Time */
-            preferred_time?: string | null;
             /** Protocol Id */
             protocol_id?: string | null;
             /** Rationale */
@@ -5762,8 +6446,6 @@ export interface components {
              * @default []
              */
             timing: string[];
-            /** Tracking Method */
-            tracking_method?: string | null;
             /** Unit */
             unit?: string | null;
             /** Week Of Month */
@@ -5893,8 +6575,6 @@ export interface components {
             end_date: CalendarDay | null;
             /** Expected Minutes */
             expected_minutes: number | null;
-            /** Frequency */
-            frequency: string | null;
             /** From Start Days */
             from_start_days: number | null;
             /** From Start Window Days */
@@ -5923,14 +6603,12 @@ export interface components {
             name: string | null;
             /** Paused Since */
             paused_since: CalendarDay | null;
-            /** Preferred Days */
-            preferred_days: string[];
-            /** Preferred Time */
-            preferred_time: string | null;
             /** Protocol Id */
             protocol_id: string | null;
             /** Rationale */
             rationale: string | null;
+            /** Replaces Id */
+            replaces_id: string | null;
             /**
              * Responsible Id
              * Format: uuid
@@ -5953,8 +6631,6 @@ export interface components {
             timezone: string | null;
             /** Timing */
             timing: string[];
-            /** Tracking Method */
-            tracking_method: string | null;
             /** Unit */
             unit: string | null;
             /**
@@ -5964,6 +6640,18 @@ export interface components {
             updated_at: Instant;
             /** Week Of Month */
             week_of_month: number | null;
+        };
+        /**
+         * RoutineRevise
+         * @description Change what a practice asks, from a day (`models.routines.replaces_id`).
+         *
+         *     `changes` are the fields to differ; everything else carries over. `from_date`
+         *     is the successor's first day, today unless said otherwise.
+         */
+        RoutineRevise: {
+            changes: components["schemas"]["RoutineUpdate"];
+            /** From Date */
+            from_date?: CalendarDay | null;
         };
         /** RoutineStanding */
         RoutineStanding: {
@@ -6001,8 +6689,6 @@ export interface components {
             end_date?: CalendarDay | null;
             /** Expected Minutes */
             expected_minutes?: number | null;
-            /** Frequency */
-            frequency?: string | null;
             /** From Start Days */
             from_start_days?: number | null;
             /** From Start Window Days */
@@ -6021,10 +6707,6 @@ export interface components {
             months?: number[] | null;
             /** Name */
             name?: string | null;
-            /** Preferred Days */
-            preferred_days?: string[] | null;
-            /** Preferred Time */
-            preferred_time?: string | null;
             /** Protocol Id */
             protocol_id?: string | null;
             /** Rationale */
@@ -6045,8 +6727,6 @@ export interface components {
             timezone?: string | null;
             /** Timing */
             timing?: string[] | null;
-            /** Tracking Method */
-            tracking_method?: string | null;
             /** Unit */
             unit?: string | null;
             /** Week Of Month */
@@ -6201,6 +6881,8 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "medium" | "high" | "urgent";
+            /** Protocol Id */
+            protocol_id?: string | null;
             /** Responsible Id */
             responsible_id?: string | null;
             /** Scheduled Date */
@@ -6296,6 +6978,8 @@ export interface components {
              * @enum {string}
              */
             priority: "low" | "medium" | "high" | "urgent";
+            /** Protocol Id */
+            protocol_id: string | null;
             /**
              * Responsible Id
              * Format: uuid
@@ -6346,6 +7030,8 @@ export interface components {
             position?: number | null;
             /** Priority */
             priority?: ("low" | "medium" | "high" | "urgent") | null;
+            /** Protocol Id */
+            protocol_id?: string | null;
             /** Responsible Id */
             responsible_id?: string | null;
             /** Scheduled Date */
@@ -10307,6 +10993,37 @@ export interface operations {
             };
         };
     };
+    outcomes_protocols: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outcome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     outcomes_target_add: {
         parameters: {
             query?: never;
@@ -11237,6 +11954,229 @@ export interface operations {
             };
         };
     };
+    protocols_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocols_drop: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskDrop"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocols_objectives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutcomeRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocols_serve_objective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                outcome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocols_unserve_objective: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                outcome_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocols_save_recipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    protocols_reopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProtocolRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     send_message_push_send_post: {
         parameters: {
             query?: never;
@@ -11388,6 +12328,633 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VapidPublicKey"];
+                };
+            };
+        };
+    };
+    recipe_aims_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeAimRead"][];
+                };
+            };
+        };
+    };
+    recipe_aims_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeAimCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeAimRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_aims_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeAimRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_aims_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_aims_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeAimUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeAimRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_practices_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePracticeRead"][];
+                };
+            };
+        };
+    };
+    recipe_practices_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipePracticeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePracticeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_practices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePracticeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_practices_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_practices_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipePracticeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipePracticeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_tasks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeTaskRead"][];
+                };
+            };
+        };
+    };
+    recipe_tasks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeTaskCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeTaskRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_tasks_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeTaskRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_tasks_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipe_tasks_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeTaskUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeTaskRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipes_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeRead"][];
+                };
+            };
+        };
+    };
+    recipes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipes_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipes_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recipes_apply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecipeApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeApplied"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -11905,6 +13472,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoutineInstanceRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    routines_revise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                routine_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoutineRevise"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoutineRead"];
                 };
             };
             /** @description Validation Error */

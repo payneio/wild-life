@@ -4,6 +4,7 @@ import { RefName } from "@/components/cells"
 import { EffortBoard } from "@/components/detail/planning"
 import { OutcomesHere } from "@/components/OutcomesHere"
 import { Pauses } from "@/components/Pauses"
+import { RunRecipe } from "@/components/RunRecipe"
 import { InHeader, Record, RecordSection } from "@/components/record/Record"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
@@ -18,7 +19,7 @@ import type { Effort, Entity } from "@/services/api/types"
 
 const F = recordFields<Effort>()
 
-type Act = "status" | "pause" | "move" | "handoff" | "dates" | "review" | "priority" | "clinical"
+type Act = "status" | "pause" | "recipe" | "move" | "handoff" | "dates" | "review" | "priority" | "clinical"
 
 /**
  * An effort is anything you have decided to give attention to — a campaign you
@@ -165,6 +166,7 @@ function EffortActs({ effort }: { effort: Effort }) {
             items={[
               ["Status", go("status")],
               [pausedSince ? "Resume…" : "Pause…", go("pause")],
+              ["Run a recipe…", go("recipe")],
               ["Move to…", go("move")],
               ["Hand off…", go("handoff")],
               ["Dates", go("dates")],
@@ -187,6 +189,8 @@ function EffortActs({ effort }: { effort: Effort }) {
             expected. */}
         <Pauses scope="effort" id={effort.id} folded={false} />
       </Sheet>
+      {/* A course you have run before, started here from a day (S55). */}
+      <RunRecipe open={open === "recipe"} onClose={close} effortId={effort.id} />
       <Sheet open={open === "move"} title="Move to…" onClose={close}>
         {/* One home: an area at the top, another effort inside it — one field,
             because it is one fact. */}

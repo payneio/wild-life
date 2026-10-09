@@ -19,11 +19,12 @@ export function useScopeAttention(type: "area" | "effort", id: string) {
 }
 
 /** Every routine a scope holds — directly or through a protocol — and how it stands. */
-export function useRoutineStanding(type: "area" | "effort", id: string) {
+export function useRoutineStanding(type: "area" | "effort", id: string | null | undefined) {
   return useQuery({
     // Under "routines" so logging a step refreshes it.
     queryKey: ["routines", "standing", type, id],
     queryFn: () => apiClient.get<RoutineStanding[]>(`/standing/routines?${type}_id=${id}`),
+    enabled: !!id,
   })
 }
 
