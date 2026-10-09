@@ -9,7 +9,7 @@
 > you read it to find fault with. How many rows a table happens to hold is
 > evidence about past guesses, not about what the model needs, and putting it
 > here invited exactly that confusion. `domain.md` says what the concepts mean;
-> this one says what Postgres actually holds — all 52 tables, nothing elided.
+> this one says what Postgres actually holds — all 57 tables, nothing elided.
 
 ## How to read the diagrams
 
@@ -265,9 +265,6 @@ erDiagram
         uuid metric_group_id FK "or the panel it reads"
         uuid responsible_id FK
         text status "active | archived"
-        text frequency
-        array preferred_days
-        text preferred_time
         array timing "slots within the day"
         array days_of_week "striding selector"
         integer interval_days "stride; ignored when a selector is present"
@@ -284,7 +281,6 @@ erDiagram
         integer expected_minutes
         numeric amount
         text unit
-        text tracking_method
         text rationale
         text source_ref UK "uq_routines_source_ref"
         integer sort_order
@@ -676,16 +672,67 @@ erDiagram
     protocols {
         uuid id PK
         text name
-        text category
         text purpose
         uuid effort_id FK
-        uuid provider_id FK
-        date start_date
-        date end_date
-        text duration
+        uuid provider_id FK "set by"
+        uuid recipe_id FK "made from — provenance, not a link"
+        date start_date "Day 1"
+        date end_date "planned end; how it ended is an act"
         text adjustments
         timestamptz created_at
         timestamptz updated_at
+    }
+    protocol_objectives {
+        uuid id PK
+        uuid protocol_id FK
+        uuid outcome_id FK "UK with protocol_id"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    recipes {
+        uuid id PK
+        text name
+        text purpose
+        integer length_days
+        text adjustments
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    recipe_practices {
+        uuid id PK
+        uuid recipe_id FK
+        text kind
+        text name
+        uuid medication_id FK
+        uuid metric_id FK
+        uuid metric_group_id FK
+        numeric amount
+        text unit
+        array timing
+        array days_of_week
+        integer interval_days
+        integer since_last_min_days
+        integer since_last_max_days
+        integer from_start_days
+        integer from_start_window_days
+        text rationale
+        integer sort_order
+    }
+    recipe_tasks {
+        uuid id PK
+        uuid recipe_id FK
+        text title
+        text description
+        integer not_before_day
+        integer due_day
+        float position
+    }
+    recipe_aims {
+        uuid id PK
+        uuid recipe_id FK
+        uuid metric_id FK
+        float target_min
+        float target_max
     }
     allergies {
         uuid id PK
@@ -722,7 +769,24 @@ erDiagram
     people ||--o{ protocols : "provides"
     organizations ||--o{ insurance_plans : "issues"
     medications ||--o{ routines : "dosed by"
+    protocols ||--o{ protocol_objectives : "serves"
+    outcomes ||--o{ protocol_objectives : "served by"
+    recipes ||--o{ protocols : "made from"
+    recipes ||--o{ recipe_practices : "asks"
+    recipes ||--o{ recipe_tasks : "comes with"
+    recipes ||--o{ recipe_aims : "aims at"
+    metrics ||--o{ recipe_aims : "measured by"
+    protocols ||--o{ tasks : "holds (protocol_id)"
+    routines ||--o{ routines : "replaces (replaces_id)"
 ```
+
+A protocol is a course (`23c9b593f60d`): it ends by an act — an
+`intention_moments` edge with intention_type `protocol`, as a task's does, not a
+column — serves outcomes through `protocol_objectives`, holds tasks
+(`tasks.protocol_id`), and may be made from a recipe. Its clock (`clock_from`)
+and how it ended are read, not stored. A practice changed from a day is a new
+row naming the one it replaces. `duration` and `category` were dropped with the
+routines' free-text cadence columns.
 
 `allergies` and `insurance_plans` hang off no other health table — they are
 reference facts about the person, not part of a protocol.
