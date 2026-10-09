@@ -59,7 +59,10 @@ export const router = createBrowserRouter([
       { path: "agents", element: <AgentsPage /> },
       // Routines have no standalone list/nav (they're protocol steps), but a routine
       // stays viewable when referenced (from a protocol, an area, or the review).
-      { path: "routines/:id", element: <RecordPage entityKey="routine" backTo="/protocols" backLabel="Protocols" /> },
+      // Back goes where you came from, and the breadcrumb says where it is
+      // filed — a protocol, an effort, an area, or nothing for a calendar
+      // series. "Protocols" was the root of every one (2026-10-09).
+      { path: "routines/:id", element: <RecordPage entityKey="routine" backTo="/protocols" backLabel="Back" backByHistory /> },
       { path: "outcomes", element: <OutcomesPage /> },
       { path: "outcomes/:id", element: <RecordPage entityKey="outcome" backTo="/outcomes" backLabel="Outcomes" /> },
       // Review is a Workbench (you work in a review) — deep-linkable full-page record.

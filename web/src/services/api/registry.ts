@@ -269,7 +269,7 @@ export const REGISTRY: Record<string, EntityDef> = {
   metricGroup: { key: "metricGroup", label: "Panel", crud: metricGroups, fields: METRIC_GROUP_FIELDS, title: (e) => e.name, parent: (e) => (e.entity_type && e.entity_id ? { type: e.entity_type, id: e.entity_id } : undefined), entityType: "metric_group", titleField: "name", quickCreate: true, createRequires: ["entity_type", "entity_id"], detail: MetricGroupRecord },
   // The rule table also holds `occasion` rules (recurring calendar series), which
   // are not routines to a reader and get their own surface in the calendar step.
-  routine: { key: "routine", label: "Routine", crud: routines, listParams: { kind__in: "dose,activity", limit: "200" }, fields: ROUTINE_FIELDS, title: (e) => e.name ?? "Routine", parent: (e) => refOf(e, ["protocol_id", "protocol"], ["effort_id", "effort"], ["area_id", "area"]), entityType: "routine", titleField: "name", quickCreate: true, detail: RoutineRecord },
+  routine: { key: "routine", label: "Routine", crud: routines, listParams: { kind__in: "dose,activity,measurement", limit: "200" }, fields: ROUTINE_FIELDS, title: (e) => e.name ?? "Routine", parent: (e) => refOf(e, ["protocol_id", "protocol"], ["effort_id", "effort"], ["area_id", "area"]), entityType: "routine", titleField: "name", quickCreate: true, detail: RoutineRecord },
   // One container at every depth (`api/docs/domain.md` → Effort). Whether it can
   // finish is its status; health is a facet any effort can carry, which is why
   // the clinical panels hide until `involves` asks for them rather than living

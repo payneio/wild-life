@@ -78,3 +78,16 @@ describe("every listParams filter names a field the object actually has", () => 
     }
   })
 })
+
+/**
+ * Every kind a protocol step can be is a routine to the resolver — or its page
+ * has no breadcrumb and a chip naming it reads "…". Measurement steps were
+ * added (2026-10-08) without joining this list, and the weekly check-in's page
+ * lost its way back to the area it is filed in (2026-10-09).
+ */
+describe("the routine object", () => {
+  it("covers every kind a protocol step can be", () => {
+    const kinds = (REGISTRY.routine.listParams?.kind__in ?? "").split(",")
+    for (const k of ["dose", "activity", "measurement"]) expect(kinds).toContain(k)
+  })
+})
