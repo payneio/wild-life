@@ -33,6 +33,16 @@ const steps = [
   },
   // What "Add dose" actually creates: a step that names neither yet.
   { ...ROUTINE, id: "step-3", name: null, medication_id: null, amount: null, unit: null },
+  // A dose already logged.
+  {
+    ...ROUTINE,
+    id: "step-4",
+    name: null,
+    kind: "dose",
+    medication_id: "55555555-5555-5555-5555-555555555555",
+    amount: 1,
+    unit: null,
+  },
 ]
 
 // Override only the routines crud; everything else in the module stays real, so
@@ -45,6 +55,17 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
     useList: () => ({ data: entries }),
     useGet: () => ({ data: undefined }),
     useCreate: () => ({ mutate: createEntry }),
+    useUpdate: () => ({ mutate: vi.fn() }),
+    useRemove: () => ({ mutate: vi.fn() }),
+  },
+  // Which steps have logged occurrences — "step-4", a logged dose.
+  routineInstances: {
+    resource: "routine-instances",
+    useList: (p?: Record<string, string>) => ({
+      data: p?.routine_id__eq === "step-4" ? [{ id: "i1" }] : [],
+    }),
+    useGet: () => ({ data: undefined }),
+    useCreate: () => ({ mutate: vi.fn() }),
     useUpdate: () => ({ mutate: vi.fn() }),
     useRemove: () => ({ mutate: vi.fn() }),
   },
@@ -156,7 +177,10 @@ describe("protocol steps", () => {
     mount(<ProtocolExtra entity={PROTOCOL} />)
     // The step that names a medication is the second summary line.
     await user.click(screen.getAllByRole("button", { expanded: false })[1])
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true)
     await user.click(screen.getByRole("button", { name: "Activity" }))
+    expect(confirm).toHaveBeenCalledWith("Make this an activity? That clears its medication.")
+    confirm.mockRestore()
 
     // The clearing PATCH is out; until it lands the row still holds a
     // medication, and a step's kind follows its data whenever the data can say.
@@ -173,6 +197,27 @@ describe("protocol steps", () => {
       },
     })
     expect(screen.getByPlaceholderText("500")).toBeInTheDocument()
+  })
+
+  it("asks before clearing a medication, and keeps it when told no", async () => {
+    const user = userEvent.setup()
+    mount(<ProtocolExtra entity={PROTOCOL} />)
+    await user.click(screen.getAllByRole("button", { expanded: false })[1])
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false)
+    await user.click(screen.getByRole("button", { name: "Activity" }))
+    expect(update).not.toHaveBeenCalled()
+    confirm.mockRestore()
+  })
+
+  // 2026-10-09: one click cleared the neomycin step's medication under 17
+  // logged doses. A logged practice keeps what it is.
+  it("locks what a logged practice is, and offers to change it from a day", async () => {
+    const user = userEvent.setup()
+    mount(<ProtocolExtra entity={PROTOCOL} />)
+    await user.click(screen.getAllByRole("button", { expanded: false })[3])
+    expect(screen.queryByRole("button", { name: "Activity" })).toBeNull()
+    expect(screen.getByText(/A logged dose — it keeps what it is/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Change it from a day" })).toBeInTheDocument()
   })
 
   it("adds a step by creating the row, not by staging a form", async () => {

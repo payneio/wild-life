@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
@@ -119,8 +119,38 @@ def _timed_one_way(routine: Routine) -> None:
         )
 
 
+async def _kind_holds_once_logged(session: AsyncSession, routine: Routine) -> None:
+    """A practice with logged occurrences cannot change what it *is*.
+
+    Its check-offs were doses of a medication, or times you did an activity;
+    turning the practice into the other kind would leave seventeen logged
+    doses under a practice that says it was never a dose — which is what one
+    click on the editor's Dose/Activity switch did to the neomycin step
+    (2026-10-09). A different practice from a day is a revision; a practice
+    that should never have existed is deleted.
+    """
+    was = inspect(routine).attrs.kind.history.deleted
+    if routine.id is None or not was or was[0] == routine.kind:
+        return
+    logged = await session.scalar(
+        select(RoutineInstance.id)
+        .where(RoutineInstance.routine_id == routine.id)
+        .limit(1)
+    )
+    if logged is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=(
+                f"this practice has logged {was[0]}s; it cannot become "
+                f"{'a' if routine.kind[0] not in 'aeiou' else 'an'} {routine.kind}. "
+                "Change it from a day instead"
+            ),
+        )
+
+
 async def _before_write(session: AsyncSession, routine: Routine, sent: dict) -> None:
     await _kind_follows_what_it_is_of(session, routine, sent)
+    await _kind_holds_once_logged(session, routine)
     _timed_one_way(routine)
 
 

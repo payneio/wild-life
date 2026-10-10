@@ -371,3 +371,44 @@ def test_a_window_step_is_owed_until_met_and_overdue_after(
             client.delete(f"/metrics/{m['id']}", headers=h)
         client.delete(f"/efforts/{effort['id']}", headers=h)
         client.delete(f"/areas/{area['id']}", headers=h)
+
+
+def test_a_logged_practice_cannot_change_what_it_is(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """2026-10-09: one click on the editor's Dose/Activity switch cleared the
+    neomycin step's medication, leaving 17 logged doses under an "activity".
+    Once logged, a practice keeps its kind; a change goes forward by revision."""
+    h = auth_headers
+    med = _post(client, h, "/medications", name=f"{MARK} neomycin")
+    proto = _post(client, h, "/protocols", name=f"{MARK} logged")
+    try:
+        step = _post(
+            client,
+            h,
+            "/routines",
+            protocol_id=proto["id"],
+            medication_id=med["id"],
+            amount=1,
+        )
+        assert step["kind"] == "dose"
+        # Unlogged, it may still change: it is still being written.
+        r = client.patch(f"/routines/{step['id']}", headers=h, json={"amount": 2})
+        assert r.status_code == 200, r.text
+        _post(client, h, "/intakes", routine_id=step["id"])
+        r = client.patch(
+            f"/routines/{step['id']}",
+            headers=h,
+            json={"medication_id": None, "amount": None, "unit": None, "name": "x"},
+        )
+        assert r.status_code == 409, r.text
+        assert (
+            client.get(f"/routines/{step['id']}", headers=h).json()["medication_id"]
+            == med["id"]
+        )
+        # The amount, a correction, still edits in place.
+        r = client.patch(f"/routines/{step['id']}", headers=h, json={"amount": 1})
+        assert r.status_code == 200, r.text
+    finally:
+        client.delete(f"/protocols/{proto['id']}", headers=h)
+        client.delete(f"/medications/{med['id']}", headers=h)

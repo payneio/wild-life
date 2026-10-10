@@ -25,6 +25,7 @@ import {
   metricEntries,
   metricGroups,
   metrics,
+  routineInstances,
   routines,
   useMetricEntries,
   useMetricSeries,
@@ -310,6 +311,13 @@ export function StepRow({
   crud?: typeof routines
 }) {
   const [changing, setChanging] = useState(false)
+  // Logged once, a practice keeps what it is — the API refuses the switch
+  // (`routers/routines.py`), and the editor says so rather than offering it.
+  const logged =
+    (routineInstances.useList(
+      { routine_id__eq: step.id, limit: "1" },
+      { enabled: open && changeable },
+    ).data ?? []).length > 0
   const [intent, setIntent] = useState<StepKindValue>(() =>
     step.name != null ? "activity" : "dose",
   )
@@ -373,7 +381,19 @@ export function StepRow({
       {open && (
         <SubRecord crud={crud} entity={step}>
           <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-3 rounded-lg bg-surface-2 p-3 sm:grid-cols-2">
-            <StepKind value={kind} onChange={setIntent} />
+            <StepKind
+              value={kind}
+              onChange={setIntent}
+              locked={logged}
+              onChangeFromDay={() => setChanging(true)}
+              losing={
+                step.medication_id
+                  ? "its medication"
+                  : step.metric_id || step.metric_group_id
+                    ? "what it reads"
+                    : null
+              }
+            />
             {kind === "dose" ? (
               <>
                 <R.Ref field="medication_id" label="Medication" lookup="medication" />
@@ -410,11 +430,33 @@ export function StepRow({
 function StepKind({
   value,
   onChange,
+  locked = false,
+  onChangeFromDay,
+  losing,
 }: {
   value: StepKindValue
   onChange: (v: StepKindValue) => void
+  /** It has logged occurrences: what it is can no longer change. */
+  locked?: boolean
+  onChangeFromDay?: () => void
+  /** What switching away would clear, said before it is cleared. */
+  losing?: string | null
 }) {
   const { save } = useFields(["medication_id", "activity"])
+  if (locked) {
+    // One click here once cleared the neomycin step's medication and left 17
+    // logged doses under an "activity" (2026-10-09).
+    return (
+      <p className="text-xs text-slate-500 sm:col-span-2">
+        A logged {value} — it keeps what it is.{" "}
+        {onChangeFromDay && (
+          <button type="button" className="text-indigo-700 hover:underline" onClick={onChangeFromDay}>
+            Change it from a day
+          </button>
+        )}
+      </p>
+    )
+  }
   return (
     <div className="sm:col-span-2">
       <Segmented
@@ -425,6 +467,9 @@ function StepKind({
         ]}
         value={value}
         onChange={(v: StepKindValue) => {
+          if (v === value) return
+          if (losing && !window.confirm(`Make this a${v === "activity" ? "n" : ""} ${v}? That clears ${losing}.`))
+            return
           onChange(v)
           // Clear the other kinds' columns; the server reads the kind off
           // what is left (`routers/routines.py`).
