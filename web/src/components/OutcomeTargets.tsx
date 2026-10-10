@@ -200,8 +200,8 @@ function TargetCard({
             }))}
         />
       )}
-      {/* Recorded where its reading comes from: the panel a measurement step
-          reads it through — the draw, the check-in — or else on its own. */}
+      {/* This measure on its own, with its sitting — the draw, the check-in
+          a measurement step reads it through — one tap away. */}
       <RecordSheet
         open={open === "record"}
         onClose={() => setOpen(null)}

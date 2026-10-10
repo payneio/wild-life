@@ -26,22 +26,55 @@ export function RecordSheet({
 }: {
   open: boolean
   onClose: () => void
+  /** One measure to record. With a panel too, this is the default and the
+   *  panel is offered — one rating need not open the whole check-in. */
   metricId?: string | null
+  /** The sitting this measure is read in, if any (a measurement step's). */
   panelId?: string | null
   /** The band an outcome asks for, said back after a single reading. */
   needs?: string
 }) {
+  // A measure is recorded on its own unless you ask for its sitting: "energy
+  // 6 today" is a reading in its own right, and sending it to twelve
+  // questions was the wrong default (2026-10-09). A panel with no single
+  // measure named — Today's check-in step — is the sitting.
+  const [whole, setWhole] = useState(false)
+  const sitting = !!panelId && (!metricId || whole)
   const panel = metricGroups.useGet(panelId ?? undefined).data as MetricGroup | undefined
-  const metric = metrics.useGet(panelId ? undefined : (metricId ?? undefined)).data as
-    | Metric
-    | undefined
-  const title = panel ? panel.name : metric ? `Record ${metric.name}` : "Record"
+  const metric = metrics.useGet(metricId ?? undefined).data as Metric | undefined
+  const close = () => {
+    setWhole(false)
+    onClose()
+  }
+  const title = sitting && panel ? panel.name : metric ? `Record ${metric.name}` : "Record"
   return (
-    <Sheet open={open} title={title} onClose={onClose}>
-      {panel ? (
-        <PanelSitting group={panel} onDone={onClose} />
+    <Sheet open={open} title={title} onClose={close}>
+      {sitting && panel ? (
+        <>
+          <PanelSitting group={panel} onDone={close} />
+          {metricId && (
+            <button
+              type="button"
+              className="text-xs text-indigo-700 hover:underline"
+              onClick={() => setWhole(false)}
+            >
+              Just {metric?.name ?? "this measure"}
+            </button>
+          )}
+        </>
       ) : metric ? (
-        <MetricReading metric={metric} needs={needs} onDone={onClose} />
+        <>
+          <MetricReading metric={metric} needs={needs} onDone={close} />
+          {panel && (
+            <button
+              type="button"
+              className="text-xs text-indigo-700 hover:underline"
+              onClick={() => setWhole(true)}
+            >
+              Record the whole {panel.name} instead
+            </button>
+          )}
+        </>
       ) : null}
     </Sheet>
   )
