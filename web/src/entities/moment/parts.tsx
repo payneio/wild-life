@@ -1,8 +1,9 @@
 import { useState } from "react"
 import { Bot, ChevronRight } from "lucide-react"
+import { MomentProse } from "@/components/MomentProse"
+import { Wrap } from "@/components/record/fields"
 import { RecordSection } from "@/components/record/Record"
 import { useField, useFields } from "@/components/record/context"
-import { recordFields } from "@/components/record/typed"
 import type { Moment } from "@/services/api/types"
 
 /**
@@ -14,8 +15,6 @@ import type { Moment } from "@/services/api/types"
  * differ in what leads. Extracted here rather than exported from either, because
  * whichever exported would be imported by the other and the cycle would be real.
  */
-
-const F = recordFields<Moment>()
 
 /**
  * When it is, said the way a person says it.
@@ -115,7 +114,7 @@ export function Description({ defaultOpen = false }: { defaultOpen?: boolean }) 
   if (!boilerplate) {
     return (
       <RecordSection columns={false}>
-        <F.Textarea field="body" label="Description" minRows={4} joinLines />
+        <Body label="Description" minRows={4} />
       </RecordSection>
     )
   }
@@ -130,8 +129,22 @@ export function Description({ defaultOpen = false }: { defaultOpen?: boolean }) 
         <ChevronRight size={13} className={open ? "rotate-90 transition" : "transition"} />
         Details from the invitation
       </button>
-      {open && <F.Textarea field="body" label="" minRows={4} joinLines />}
+      {open && <Body minRows={4} />}
     </RecordSection>
+  )
+}
+
+/**
+ * A moment's text, on its own record. Not `F.Textarea`: the text owns its
+ * mention links, so a save writes both (`MomentProse`). Lines join as standard
+ * markdown reads them, for journal text imported wrapped at a fixed width.
+ */
+export function Body({ label, minRows, placeholder }: { label?: string; minRows?: number; placeholder?: string }) {
+  const { row, save } = useFields(["body"])
+  return (
+    <Wrap label={label} full>
+      <MomentProse moment={row as unknown as Moment} save={save} minRows={minRows} placeholder={placeholder} joinLines />
+    </Wrap>
   )
 }
 

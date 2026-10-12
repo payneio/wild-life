@@ -11,7 +11,7 @@ import { isProse, KIND_LABEL } from "@/lib/moments"
 import { REGISTRY } from "@/services/api/registry"
 import { useEntityResolver } from "@/services/api/mentions"
 import { OccasionDetail } from "@/entities/moment/Occasion"
-import { Description, Provenance, When, WrittenBy } from "@/entities/moment/parts"
+import { Body, Description, Provenance, When, WrittenBy } from "@/entities/moment/parts"
 import { Fold } from "@/components/record/Fold"
 import type { Entity, EntityType, Moment, MomentLink, MomentRole } from "@/services/api/types"
 
@@ -207,7 +207,7 @@ function ProseDetail({
         <Involvement />
       </RecordSection>
       <RecordSection columns={false}>
-        <F.Textarea field="body" label="" minRows={8} placeholder="Write…" joinLines />
+        <Body minRows={8} placeholder="Write…" />
       </RecordSection>
       <When />
       <WrittenBy />

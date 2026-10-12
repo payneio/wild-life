@@ -141,7 +141,6 @@ export function TodayPage() {
                   here. Writing you have not categorised is not a moment at all —
                   it goes in the whiteboard (⌘⇧N) until you rewrite it. */}
               <MomentComposer
-                mode="create"
                 kind="reflection"
                 compact
                 placeholder="Jot an entry for today…"

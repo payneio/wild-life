@@ -4,7 +4,7 @@ import { AutoTextarea } from "@/components/AutoTextarea"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { MentionText } from "@/components/MentionText"
 import { Button, Field, Input } from "@/components/ui/primitives"
-import { asDay, dayOf, localInputToInstant, today } from "@/lib/date"
+import { asDay, localInputToInstant, today } from "@/lib/date"
 import type { Body } from "@/services/api/crud"
 import {
   mentionStartAt,
@@ -14,24 +14,14 @@ import {
   type MentionResult,
 } from "@/services/api/mentions"
 import {
-  momentImageToken,
   pendingImageToken,
-  uploadMomentImage,
   type PendingImage,
 } from "@/services/api/momentImages"
 import { HomePicker } from "@/components/graph/HomePicker"
-import { subjectOf } from "@/lib/moments"
-import type { EntityType, Moment, MomentKind, MomentLink } from "@/services/api/types"
+import type { EntityType, MomentKind, MomentLink } from "@/services/api/types"
 
 const BODY_CLS =
   "w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-
-/** The roles the composer owns. Anything else on a moment it edits — a
- *  `participant` matched from an invitation, a `place` from a visit — belongs to
- *  the surface that wrote it, and is carried through untouched: `PATCH /moments`
- *  reconciles links wholesale, so sending only what we manage would delete the
- *  rest. */
-const COMPOSED_ROLES = new Set(["subject", "mention"])
 
 /**
  * The one composer, for prose of any kind.
@@ -44,13 +34,13 @@ const COMPOSED_ROLES = new Set(["subject", "mention"])
  *
  * What the writer *is* asked is what the writing is about, which is a `subject`
  * link rather than a genre: an entry about a program concerns the program.
+ *
+ * It only creates. A moment already written is edited where it is read
+ * (`MomentProse`), and its date and filing on its own page.
  */
 export function MomentComposer({
   kind,
-  initial,
   onSubmit,
-  onCancel,
-  mode,
   autoFocus,
   focusSignal,
   compact,
@@ -58,16 +48,12 @@ export function MomentComposer({
   createLabel = "Post",
   defaultSubject = null,
 }: {
-  /** The act this surface creates. Ignored in edit mode — an act doesn't change
-   *  because you fixed a typo; re-filing it is what the About picker does. */
+  /** The act this surface creates. */
   kind: MomentKind
-  initial?: Moment | null
   /** Commit. **Return the write's promise** if you have one: the composer waits
    *  on it before clearing, so a rejected save leaves the writing in the box.
    *  Returning `void` keeps the old clear-immediately behaviour, which loses it. */
   onSubmit: (body: Body, pending: PendingImage[]) => void | Promise<unknown>
-  onCancel?: () => void
-  mode: "create" | "edit"
   autoFocus?: boolean
   /** Focus on demand: a changed value puts the cursor here. For a surface that
    *  wants to hand the writer over without owning the composer's ref — a record
@@ -75,26 +61,17 @@ export function MomentComposer({
   focusSignal?: number
   compact?: boolean
   placeholder?: string
-  /** Label for the create-mode submit button ("Post" in the journal, "Save" in the dock). */
+  /** Label for the submit button ("Post" in the journal, "Save" in the dock). */
   createLabel?: string
   /** Pre-filed: what a new moment here is about (a record's Log, say). */
   defaultSubject?: { type: EntityType; id: string } | null
 }) {
   const resolve = useEntityResolver()
-  const [title, setTitle] = useState(initial?.title ?? "")
-  // What the writing is *about*. Seeded from the row being edited: `PATCH`
-  // replaces links wholesale, so an unseeded picker would silently unfile every
-  // moment it touched.
-  const initialSubject = initial ? subjectOf(initial) : undefined
-  const [subject, setSubject] = useState<{ type: EntityType; id: string } | null>(
-    initialSubject
-      ? { type: initialSubject.entity_type, id: initialSubject.entity_id }
-      : defaultSubject,
-  )
-  const [day, setDay] = useState(
-    initial?.started_at ? dayOf(initial.started_at) : today(),
-  )
-  const [body, setBody] = useState(initial?.body ?? "")
+  const [title, setTitle] = useState("")
+  // What the writing is *about*.
+  const [subject, setSubject] = useState<{ type: EntityType; id: string } | null>(defaultSubject)
+  const [day, setDay] = useState(today())
+  const [body, setBody] = useState("")
   const [details, setDetails] = useState(false)
   const [preview, setPreview] = useState(false)
   const [pending, setPending] = useState<PendingImage[]>([])
@@ -113,22 +90,7 @@ export function MomentComposer({
     taRef.current?.focus()
   }, [focusSignal])
 
-  // Links this composer does not own, preserved verbatim across a save.
-  const foreignLinks = useMemo<MomentLink[]>(
-    () => (initial?.links ?? []).filter((l) => !COMPOSED_ROLES.has(l.role)),
-    [initial],
-  )
-
-  const [manual, setManual] = useState<MentionResult[]>(() => {
-    const inlineKeys = new Set(mergeLinks(initial?.body ?? "", []).map((r) => `${r.type}:${r.id}`))
-    return (initial?.links ?? [])
-      .filter((l) => l.role === "mention" && !inlineKeys.has(`${l.entity_type}:${l.entity_id}`))
-      .map((l) => ({
-        type: l.entity_type,
-        id: l.entity_id,
-        label: resolve(l.entity_type, l.entity_id) ?? "…",
-      }))
-  })
+  const [manual, setManual] = useState<MentionResult[]>([])
 
   const [mentionAt, setMentionAt] = useState<number | null>(null)
   const [chipPicker, setChipPicker] = useState(false)
@@ -161,18 +123,13 @@ export function MomentComposer({
     setTimeout(() => taRef.current?.focus(), 0)
   }
 
-  /** Attach an image: upload now if the moment already exists (edit), else hold
-   *  it as pending and let the parent upload it once the moment is created. */
-  async function attachImage(file: File) {
+  /** Attach an image: held as pending, and uploaded by the parent once the
+   *  moment exists. */
+  function attachImage(file: File) {
     if (!file.type.startsWith("image/")) return
-    if (mode === "edit" && initial?.id) {
-      const img = await uploadMomentImage(initial.id, file)
-      insertAtCursor(`\n\n${momentImageToken(img.id)}\n\n`)
-    } else {
-      const tmp = crypto.randomUUID()
-      setPending((p) => [...p, { tmp, file }])
-      insertAtCursor(`\n\n${pendingImageToken(tmp)}\n\n`)
-    }
+    const tmp = crypto.randomUUID()
+    setPending((p) => [...p, { tmp, file }])
+    insertAtCursor(`\n\n${pendingImageToken(tmp)}\n\n`)
   }
 
   function onPickImage(e: React.ChangeEvent<HTMLInputElement>) {
@@ -204,7 +161,7 @@ export function MomentComposer({
   }
 
   async function submit() {
-    if (mode === "create" && !body.trim()) return
+    if (!body.trim()) return
     if (busy) return
     // A reflection is writing turned inward, so it is about nothing else — one
     // carrying a subject is an observation wearing the wrong name, and the API
@@ -212,9 +169,8 @@ export function MomentComposer({
     // that reclassifies it. The surface still declares the kind; it just reads
     // the declaration off the writer's gesture instead of off a prop chosen
     // before there was anything to file.
-    const standing = mode === "create" ? kind : initial?.kind
     const refiled: MomentKind | null =
-      subject && standing === "reflection" ? "observation" : null
+      subject && kind === "reflection" ? "observation" : null
     const composed: MomentLink[] = [
       ...(subject
         ? [{ role: "subject" as const, entity_type: subject.type, entity_id: subject.id }]
@@ -240,11 +196,8 @@ export function MomentComposer({
         all_day: true,
         title: title || null,
         body,
-        links: [...composed, ...foreignLinks],
-        // Only on create: the surface declares the act once, and an edit that
-        // restated it would let a typo fix reclassify a reflection. The one
-        // exception is the re-filing above, which *is* the writer asking.
-          ...(mode === "create" ? { kind: refiled ?? kind } : refiled ? { kind: refiled } : {}),
+        links: composed,
+        kind: refiled ?? kind,
         },
         pending,
       )
@@ -255,16 +208,14 @@ export function MomentComposer({
     } finally {
       setBusy(false)
     }
-    if (mode === "create") {
-      setBody("")
-      setManual([])
-      setTitle("")
-      setPending([])
-      setDetails(false)
-      setPreview(false)
-      setSubject(defaultSubject)
-      setTimeout(() => taRef.current?.focus(), 0)
-    }
+    setBody("")
+    setManual([])
+    setTitle("")
+    setPending([])
+    setDetails(false)
+    setPreview(false)
+    setSubject(defaultSubject)
+    setTimeout(() => taRef.current?.focus(), 0)
   }
 
   function onKeyDown(e: React.KeyboardEvent) {
@@ -428,15 +379,12 @@ export function MomentComposer({
           </button>
         </div>
         <div className="flex items-center gap-2">
-          {mode === "edit" && onCancel && (
-            <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-          )}
           <span className="hidden text-xs text-slate-300 sm:inline">⌘⏎</span>
           <Button
             onClick={() => void submit()}
-            disabled={busy || (mode === "create" && !body.trim())}
+            disabled={busy || !body.trim()}
           >
-            {mode === "edit" ? "Save" : createLabel}
+            {createLabel}
           </Button>
         </div>
       </div>

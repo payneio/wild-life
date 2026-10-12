@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Link } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Pencil, Plus, Trash2 } from "lucide-react"
+import { ArrowDownRight, ArrowRight, ArrowUpRight, Plus, Trash2 } from "lucide-react"
 import { useFields } from "@/components/record/context"
 import { Sheet } from "@/components/Sheet"
 import { RecordSheet } from "@/components/RecordSheet"
@@ -48,7 +48,8 @@ const STATE: Record<string, [string, string]> = {
  * only when every target is, never an average (`api/docs/domain.md` →
  * Outcome). Each target says its own: band, latest reading, direction past the
  * metric's meaningful change, trend; and is recorded, changed or removed from
- * here.
+ * here. Its band is edited in place, from the band; a different metric is a
+ * different measure, so it is added rather than swapped in.
  */
 export function OutcomeTargets({ outcome }: { outcome: Outcome }) {
   // Registers the field for the coverage check; the list itself is read from
@@ -57,6 +58,8 @@ export function OutcomeTargets({ outcome }: { outcome: Outcome }) {
   const targets = (row.targets as Target[] | undefined) ?? []
   const { data: ev } = useOutcomeEvaluation(outcome.id)
   const [adding, setAdding] = useState(false)
+  // A measure just added opens on its band, the one thing it still needs.
+  const [fresh, setFresh] = useState<string | null>(null)
   const byTarget = new Map((ev?.targets ?? []).map((t) => [t.target_id, t]))
 
   return (
@@ -74,6 +77,7 @@ export function OutcomeTargets({ outcome }: { outcome: Outcome }) {
             target={t}
             ev={byTarget.get(t.id)}
             single={targets.length === 1}
+            fresh={t.id === fresh}
           />
         ))}
       </ul>
@@ -85,7 +89,13 @@ export function OutcomeTargets({ outcome }: { outcome: Outcome }) {
         <Plus size={12} /> {targets.length ? "Add a measure" : "Measure it by…"}
       </button>
       <Sheet open={adding} title="Add a measure" onClose={() => setAdding(false)}>
-        <TargetForm outcome={outcome} onDone={() => setAdding(false)} />
+        <AddTarget
+          outcome={outcome}
+          onDone={(id) => {
+            setAdding(false)
+            setFresh(id)
+          }}
+        />
       </Sheet>
     </section>
   )
@@ -111,18 +121,21 @@ function TargetCard({
   target,
   ev,
   single,
+  fresh,
 }: {
   outcome: Outcome
   target: Target
   ev: TargetEval | undefined
   single: boolean
+  fresh: boolean
 }) {
   const qc = useQueryClient()
   const metric = metrics.useGet(target.metric_id).data as Metric | undefined
   const series = useMetricSeries(target.metric_id).data ?? []
   // What was tried against the outcome, shaded under its readings (S16).
   const tried = useOutcomeCourses(outcome.id).data ?? []
-  const [open, setOpen] = useState<"record" | "edit" | null>(null)
+  const [open, setOpen] = useState<"record" | null>(null)
+  const [banding, setBanding] = useState(fresh)
   const band = formatBand(target.target_min, target.target_max)
   const said = ev ? STATE[ev.state] : undefined
   const dir = ev?.direction ? DIRECTION[ev.direction] : undefined
@@ -142,12 +155,14 @@ function TargetCard({
         >
           {metric?.name ?? "…"}
         </Link>
-        {band && (
-          <span className="text-xs text-slate-500">
-            {band}
-            {metric?.unit ? ` ${metric.unit}` : ""}
-          </span>
-        )}
+        <button
+          type="button"
+          aria-expanded={banding}
+          onClick={() => setBanding((v) => !v)}
+          className="rounded text-xs text-slate-500 hover:text-slate-800 hover:underline"
+        >
+          {band ? `${band}${metric?.unit ? ` ${metric.unit}` : ""}` : "set the band"}
+        </button>
         {said && <span className={cn("text-xs", said[1])}>{said[0]}</span>}
         {ev?.is_stale && ev.state !== "no_readings" && (
           <span className="text-xs text-amber-700">· stale</span>
@@ -161,14 +176,6 @@ function TargetCard({
           )}
           <button
             type="button"
-            title="Change"
-            onClick={() => setOpen("edit")}
-            className="rounded p-1 text-slate-400 hover:text-slate-700"
-          >
-            <Pencil size={13} />
-          </button>
-          <button
-            type="button"
             title="Remove"
             onClick={remove}
             className="rounded p-1 text-slate-300 hover:text-red-600"
@@ -177,6 +184,7 @@ function TargetCard({
           </button>
         </span>
       </div>
+      {banding && <BandEditor outcome={outcome} target={target} unit={metric?.unit} />}
       {ev?.latest_value != null && (
         <p className="text-xs text-slate-500">
           Last {ev.latest_value}
@@ -209,9 +217,6 @@ function TargetCard({
         panelId={ev?.panel_id ?? null}
         needs={band ?? undefined}
       />
-      <Sheet open={open === "edit"} title="Change this measure" onClose={() => setOpen(null)}>
-        <TargetForm outcome={outcome} target={target} onDone={() => setOpen(null)} />
-      </Sheet>
     </li>
   )
 }
@@ -224,35 +229,46 @@ function Direction({ said: [word, Icon, tone] }: { said: [string, typeof ArrowRi
   )
 }
 
-/** Choose a metric and the band it must be in; add or change a target. */
-function TargetForm({
-  outcome,
-  target,
-  onDone,
-}: {
-  outcome: Outcome
-  target?: Target
-  onDone: () => void
-}) {
+/** The band, each bound saved as you leave it — blank is unbounded. */
+function BandEditor({ outcome, target, unit }: { outcome: Outcome; target: Target; unit?: string | null }) {
+  const qc = useQueryClient()
+  const num = (v: string) => (v.trim() === "" ? null : Number(v))
+  const bound = (field: "target_min" | "target_max" | "baseline", placeholder: string) => (
+    <label className="flex items-center gap-1.5 text-xs text-slate-500">
+      {placeholder}
+      <Input
+        type="number"
+        inputMode="decimal"
+        className="w-24"
+        defaultValue={target[field] ?? ""}
+        onBlur={async (e) => {
+          const v = num(e.target.value)
+          if (v === target[field] || Number.isNaN(v)) return
+          await apiClient.patch(`/outcomes/${outcome.id}/targets/${target.id}`, { [field]: v })
+          void qc.invalidateQueries({ queryKey: ["outcomes"] })
+        }}
+      />
+      {unit && <span>{unit}</span>}
+    </label>
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {bound("target_min", "at least")}
+      {bound("target_max", "at most")}
+      {outcome.kind === "target" && bound("baseline", "started at")}
+    </div>
+  )
+}
+
+/** Choose the metric, and the measure exists; its band is set on it. */
+function AddTarget({ outcome, onDone }: { outcome: Outcome; onDone: (id: string) => void }) {
   const qc = useQueryClient()
   const all = (metrics.useList().data ?? []) as Metric[]
-  const [metricId, setMetricId] = useState(target?.metric_id ?? "")
-  const [lo, setLo] = useState(target?.target_min?.toString() ?? "")
-  const [hi, setHi] = useState(target?.target_max?.toString() ?? "")
-  const [base, setBase] = useState(target?.baseline?.toString() ?? "")
-  const num = (v: string) => (v.trim() === "" ? null : Number(v))
-  const save = async () => {
+  const add = async (metricId: string) => {
     if (!metricId) return
-    const body = {
-      metric_id: metricId,
-      target_min: num(lo),
-      target_max: num(hi),
-      baseline: outcome.kind === "target" ? num(base) : null,
-    }
-    if (target) await apiClient.patch(`/outcomes/${outcome.id}/targets/${target.id}`, body)
-    else await apiClient.post(`/outcomes/${outcome.id}/targets`, body)
+    const made = await apiClient.post<Target>(`/outcomes/${outcome.id}/targets`, { metric_id: metricId })
     void qc.invalidateQueries({ queryKey: ["outcomes"] })
-    onDone()
+    onDone(made.id)
   }
   return (
     <>
@@ -260,7 +276,7 @@ function TargetForm({
         A metric and the band it must stay in. For something no instrument reads, a rating
         you record yourself (1–10, say) is a metric too.
       </p>
-      <Select value={metricId} onChange={(e) => setMetricId(e.target.value)} aria-label="Metric">
+      <Select value="" onChange={(e) => void add(e.target.value)} aria-label="Metric">
         <option value="">Choose a metric…</option>
         {[...all]
           .sort((a, b) => a.name.localeCompare(b.name))
@@ -271,16 +287,6 @@ function TargetForm({
             </option>
           ))}
       </Select>
-      <div className="grid grid-cols-2 gap-2">
-        <Input type="number" inputMode="decimal" value={lo} onChange={(e) => setLo(e.target.value)} placeholder="At least" />
-        <Input type="number" inputMode="decimal" value={hi} onChange={(e) => setHi(e.target.value)} placeholder="At most" />
-      </div>
-      {outcome.kind === "target" && (
-        <Input type="number" inputMode="decimal" value={base} onChange={(e) => setBase(e.target.value)} placeholder="Started at (baseline)" />
-      )}
-      <Button disabled={!metricId} onClick={save}>
-        {target ? "Save" : "Add"}
-      </Button>
     </>
   )
 }

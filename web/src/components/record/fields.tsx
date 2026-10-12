@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { EntityRefField } from "@/components/graph/EntityRefField"
 import { RootField } from "@/components/graph/RootField"
 import { AttendeeEditor } from "@/components/calendar/AttendeeEditor"
-import { MentionText } from "@/components/MentionText"
+import { ProseEditor } from "@/components/ProseEditor"
+import { GHOST } from "@/components/record/styles"
 import { useField, useFields, useRecordRow } from "@/components/record/context"
 import { instantToLocalInput, localInputToInstant } from "@/lib/date"
 import { cn } from "@/lib/utils"
@@ -24,8 +25,6 @@ import { formatPhone, formatWhileTyping, toE164 } from "@/lib/phone"
  * checked against `keyof T`.
  */
 
-const GHOST =
-  "w-full rounded-md border border-transparent bg-transparent px-2 py-1 text-sm text-slate-800 transition placeholder:text-slate-300 hover:border-slate-200 focus:border-indigo-400 focus:bg-surface focus:outline-none focus:ring-2 focus:ring-indigo-100"
 
 function Label({ children }: { children: ReactNode }) {
   return (
@@ -33,7 +32,7 @@ function Label({ children }: { children: ReactNode }) {
   )
 }
 
-function Wrap({
+export function Wrap({
   label,
   full,
   children,
@@ -212,21 +211,12 @@ export function RecordPhone({
 }
 
 /**
- * Prose: rendered as markdown at rest, raw source while you're in it.
+ * Prose: rendered as markdown at rest, raw source while you're in it
+ * (`ProseEditor`).
  *
  * The one multi-line field — there is no raw variant, so a field cannot render
  * as markdown on one page and as source on the next (2026-10-12: a task's list
  * showed as hyphens while its plan, a field below, rendered).
- *
- * Not the read-mode/edit-mode toggle the architecture rejects — that one is a
- * record-level Edit button gating every field. Here the field is still edited
- * in place and autosaves on blur; clicking the prose puts you straight in the
- * text. The rendered form is simply what the field looks like when it isn't
- * focused, the same trade `NoteComposer` already makes.
- *
- * A newline is a line break, since Enter is how you made it. `joinLines` gives
- * standard markdown's reading instead, for moment bodies, which hold journal
- * text imported wrapped at a fixed width (`MentionText`).
  */
 export function RecordTextarea({
   field,
@@ -242,41 +232,15 @@ export function RecordTextarea({
   joinLines?: boolean
 }) {
   const { value, save } = useField(field)
-  const { draft, setDraft, focused, setFocused } = useDraft(value, asText)
   return (
     <Wrap label={label} full>
-      {focused ? (
-        <AutoGrow
-          value={draft}
-          minRows={minRows}
-          placeholder={placeholder ?? "—"}
-          className={cn(GHOST, "resize-none overflow-hidden leading-relaxed")}
-          autoFocus
-          onFocus={() => setFocused(true)}
-          onChange={setDraft}
-          onBlur={() => {
-            setFocused(false)
-            save(orNull(draft))
-          }}
-        />
-      ) : (
-        // Focusable in its own right, so the field is still reachable by keyboard
-        // rather than only by pointer.
-        <div
-          role="textbox"
-          tabIndex={0}
-          className={cn(GHOST, "cursor-text leading-relaxed")}
-          // A link or a mention in the text is followed, not edited.
-          onClick={(e) => !(e.target as HTMLElement).closest("a") && setFocused(true)}
-          onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
-        >
-          {draft.trim() ? (
-            <MentionText keepBreaks={!joinLines}>{draft}</MentionText>
-          ) : (
-            <span className="text-slate-400">{placeholder ?? "—"}</span>
-          )}
-        </div>
-      )}
+      <ProseEditor
+        value={asText(value)}
+        onSave={(t) => save(orNull(t))}
+        placeholder={placeholder}
+        minRows={minRows}
+        joinLines={joinLines}
+      />
     </Wrap>
   )
 }

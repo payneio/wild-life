@@ -1,13 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
-import { ChevronLeft, ChevronRight, Folder, Link2, Pencil, Trash2 } from "lucide-react"
+import { ChevronLeft, ChevronRight, Folder, Link2, Trash2 } from "lucide-react"
 import { Backlinks } from "@/components/Backlinks"
 import { ListToolbar } from "@/components/ListToolbar"
 import { MentionChip } from "@/components/MentionChip"
-import { MentionText } from "@/components/MentionText"
 import { MomentComposer } from "@/components/MomentComposer"
 import { Card, EmptyState } from "@/components/ui/primitives"
 import { Clamp } from "@/components/Clamp"
+import { MomentProse } from "@/components/MomentProse"
 import { useListFilter, type FilterDef, type ListConfig } from "@/lib/listFilter"
 import type { Body } from "@/services/api/crud"
 import {
@@ -95,7 +95,7 @@ const ProseEntry = memo(function ProseEntry({
   base,
   showKind,
   scope,
-  onEdit,
+  onSave,
   onDelete,
 }: {
   moment: Moment
@@ -105,7 +105,7 @@ const ProseEntry = memo(function ProseEntry({
    *  in a mixed timeline, where the act is the news. */
   showKind: boolean
   scope: Scope
-  onEdit: (id: string) => void
+  onSave: (id: string, body: Body) => void
   onDelete: (id: string) => void
 }) {
   const resolve = useEntityResolver()
@@ -126,7 +126,7 @@ const ProseEntry = memo(function ProseEntry({
           <span>{entryTime(moment)}</span>
         </div>
         {/* Reveal on hover for pointer devices; always visible on touch (no
-            hover) — otherwise entries can't be edited/deleted on mobile. */}
+            hover) — otherwise entries cannot be deleted on mobile. */}
         <div className="flex gap-0.5 opacity-100 transition [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100">
           <button
             className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
@@ -134,13 +134,6 @@ const ProseEntry = memo(function ProseEntry({
             onClick={() => navigate(`${base}/${moment.id}`)}
           >
             <Link2 size={14} />
-          </button>
-          <button
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            title="Edit"
-            onClick={() => onEdit(moment.id)}
-          >
-            <Pencil size={14} />
           </button>
           <button
             className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
@@ -168,9 +161,15 @@ const ProseEntry = memo(function ProseEntry({
 
       {moment.title && <h3 className="text-sm font-semibold text-slate-900">{moment.title}</h3>}
 
-      <Clamp open={focused}>
-        <MentionText>{moment.body || "_Empty entry._"}</MentionText>
-      </Clamp>
+      {/* Its words, edited where they are read; its title, date and filing on
+          its page, one click away by the permalink. */}
+      <MomentProse
+        moment={moment}
+        save={(b) => onSave(moment.id, b)}
+        placeholder="Empty entry."
+        joinLines
+        atRest={(r) => <Clamp open={focused}>{r}</Clamp>}
+      />
 
       <Involves moment={moment} scope={scope} />
 
@@ -408,13 +407,16 @@ export function Log({
   const update = moments.useUpdate()
   const remove = moments.useRemove()
 
-  const [editingId, setEditingId] = useState<string | null>(null)
   const focusedRef = useRef<HTMLDivElement>(null)
   const monthRefs = useRef<Record<number, HTMLDivElement | null>>({})
 
   // Stable handlers so memoized rows don't re-render on every keystroke/refetch.
   const removeMutate = remove.mutate
-  const handleEdit = useCallback((momentId: string) => setEditingId(momentId), [])
+  const updateMutate = update.mutate
+  const handleSave = useCallback(
+    (momentId: string, body: Body) => updateMutate({ id: momentId, body }),
+    [updateMutate],
+  )
   const handleDelete = useCallback(
     (momentId: string) => {
       if (confirm("Delete this entry?")) {
@@ -542,7 +544,6 @@ export function Log({
         {/* The kind is the surface's to declare: a log writes an observation
             about its subject, the Journal writes a reflection. Never asked. */}
         <MomentComposer
-          mode="create"
           autoFocus={autoFocus}
           focusSignal={focusSignal}
           kind={kind ?? "observation"}
@@ -639,27 +640,14 @@ export function Log({
                 </div>
                 {g.moments.map((n) => (
                   <div key={n.id} ref={n.id === id ? focusedRef : undefined}>
-                    {editingId === n.id ? (
-                      <Card className="p-3">
-                        <MomentComposer
-                          mode="edit"
-                          kind={n.kind}
-                          initial={n}
-                          onSubmit={(b: Body) => {
-                            update.mutate({ id: n.id, body: b })
-                            setEditingId(null)
-                          }}
-                          onCancel={() => setEditingId(null)}
-                        />
-                      </Card>
-                    ) : isProse(n.kind) ? (
+                    {isProse(n.kind) ? (
                       <ProseEntry
                         moment={n}
                         focused={n.id === id}
                         base={base}
                         showKind={showKind}
                         scope={about}
-                        onEdit={handleEdit}
+                        onSave={handleSave}
                         onDelete={handleDelete}
                       />
                     ) : (

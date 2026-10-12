@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { Check } from "lucide-react"
 import { MentionText } from "@/components/MentionText"
+import { MomentProse } from "@/components/MomentProse"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { RecordSection } from "@/components/record/Record"
@@ -119,70 +120,24 @@ export function CompleteSheet({
 }
 
 /**
- * How it went, under how it ended — the words of the act, editable after,
+ * How it went, under how it ended — the words of the act, edited in place,
  * since what you can say about an ending often comes later.
  */
 export function Resolution({ momentId, taskId }: { momentId: string; taskId: string }) {
   const moment = moments.useGet(momentId).data as Moment | undefined
   const update = moments.useUpdate()
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState("")
   if (!moment) return null
   const body = (moment.body ?? "").trim()
   // Its own completion, or an act that finished it from outside — the errand
   // that met three commitments (S14), whose words are its own, not this task's.
   const own = (moment.source_ref ?? "").startsWith(`task:${taskId}:`)
   if (!own) return body ? <div className="text-sm text-slate-600"><MentionText>{body}</MentionText></div> : null
-  if (editing)
-    return (
-      <div className="space-y-1">
-        <Textarea
-          autoFocus
-          rows={3}
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder="How did it actually go?"
-        />
-        <div className="flex gap-2">
-          <Button
-            size="sm"
-            onClick={() => {
-              update.mutate({ id: moment.id, body: { body: draft } })
-              setEditing(false)
-            }}
-          >
-            Save
-          </Button>
-          <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>
-            Cancel
-          </Button>
-        </div>
-      </div>
-    )
-  return body ? (
-    <div className="group text-sm text-slate-700">
-      <MentionText>{body}</MentionText>{" "}
-      <button
-        type="button"
-        className="text-xs text-slate-400 hover:text-slate-600"
-        onClick={() => {
-          setDraft(body)
-          setEditing(true)
-        }}
-      >
-        edit
-      </button>
-    </div>
-  ) : (
-    <button
-      type="button"
-      className="text-xs text-slate-500 hover:text-slate-700"
-      onClick={() => {
-        setDraft("")
-        setEditing(true)
-      }}
-    >
-      + How did it go?
-    </button>
+  return (
+    <MomentProse
+      moment={moment}
+      save={(b) => update.mutate({ id: moment.id, body: b })}
+      minRows={3}
+      placeholder="How did it go?"
+    />
   )
 }

@@ -298,3 +298,27 @@ export function mergeLinks(
   }
   return out
 }
+
+type LinkRef = { role: string; entity_type: EntityType; entity_id: string }
+
+/**
+ * A moment's links after its text changed from `before` to `after`.
+ *
+ * A mention is the text's: one typed in becomes a link, and one deleted from
+ * the text stops being one. A mention added as a chip, with nothing in the text
+ * to delete, stays; so does every other role, which the text does not own.
+ */
+export function relinkMentions<L extends LinkRef>(links: L[], before: string, after: string): LinkRef[] {
+  const key = (t: string, id: string) => `${t}:${id}`
+  const inline = new Set(parseMentions(before).map((r) => key(r.type, r.id)))
+  const kept: LinkRef[] = links.filter(
+    (l) => l.role !== "mention" || !inline.has(key(l.entity_type, l.entity_id)),
+  )
+  const seen = new Set(kept.filter((l) => l.role === "mention").map((l) => key(l.entity_type, l.entity_id)))
+  for (const r of parseMentions(after)) {
+    if (seen.has(key(r.type, r.id))) continue
+    seen.add(key(r.type, r.id))
+    kept.push({ role: "mention", entity_type: r.type, entity_id: r.id })
+  }
+  return kept
+}

@@ -45,7 +45,6 @@ function mount() {
       <MemoryRouter>
         <MomentComposer
           kind="reflection"
-          mode="create"
           onSubmit={() => {}}
           placeholder="What's on your mind?"
         />

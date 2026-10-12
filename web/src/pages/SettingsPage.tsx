@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Download, Save } from "lucide-react"
+import { Download } from "lucide-react"
 import { Button, Field, Input } from "@/components/ui/primitives"
 import { usePreference, useSetPreference } from "@/services/api/hooks"
 import { apiClient, ApiError } from "@/services/api/client"
@@ -67,8 +67,15 @@ export function SettingsPage() {
     if (data?.value) setPrefs({ ...DEFAULTS, ...data.value })
   }
 
+  // Each setting saves as it changes, like every other field: a page-level
+  // Save was the one place a change could be made and then lost by leaving
+  // (S43 — set once, never asked again).
+  const commit = (next: CalendarPrefs) => {
+    setPrefs(next)
+    setPref.mutate(next as unknown as Record<string, unknown>)
+  }
   const set = <K extends keyof CalendarPrefs>(key: K, value: CalendarPrefs[K]) =>
-    setPrefs((p) => ({ ...p, [key]: value }))
+    commit({ ...prefs, [key]: value })
 
   const toggleOption = (opt: string) =>
     set(
@@ -77,11 +84,6 @@ export function SettingsPage() {
         ? prefs.rsvp_options.filter((o) => o !== opt)
         : [...prefs.rsvp_options, opt],
     )
-
-  const save = () =>
-    setPref.mutate(prefs as unknown as Record<string, unknown>, {
-      onSuccess: () => showActionToast("Calendar settings saved"),
-    })
 
   const [exporting, setExporting] = useState(false)
   const exportData = async () => {
@@ -113,7 +115,10 @@ export function SettingsPage() {
     <div className="mx-auto max-w-2xl space-y-8 p-6">
       <div>
         <h1 className="text-xl font-semibold text-slate-900">Settings</h1>
-        <p className="text-sm text-slate-500">Calendar &amp; invitations</p>
+        <p className="text-sm text-slate-500" role="status">
+          Calendar &amp; invitations
+          {setPref.isPending ? " · saving…" : setPref.isError ? " · not saved" : setPref.isSuccess ? " · saved" : ""}
+        </p>
       </div>
 
       <section className="space-y-1 rounded-2xl border border-slate-200 bg-surface p-5">
@@ -159,16 +164,13 @@ export function SettingsPage() {
           <Input
             value={prefs.organizer_from}
             placeholder="you@example.com (defaults to your Proton address)"
-            onChange={(e) => set("organizer_from", e.target.value)}
+            onChange={(e) => setPrefs((p) => ({ ...p, organizer_from: e.target.value }))}
+            onBlur={() => {
+              if (prefs.organizer_from !== (data?.value?.organizer_from ?? DEFAULTS.organizer_from)) commit(prefs)
+            }}
           />
         </Field>
       </section>
-
-      <div className="flex justify-end">
-        <Button onClick={save} disabled={setPref.isPending}>
-          <Save size={14} /> {setPref.isPending ? "Saving…" : "Save"}
-        </Button>
-      </div>
 
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-surface p-5">
         <h2 className="text-sm font-semibold text-slate-800">Your data</h2>

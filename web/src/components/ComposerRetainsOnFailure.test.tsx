@@ -51,7 +51,6 @@ describe("prose that fails to save stays in the box", () => {
 
     mount(
       <MomentComposer
-        mode="create"
         kind="reflection"
         placeholder="Take notes…"
         createLabel="Save"
@@ -73,7 +72,6 @@ describe("prose that fails to save stays in the box", () => {
 
     mount(
       <MomentComposer
-        mode="create"
         kind="reflection"
         placeholder="Take notes…"
         createLabel="Save"
@@ -96,7 +94,6 @@ describe("prose that fails to save stays in the box", () => {
 
     mount(
       <MomentComposer
-        mode="create"
         kind="reflection"
         placeholder="Take notes…"
         createLabel="Save"

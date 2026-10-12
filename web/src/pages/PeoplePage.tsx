@@ -1,4 +1,4 @@
-import { formatAddress } from "@/lib/address"
+import { formatAddress, isAddressEmpty } from "@/lib/address"
 import { useMemo, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -12,9 +12,7 @@ import {
   KeyRound,
   Mail,
   MapPin,
-  Pencil,
   Phone,
-  Plus,
   Search,
   Trash2,
   X,
@@ -24,7 +22,11 @@ import { Backlinks } from "@/components/Backlinks"
 import { Log } from "@/components/Log"
 import { MergeDialog } from "@/components/MergeDialog"
 import { Avatar } from "@/components/AuthedImage"
-import { PersonForm } from "@/components/PersonForm"
+import { AddressRows } from "@/components/AddressRows"
+import { DateRows, ListInPlace, MethodRows, StringRows } from "@/components/ContactRows"
+import { QuickCreate } from "@/components/QuickCreate"
+import { RecordContext, type RecordCtx } from "@/components/record/context"
+import { recordFields } from "@/components/record/typed"
 import { StatusBadge } from "@/components/cells"
 import { EntityRef } from "@/components/graph/EntityRef"
 import {
@@ -33,12 +35,10 @@ import {
   Card,
   EmptyState,
   Input,
-  Modal,
   Select,
 } from "@/components/ui/primitives"
 import { usePersistentState } from "@/lib/persistentState"
 import { formatImportantDate } from "@/lib/date"
-import { formatDate } from "@/lib/utils"
 import { apiClient } from "@/services/api/client"
 import type { Body } from "@/services/api/crud"
 import {
@@ -48,7 +48,7 @@ import {
   useUploadPersonPhoto,
 } from "@/services/api/hooks"
 import type { ContactMethod, EntityType, Person } from "@/services/api/types"
-import { formatPhone, phoneDigits } from "@/lib/phone"
+import { formatPhone, formatWhileTyping, phoneDigits, toE164 } from "@/lib/phone"
 
 // --- birthday helpers -------------------------------------------------------
 interface BdayInfo {
@@ -327,152 +327,199 @@ function AssistantAccessSection({ person }: { person: Person }) {
 }
 
 // --- detail pane ------------------------------------------------------------
-function PersonDetail({
-  person,
-  onEdit,
-  onDelete,
-}: {
-  person: Person
-  onEdit: () => void
-  onDelete: () => void
-}) {
+const F = recordFields<Person>()
+
+/**
+ * A person, every field edited where it is read and saved as you leave it —
+ * the same as every other record. This page is bespoke (`ui-architecture.md` →
+ * Person), but an Edit button over a modal form was the one record-level
+ * read/edit toggle in the app, and the architecture declines exactly that
+ * (2026-10-12). The record field primitives bind through a context supplied
+ * here, since a person is not a registry record.
+ */
+function PersonDetail({ person, onDelete }: { person: Person; onDelete: () => void }) {
   const [merging, setMerging] = useState(false)
+  const update = people.useUpdate()
   const bday = birthdayInfo(person.birthday)
+  const ctx = useMemo<RecordCtx>(() => {
+    const saveMany = (body: Record<string, unknown>) => update.mutate({ id: person.id, body: body as Body })
+    return {
+      row: person as unknown as Record<string, unknown>,
+      save: (field, value) => saveMany({ [field]: value }),
+      saveMany,
+      register: () => {},
+    }
+    // `update` is a fresh object each render; the row is what actually varies.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [person])
+  const save = ctx.saveMany
 
   return (
-    <Card className="space-y-6 p-5">
-      <div className="flex items-start gap-4">
-        <PhotoControl person={person} />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold text-slate-900">
-            {person.name}
-            {person.nickname && (
-              <span className="ml-2 text-sm font-normal text-slate-400">
-                “{person.nickname}”
-              </span>
-            )}
-          </h2>
-          {person.job_title && (
-            <p className="text-sm text-slate-600">{person.job_title}</p>
-          )}
-          <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-400">
-            {person.relationship && <span>{person.relationship}</span>}
-            {person.preferred_contact && <span>prefers {person.preferred_contact}</span>}
+    <RecordContext.Provider value={ctx}>
+      <Card className="space-y-6 p-5">
+        <div className="flex items-start gap-4">
+          <PhotoControl person={person} />
+          <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
+            <F.Title field="name" placeholder="Name" />
+            <F.Text field="nickname" label="Nickname" />
+            <F.Text field="job_title" label="Job title" />
+            <F.Text field="relationship" label="Relationship" />
+            <F.Text field="role" label="Role" />
+            <F.Select field="preferred_contact" label="Prefers" options={["phone", "email", "text"]} />
           </div>
-          <div className="mt-2">
+          <div className="flex gap-1">
+            <Button variant="ghost" onClick={() => setMerging(true)} title="Merge duplicate">
+              <GitMerge size={14} />
+            </Button>
+            <Button variant="danger" onClick={onDelete} title="Delete">
+              <Trash2 size={14} />
+            </Button>
           </div>
         </div>
-        <div className="flex gap-1">
-          <Button variant="secondary" onClick={onEdit}>
-            <Pencil size={14} /> Edit
-          </Button>
-          <Button variant="ghost" onClick={() => setMerging(true)} title="Merge duplicate">
-            <GitMerge size={14} />
-          </Button>
-          <Button variant="danger" onClick={onDelete}>
-            <Trash2 size={14} />
-          </Button>
-        </div>
-      </div>
 
-      {merging && (
-        <MergeDialog
-          type="person"
-          survivor={{ id: person.id, label: person.name }}
-          onClose={() => setMerging(false)}
-        />
-      )}
+        {merging && (
+          <MergeDialog
+            type="person"
+            survivor={{ id: person.id, label: person.name }}
+            onClose={() => setMerging(false)}
+          />
+        )}
 
-      {/* Contact and Dates share the row the Log used to take half of; the Log
-          is a full-width band now, like it is on every other record. */}
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
-          {(person.phones.length > 0 ||
-            person.emails.length > 0 ||
-            person.addresses.length > 0 ||
-            person.websites.length > 0) && (
-            <Section title="Contact">
-              <div className="space-y-2">
-                <MethodList
-                  icon={<Phone size={14} />}
-                  rows={person.phones}
-                  href={(v) => `tel:${v.replace(/[^+\d]/g, "")}`}
-                  display={formatPhone}
-                />
-                <MethodList
-                  icon={<Mail size={14} />}
-                  rows={person.emails}
-                  href={(v) => `mailto:${v}`}
-                />
-                {/* Addresses no longer share the one-value ContactMethod shape,
-                    so they flatten for display rather than being one already. */}
-                <MethodList
-                  icon={<MapPin size={14} />}
-                  rows={person.addresses.map((a) => ({
-                    value: formatAddress(a),
-                    label: a.label ?? null,
-                  }))}
-                  href={(v) => `https://maps.google.com/?q=${encodeURIComponent(v)}`}
-                />
-                <MethodList
-                  icon={<Globe size={14} />}
-                  rows={person.websites.map((w) => ({ value: w, label: null }))}
-                  href={(v) => (v.startsWith("http") ? v : `https://${v}`)}
-                />
-              </div>
-            </Section>
-          )}
-
-          {(bday || person.important_dates.length > 0) && (
-            <Section title="Dates">
-              <ul className="space-y-1 text-sm">
-                {person.birthday && (
-                  <li className="flex items-center gap-2">
-                    <Cake size={14} className="text-slate-400" />
-                    {formatDate(person.birthday)}
-                    {bday?.age != null && (
-                      <span className="text-slate-400">(turns {bday.age})</span>
-                    )}
-                    {bday && bday.days <= 30 && (
-                      <Badge className="bg-pink-100 text-pink-700">
-                        {inDays(bday.days)}
-                      </Badge>
-                    )}
-                  </li>
+        <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2">
+          <Section title="Contact">
+            <div className="space-y-2">
+              <ListInPlace
+                value={person.phones}
+                seed={(rows) => rows.map((r) => ({ ...r, value: formatPhone(r.value) }))}
+                clean={(rows) =>
+                  rows.filter((r) => r.value.trim()).map((r) => ({ ...r, value: toE164(r.value) }))
+                }
+                onSave={(phones) => save({ phones })}
+                empty="Add a phone"
+                view={
+                  <MethodList
+                    icon={<Phone size={14} />}
+                    rows={person.phones}
+                    href={(v) => `tel:${v.replace(/[^+\d]/g, "")}`}
+                    display={formatPhone}
+                  />
+                }
+                editor={(rows, onChange) => (
+                  <MethodRows
+                    title="Phones"
+                    rows={rows}
+                    onChange={onChange}
+                    placeholder="(206) 555-0134"
+                    formatValue={formatWhileTyping}
+                    commitValue={toE164}
+                  />
                 )}
-                {person.important_dates.map((d, i) => (
-                  <li key={i} className="flex items-center gap-2 text-slate-600">
-                    <span className="text-slate-400">{d.label ?? "date"}:</span>
-                    {formatImportantDate(d.date)}
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
-      </div>
+              />
+              <ListInPlace
+                value={person.emails}
+                clean={(rows) => rows.filter((r) => r.value.trim())}
+                onSave={(emails) => save({ emails })}
+                empty="Add an email"
+                view={<MethodList icon={<Mail size={14} />} rows={person.emails} href={(v) => `mailto:${v}`} />}
+                editor={(rows, onChange) => (
+                  <MethodRows title="Emails" rows={rows} onChange={onChange} placeholder="name@example.com" />
+                )}
+              />
+              <ListInPlace
+                value={person.addresses}
+                clean={(rows) => rows.filter((a) => !isAddressEmpty(a))}
+                onSave={(addresses) => save({ addresses })}
+                empty="Add an address"
+                view={
+                  // Addresses no longer share the one-value ContactMethod shape,
+                  // so they flatten for display rather than being one already.
+                  <MethodList
+                    icon={<MapPin size={14} />}
+                    rows={person.addresses.map((a) => ({ value: formatAddress(a), label: a.label ?? null }))}
+                    href={(v) => `https://maps.google.com/?q=${encodeURIComponent(v)}`}
+                  />
+                }
+                editor={(rows, onChange) => <AddressRows rows={rows} onChange={onChange} />}
+              />
+              <ListInPlace
+                value={person.websites}
+                clean={(rows) => rows.filter((w) => w.trim())}
+                onSave={(websites) => save({ websites })}
+                empty="Add a website"
+                view={
+                  <MethodList
+                    icon={<Globe size={14} />}
+                    rows={person.websites.map((w) => ({ value: w, label: null }))}
+                    href={(v) => (v.startsWith("http") ? v : `https://${v}`)}
+                  />
+                }
+                editor={(rows, onChange) => (
+                  <StringRows title="Websites" rows={rows} onChange={onChange} placeholder="https://…" />
+                )}
+              />
+            </div>
+          </Section>
 
-      <Section title="Organizations">
-        <AffiliationsEditor personId={person.id} />
-      </Section>
+          <Section title="Dates">
+            <div className="space-y-2">
+              <div className="flex items-end gap-2">
+                <F.Date field="birthday" label="Birthday" />
+                {bday?.age != null && <span className="pb-1.5 text-sm text-slate-400">turns {bday.age}</span>}
+                {bday && bday.days <= 30 && (
+                  <Badge className="mb-1.5 bg-pink-100 text-pink-700">{inDays(bday.days)}</Badge>
+                )}
+              </div>
+              <ListInPlace
+                value={person.important_dates}
+                clean={(rows) => rows.filter((d) => d.date)}
+                onSave={(important_dates) => save({ important_dates })}
+                empty="Add a date"
+                view={
+                  <ul className="space-y-1 text-sm">
+                    {person.important_dates.map((d, i) => (
+                      <li key={i} className="flex items-center gap-2 text-slate-600">
+                        <span className="text-slate-400">{d.label ?? "date"}:</span>
+                        {formatImportantDate(d.date)}
+                      </li>
+                    ))}
+                  </ul>
+                }
+                editor={(rows, onChange) => <DateRows rows={rows} onChange={onChange} />}
+              />
+            </div>
+          </Section>
+        </div>
 
-      <Section title="Related">
-        <RelatedSection personId={person.id} />
-      </Section>
+        <Section title="As a provider">
+          <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
+            <F.Text field="specialty" label="Specialty" placeholder="e.g. Cardiology" />
+            <F.Text field="patient_id" label="Patient ID" />
+            <F.Text field="portal_url" label="Patient portal" placeholder="https://mychart…" full />
+          </div>
+        </Section>
 
-      <Section title="Assistant access">
-        <AssistantAccessSection person={person} />
-      </Section>
+        <Section title="Organizations">
+          <AffiliationsEditor personId={person.id} />
+        </Section>
 
-      {/* The same band every record carries, in the same place — a person's log
-          is the moments they are the subject of *or* were at, which is what
-          `TIMELINE_ROLES` means. The separate "Together" list this replaces was
-          the participant half of that query rendered twice: once here and once,
-          after this page was ported, inside the Log itself. */}
-      <Section title="Log">
-        <Log subject={{ type: "person", id: person.id }} base="/moments" />
-      </Section>
+        <Section title="Related">
+          <RelatedSection personId={person.id} />
+        </Section>
 
-      <Backlinks type="person" id={person.id} />
-    </Card>
+        <Section title="Assistant access">
+          <AssistantAccessSection person={person} />
+        </Section>
+
+        {/* The same band every record carries, in the same place — a person's log
+            is the moments they are the subject of *or* were at, which is what
+            `TIMELINE_ROLES` means. */}
+        <Section title="Log">
+          <Log subject={{ type: "person", id: person.id }} base="/moments" />
+        </Section>
+
+        <Backlinks type="person" id={person.id} />
+      </Card>
+    </RecordContext.Provider>
   )
 }
 
@@ -512,15 +559,12 @@ export function PeoplePage() {
   const { id } = useParams()
   const { data, isLoading } = people.useList()
   const create = people.useCreate()
-  const update = people.useUpdate()
   const remove = people.useRemove()
   const getOne = people.useGet(id)
 
   const [search, setSearch] = usePersistentState("people:q", "")
   const [relFilter, setRelFilter] = usePersistentState("people:rel", "")
   const [sort, setSort] = usePersistentState<"name" | "updated">("people:sort", "name")
-  const [editing, setEditing] = useState<Person | null>(null)
-  const [creating, setCreating] = useState(false)
 
   const rows = useMemo(() => data ?? [], [data])
 
@@ -558,18 +602,11 @@ export function PeoplePage() {
 
   const selected = rows.find((p) => p.id === id) ?? getOne.data ?? null
 
-  function submit(body: Body) {
-    if (editing) update.mutate({ id: editing.id, body })
-    else create.mutate(body, { onSuccess: (p) => navigate(`/people/${(p as Person).id}`) })
-    setEditing(null)
-    setCreating(false)
-  }
 
   const detail = selected ? (
     <PersonDetail
       key={selected.id}
       person={selected}
-      onEdit={() => setEditing(selected)}
       onDelete={() => {
         if (confirm(`Delete ${selected.name}?`)) {
           remove.mutate(selected.id)
@@ -588,9 +625,6 @@ export function PeoplePage() {
             {rows.length} contacts across your life and work
           </p>
         </div>
-        <Button onClick={() => setCreating(true)}>
-          <Plus size={16} /> New contact
-        </Button>
       </div>
 
       <BirthdayStrip list={rows} onPick={(p) => navigate(`/people/${p.id}`)} />
@@ -598,6 +632,14 @@ export function PeoplePage() {
       <div className="flex flex-col gap-4 lg:flex-row">
         <div className="lg:w-80 lg:shrink-0">
           <div className="space-y-2">
+            {/* A person is a name first; the rest is filled in on their page,
+                which opens — capture, not a form (`ui-architecture.md`). */}
+            <QuickCreate
+              placeholder="New contact — their name…"
+              onCreate={(name) =>
+                create.mutate({ name }, { onSuccess: (p) => navigate(`/people/${(p as Person).id}`) })
+              }
+            />
             <div className="relative">
               <Search
                 size={15}
@@ -684,24 +726,6 @@ export function PeoplePage() {
         </div>
       )}
 
-      {(creating || editing) && (
-        <Modal
-          title={editing ? `Edit ${editing.name}` : "New contact"}
-          onClose={() => {
-            setEditing(null)
-            setCreating(false)
-          }}
-        >
-          <PersonForm
-            initial={editing}
-            onSubmit={submit}
-            onCancel={() => {
-              setEditing(null)
-              setCreating(false)
-            }}
-          />
-        </Modal>
-      )}
     </div>
   )
 }
