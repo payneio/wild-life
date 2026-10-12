@@ -4,7 +4,6 @@ import {
   RecordCheckbox,
   RecordDate,
   RecordDateTime,
-  RecordMarkdown,
   RecordNumber,
   RecordPhone,
   RecordRef,
@@ -41,12 +40,7 @@ export function recordFields<T>() {
       label?: string
       placeholder?: string
       minRows?: number
-    }) => ReactNode,
-    Markdown: RecordMarkdown as (p: {
-      field: K
-      label?: string
-      placeholder?: string
-      minRows?: number
+      joinLines?: boolean
     }) => ReactNode,
     Number: RecordNumber as (p: { field: K; label?: string; placeholder?: string }) => ReactNode,
     Select: RecordSelect as (p: {

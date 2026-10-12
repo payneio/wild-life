@@ -115,7 +115,7 @@ export function Description({ defaultOpen = false }: { defaultOpen?: boolean }) 
   if (!boilerplate) {
     return (
       <RecordSection columns={false}>
-        <F.Markdown field="body" label="Description" minRows={4} />
+        <F.Textarea field="body" label="Description" minRows={4} joinLines />
       </RecordSection>
     )
   }
@@ -130,7 +130,7 @@ export function Description({ defaultOpen = false }: { defaultOpen?: boolean }) 
         <ChevronRight size={13} className={open ? "rotate-90 transition" : "transition"} />
         Details from the invitation
       </button>
-      {open && <F.Markdown field="body" label="" minRows={4} />}
+      {open && <F.Textarea field="body" label="" minRows={4} joinLines />}
     </RecordSection>
   )
 }

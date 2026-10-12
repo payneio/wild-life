@@ -33,7 +33,7 @@ export function TaskPlan({ taskId }: { taskId: string }) {
     )
   return (
     <RecordSection columns={false}>
-      <F.Markdown field="plan" label="Plan" minRows={6} placeholder="How you mean to do it — steps, a sketch, what to try first" />
+      <F.Textarea field="plan" label="Plan" minRows={6} placeholder="How you mean to do it — steps, a sketch, what to try first" />
       <PlanHistory taskId={taskId} />
     </RecordSection>
   )

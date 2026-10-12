@@ -211,39 +211,12 @@ export function RecordPhone({
   )
 }
 
-export function RecordTextarea({
-  field,
-  label,
-  placeholder,
-  minRows = 4,
-}: {
-  field: string
-  label?: string
-  placeholder?: string
-  minRows?: number
-}) {
-  const { value, save } = useField(field)
-  const { draft, setDraft, setFocused } = useDraft(value, asText)
-  return (
-    <Wrap label={label} full>
-      <AutoGrow
-        value={draft}
-        minRows={minRows}
-        placeholder={placeholder ?? "—"}
-        className={cn(GHOST, "resize-none overflow-hidden leading-relaxed")}
-        onFocus={() => setFocused(true)}
-        onChange={setDraft}
-        onBlur={() => {
-          setFocused(false)
-          save(orNull(draft))
-        }}
-      />
-    </Wrap>
-  )
-}
-
 /**
- * Long-form prose: rendered while at rest, raw source while you're in it.
+ * Prose: rendered as markdown at rest, raw source while you're in it.
+ *
+ * The one multi-line field — there is no raw variant, so a field cannot render
+ * as markdown on one page and as source on the next (2026-10-12: a task's list
+ * showed as hyphens while its plan, a field below, rendered).
  *
  * Not the read-mode/edit-mode toggle the architecture rejects — that one is a
  * record-level Edit button gating every field. Here the field is still edited
@@ -251,20 +224,22 @@ export function RecordTextarea({
  * text. The rendered form is simply what the field looks like when it isn't
  * focused, the same trade `NoteComposer` already makes.
  *
- * Worth it only where the text arrives formatted — an invite body, a journal
- * entry. Short scratch fields stay `RecordTextarea`, where swapping elements on
- * focus would be friction for text nobody marks up.
+ * A newline is a line break, since Enter is how you made it. `joinLines` gives
+ * standard markdown's reading instead, for moment bodies, which hold journal
+ * text imported wrapped at a fixed width (`MentionText`).
  */
-export function RecordMarkdown({
+export function RecordTextarea({
   field,
   label,
   placeholder,
   minRows = 4,
+  joinLines = false,
 }: {
   field: string
   label?: string
   placeholder?: string
   minRows?: number
+  joinLines?: boolean
 }) {
   const { value, save } = useField(field)
   const { draft, setDraft, focused, setFocused } = useDraft(value, asText)
@@ -291,11 +266,12 @@ export function RecordMarkdown({
           role="textbox"
           tabIndex={0}
           className={cn(GHOST, "cursor-text leading-relaxed")}
-          onClick={() => setFocused(true)}
-          onFocus={() => setFocused(true)}
+          // A link or a mention in the text is followed, not edited.
+          onClick={(e) => !(e.target as HTMLElement).closest("a") && setFocused(true)}
+          onFocus={(e) => e.target === e.currentTarget && setFocused(true)}
         >
           {draft.trim() ? (
-            <MentionText>{draft}</MentionText>
+            <MentionText keepBreaks={!joinLines}>{draft}</MentionText>
           ) : (
             <span className="text-slate-400">{placeholder ?? "—"}</span>
           )}

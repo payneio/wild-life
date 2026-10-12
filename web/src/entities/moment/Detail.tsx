@@ -207,7 +207,7 @@ function ProseDetail({
         <Involvement />
       </RecordSection>
       <RecordSection columns={false}>
-        <F.Markdown field="body" label="" minRows={8} placeholder="Write…" />
+        <F.Textarea field="body" label="" minRows={8} placeholder="Write…" joinLines />
       </RecordSection>
       <When />
       <WrittenBy />

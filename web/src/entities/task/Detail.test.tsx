@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it } from "vitest"
@@ -23,7 +24,20 @@ describe("TaskDetail", () => {
   it("shows the task's own values", () => {
     mount(<TaskDetail entity={TASK} onClose={() => {}} />)
     expect(screen.getByDisplayValue("Renew the passport")).toBeInTheDocument()
-    expect(screen.getByDisplayValue("Photos, form DS-82, cheque")).toBeInTheDocument()
+    expect(screen.getByText("Photos, form DS-82, cheque")).toBeInTheDocument()
+  })
+
+  // 2026-10-12: a description's list showed as hyphens while the plan below it
+  // rendered. Every prose field renders, and Enter is a line break.
+  it("renders prose fields as markdown, and edits the source in place", async () => {
+    const description = "Bring:\nthe cheque\n\n- photos\n- [the form](https://travel.state.gov)"
+    mount(<TaskDetail entity={{ ...TASK, description } as typeof TASK} onClose={() => {}} />)
+    expect(screen.getByText("photos").tagName).toBe("LI")
+    expect(screen.getByRole("link", { name: "the form" })).toBeInTheDocument()
+    expect(screen.getByText(/Bring:/).querySelector("br")).not.toBeNull()
+
+    await userEvent.setup().click(screen.getByText(/Bring:/))
+    expect(screen.getByDisplayValue(/- photos/)).toHaveFocus()
   })
 
   it("offers a move out of every status", () => {

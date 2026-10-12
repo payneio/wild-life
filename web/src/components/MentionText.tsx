@@ -1,5 +1,6 @@
 import { memo } from "react"
 import Markdown, { type Components } from "react-markdown"
+import remarkBreaks from "remark-breaks"
 import remarkGfm from "remark-gfm"
 import { AuthImage } from "@/components/AuthImage"
 import { MentionChip } from "@/components/MentionChip"
@@ -105,19 +106,33 @@ const COMPONENTS: Components = {
   },
 }
 
+const PLUGINS = [remarkGfm]
+const WITH_BREAKS = [remarkGfm, remarkBreaks]
+
 /**
  * Render a note body as markdown with clickable @-mention chips.
  *
  * Memoized on `children`: markdown parsing is expensive and a journal renders
  * many bodies at once, so skip the re-parse when a note's text is unchanged
  * (e.g. when a sibling note updates). `COMPONENTS` is a module constant, so the
- * only meaningful prop is the body string.
+ * only meaningful props are the body string and `keepBreaks`.
+ *
+ * `keepBreaks` renders a single newline as a line break. A field you type into
+ * means one by Enter; a moment body does not get it, because a third of the
+ * reflections were imported from journal files wrapped at a fixed width, where a
+ * newline is the wrapping and standard markdown's joining is the right reading.
  */
-export const MentionText = memo(function MentionText({ children }: { children: string }) {
+export const MentionText = memo(function MentionText({
+  children,
+  keepBreaks = false,
+}: {
+  children: string
+  keepBreaks?: boolean
+}) {
   return (
     <div className="text-sm text-slate-700 [overflow-wrap:anywhere]">
       <Markdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={keepBreaks ? WITH_BREAKS : PLUGINS}
         components={COMPONENTS}
         urlTransform={safeUrl}
       >
