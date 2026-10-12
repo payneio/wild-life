@@ -130,6 +130,19 @@ occurrence has none** — a thing that happened happened at a time.
 Scheduling is an attention claim, not a commitment one; the two are separate
 columns because they fail separately.
 
+**A task says what, how, and — once it ends — how it went, in three places.**
+*What* is to be accomplished is its description, and rarely changes. *How* you
+mean to do it is its plan: optional, rewritten as the work teaches you, the
+partial plan [Bratman](https://doi.org/10.2307/2185235) calls an intention and
+fills in as the means become clear. *How it actually went* is the words of the
+act that ended it — the completion's, as a withdrawal's *why* is its own — so it
+is on the timeline where the ending already is, and reopening the task takes it
+back. Kept apart, the three let the end be read against the plan, which is the
+whole of an [after-action review](https://en.wikipedia.org/wiki/After-action_review)
+and of Deming's *check*; folded into one notes field, as most task tools do, the
+comparison has nothing to compare. A plan is not deliberation (see *What this is
+not*): it is the route chosen, written after committing to it.
+
 **Outcome** — an intention that a *claim become true*, rather than that an act be
 performed. Satisfaction follows **monotonicity, not altitude**: a monotonic claim
 ("the paper is published") is satisfied at a moment and stays satisfied; a

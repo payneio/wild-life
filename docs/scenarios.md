@@ -336,6 +336,17 @@ nothing said.
 *Guards:* a course ended by editing its end date, where "finished" and "gave up"
 are the same row.
 
+**S56 · How did it actually go?** Laptop, the end of a task you planned: what it
+was for, how you meant to do it — rewritten twice as you went — and now it is
+done.
+*Must work:* finish it with the plan in view, say how it actually went in the
+same act, and have that land on the timeline as the finishing of it; a year
+later read what, how, and how it went apart, and see that the plan changed.
+Finishing a small task with nothing to say stays one tap.
+*Guards:* a single notes field where the plan is overwritten by the outcome, and
+a resolution kept apart from the act that ended the task, which outlives a
+reopening.
+
 **S55 · Running a course you've run before.** The botanical protocol worked last
 spring; the methane is back.
 *Must work:* start it again from a day, in one act, from the effort's page — its
@@ -483,7 +494,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Journal, Log band, composers, mentions, images | S3, S4, S5, S9 |
 | Today | S6 |
 | Timeline, moments, backlinks | S7, S8, S25 |
-| Tasks: create, schedule, bound, rank, block | S10–S14 |
+| Tasks: create, schedule, bound, rank, block, plan, resolve | S10–S14, S56 |
 | Areas, Efforts | S9, S16, S20, S45, S49, S51 |
 | Outcomes, targets, means-end | S15, S16, S18, S19, S53 |
 | Reviews, review dashboard | S17, S18, S20, S45 |
