@@ -93,8 +93,9 @@ export function ProseEditor({
         role="textbox"
         tabIndex={0}
         className={cn(GHOST, "cursor-text leading-relaxed", className)}
-        // A link or a mention in the text is followed, not edited.
-        onClick={(e) => !(e.target as HTMLElement).closest("a") && begin()}
+        // A link or a mention in the text is followed, and a control around it
+        // — a Log entry's "Show more" — is pressed; neither is a request to edit.
+        onClick={(e) => !(e.target as HTMLElement).closest("a,button") && begin()}
         onFocus={(e) => e.target === e.currentTarget && begin()}
       >
         {/* The draft, not the value: what you just wrote, until the server's

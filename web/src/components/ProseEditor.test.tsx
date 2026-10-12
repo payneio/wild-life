@@ -47,6 +47,29 @@ describe("ProseEditor", () => {
     expect(document.querySelector("textarea")).toBeNull()
   })
 
+  // 2026-10-12: "Show more" on a long Log entry opened the editor instead of
+  // the rest of the entry.
+  it("lets a control around the text be pressed without editing", async () => {
+    const more = vi.fn()
+    mount(
+      <ProseEditor
+        value="a long entry"
+        onSave={() => {}}
+        atRest={(r) => (
+          <>
+            {r}
+            <button type="button" onClick={more}>
+              Show more
+            </button>
+          </>
+        )}
+      />,
+    )
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show more" }))
+    expect(more).toHaveBeenCalled()
+    expect(document.querySelector("textarea")).toBeNull()
+  })
+
   it("completes @ where asked, and stays in the text while you choose", async () => {
     const user = userEvent.setup()
     const onSave = vi.fn()
