@@ -1,6 +1,7 @@
 import { Record, RecordSection } from "@/components/record/Record"
 import { recordFields } from "@/components/record/typed"
 import { TaskEndingLine } from "@/components/TaskEnding"
+import { TaskPlan } from "@/components/TaskPlan"
 import { Serves } from "@/components/Serves"
 import { TaskWork } from "@/entities/task/Work"
 import { REGISTRY } from "@/services/api/registry"
@@ -50,9 +51,11 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         </>
       }
     >
+      {/* What, then how (S56). How it went is under the ending, above. */}
       <RecordSection>
-        <F.Textarea field="description" label="Description" />
+        <F.Textarea field="description" label="Description" placeholder="What is to be accomplished" />
       </RecordSection>
+      <TaskPlan taskId={entity.id} />
     </Record>
   )
 }

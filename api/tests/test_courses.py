@@ -399,3 +399,47 @@ def test_a_lapsing_practice_reaches_the_review_whatever_its_kind(
         )
     finally:
         place.sweep()
+
+
+def test_a_task_says_what_how_and_how_it_went(
+    client: TestClient, auth_headers: dict, require_db: None
+) -> None:
+    """S56: the plan is its own field; how it went is the completion's words,
+    on the timeline with the finishing, and gone again when it is reopened."""
+    h = auth_headers
+    place = _Place(client, h, "plan")
+    try:
+        task = _post(
+            client,
+            h,
+            "/tasks",
+            title=f"{MARK} fix the gate",
+            description="The gate sticks",
+            plan="Plane the bottom edge",
+            effort_id=place.effort["id"],
+        )
+        assert (task["description"], task["plan"]) == (
+            "The gate sticks",
+            "Plane the bottom edge",
+        )
+        done = _post(
+            client,
+            h,
+            f"/tasks/{task['id']}/complete",
+            resolution="Hinge was loose; tightened it",
+        )
+        assert done["ending"] == "discharged"
+        moment = client.get(f"/moments/{done['ended_by']}", headers=h).json()
+        assert (moment["kind"], moment["body"]) == (
+            "completion",
+            "Hinge was loose; tightened it",
+        )
+        assert done["plan"] == "Plane the bottom edge"  # the plan stands beside it
+
+        _post(client, h, f"/tasks/{task['id']}/reopen")
+        r = client.get(f"/moments/{done['ended_by']}", headers=h)
+        assert r.status_code == 404, (
+            "a reopened task's resolution goes with its completion"
+        )
+    finally:
+        place.sweep()

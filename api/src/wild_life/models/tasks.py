@@ -39,6 +39,10 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
 
     title: Mapped[str] = mapped_column(Text, nullable=False)
     description: Mapped[str | None] = mapped_column(Text)
+    # How you mean to do it — optional, rewritten as the work teaches you; the
+    # description says what. How it actually went is the words of the act
+    # that ended it, not a column (`api/docs/domain.md` → Task; S56).
+    plan: Mapped[str | None] = mapped_column(Text)
     # Where an *open* task stands: `planned` or `in_progress`. An attention
     # claim, not an ending — a task ends by an act (`Task.ending`), and keeps
     # the status it had when it did.

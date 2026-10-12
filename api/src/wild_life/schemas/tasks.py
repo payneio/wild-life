@@ -26,6 +26,8 @@ class TaskCreate(BaseModel):
     generated_by_moment_id: uuid.UUID | None = None
     title: str
     description: str | None = None
+    #: How you mean to do it (`models.tasks`).
+    plan: str | None = None
     status: TaskStatus = "planned"
     # Stored as one scope reference; accepted either way. A client saying
     # `effort_id` is saying the natural thing, and `_file_under_one_parent`
@@ -69,6 +71,8 @@ class TaskMove(BaseModel):
 class TaskUpdate(BaseModel):
     title: str | None = None
     description: str | None = None
+    #: How you mean to do it (`models.tasks`).
+    plan: str | None = None
     status: TaskStatus | None = None
     # Stored as one scope reference; accepted either way. A client saying
     # `effort_id` is saying the natural thing, and `_file_under_one_parent`
@@ -96,6 +100,7 @@ class TaskUpdate(BaseModel):
 class TaskRead(Entity):
     title: str
     description: str | None
+    plan: str | None
     status: TaskStatus
     scope_type: ScopeType | None
     scope_id: uuid.UUID | None
@@ -132,6 +137,10 @@ class TaskComplete(BaseModel):
 
     at: datetime | None = None
     by: uuid.UUID | None = None
+    #: How it actually went — the completion's own words, on the timeline
+    #: where the ending is (S56). Only for a completion that is its own act:
+    #: one moment that finished three tasks has words of its own.
+    resolution: str | None = None
 
 
 class TaskDrop(BaseModel):

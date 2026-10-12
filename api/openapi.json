@@ -12700,6 +12700,17 @@
               }
             ],
             "title": "By"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
           }
         },
         "title": "TaskComplete",
@@ -12805,6 +12816,17 @@
               }
             ],
             "title": "Not Before"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
           },
           "position": {
             "anyOf": [
@@ -13117,6 +13139,17 @@
             ],
             "title": "Not Before"
           },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
+          },
           "position": {
             "title": "Position",
             "type": "number"
@@ -13239,6 +13272,7 @@
           "updated_at",
           "title",
           "description",
+          "plan",
           "status",
           "scope_type",
           "scope_id",
@@ -13355,6 +13389,17 @@
               }
             ],
             "title": "Not Before"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan"
           },
           "position": {
             "anyOf": [
@@ -23903,7 +23948,7 @@
     },
     "/tasks/{item_id}/complete": {
       "post": {
-        "description": "Finish a task.",
+        "description": "Finish a task \u2014 with, if there is something to say, how it actually\nwent: the completion's own words (S56).",
         "operationId": "tasks_complete",
         "parameters": [
           {

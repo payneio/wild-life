@@ -12,6 +12,7 @@ import { AssignmentBar } from "@/components/AssignmentBar"
 import { InHeader } from "@/components/record/Record"
 import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
+import { CompleteSheet } from "@/components/TaskPlan"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
 import { Sheet } from "@/components/Sheet"
 import { TaskBlockers } from "@/components/TaskBlockers"
@@ -53,6 +54,7 @@ type Act =
   | "handoff"
   | "move"
   | "course"
+  | "complete"
   | "estimate"
   | "priority"
   | "drop"
@@ -64,6 +66,7 @@ const MORE: [Act, string][] = [
   ["handoff", "Hand off…"],
   ["move", "Move to…"],
   ["course", "Part of a course…"],
+  ["complete", "Complete with a note…"],
   ["estimate", "Estimate"],
   ["priority", "Priority"],
   ["drop", "Drop"],
@@ -201,12 +204,18 @@ export function TaskWork({ task }: { task: Task }) {
           </Button>
         ) : (
           <>
+            {/* With a plan, finishing reads the end against it (S56); with
+                none, it stays one tap — "Complete with a note…" is in ⋯. */}
             <Button
               size="sm"
               disabled={act.isPending}
-              onClick={() => act.mutate({ act: "complete", id: task.id })}
+              onClick={() =>
+                (task.plan ?? "").trim()
+                  ? setOpen("complete")
+                  : act.mutate({ act: "complete", id: task.id })
+              }
             >
-              <Check size={14} /> Complete
+              <Check size={14} /> Complete{(task.plan ?? "").trim() ? "…" : ""}
             </Button>
             <Button
               variant="secondary"
@@ -223,7 +232,7 @@ export function TaskWork({ task }: { task: Task }) {
         )}
         <InHeader>
           <MoreActs
-            items={MORE.filter(([a]) => !(ended && a === "drop")).map(
+            items={MORE.filter(([a]) => !(ended && (a === "drop" || a === "complete"))).map(
               ([a, label]) => [label, go(a)] as [string, () => void],
             )}
           />
@@ -262,6 +271,8 @@ export function TaskWork({ task }: { task: Task }) {
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
         <F.Checkbox field="acceptance_required" label="Requires acceptance" />
       </Sheet>
+
+      <CompleteSheet task={task} open={open === "complete"} onClose={close} />
 
       <Sheet open={open === "course"} title="Part of a course" onClose={close}>
         <F.Ref field="protocol_id" label="Course" lookup="protocol" />

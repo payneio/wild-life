@@ -2905,7 +2905,8 @@ export interface paths {
         put?: never;
         /**
          * Complete Task
-         * @description Finish a task.
+         * @description Finish a task — with, if there is something to say, how it actually
+         *     went: the completion's own words (S56).
          */
         post: operations["tasks_complete"];
         delete?: never;
@@ -6849,6 +6850,8 @@ export interface components {
             at?: Instant | null;
             /** By */
             by?: string | null;
+            /** Resolution */
+            resolution?: string | null;
         };
         /** TaskCreate */
         TaskCreate: {
@@ -6873,6 +6876,8 @@ export interface components {
             generated_by_moment_id?: string | null;
             /** Not Before */
             not_before?: CalendarDay | null;
+            /** Plan */
+            plan?: string | null;
             /** Position */
             position?: number | null;
             /**
@@ -6971,6 +6976,8 @@ export interface components {
             id: string;
             /** Not Before */
             not_before: CalendarDay | null;
+            /** Plan */
+            plan: string | null;
             /** Position */
             position: number;
             /**
@@ -7026,6 +7033,8 @@ export interface components {
             estimated_minutes?: number | null;
             /** Not Before */
             not_before?: CalendarDay | null;
+            /** Plan */
+            plan?: string | null;
             /** Position */
             position?: number | null;
             /** Priority */

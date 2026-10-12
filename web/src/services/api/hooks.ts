@@ -866,7 +866,7 @@ export function useLogStep() {
 // one (`api/docs/domain.md` -> *Endings are acts*). Each writes a moment, so the
 // timeline and every Log refresh with the task.
 export type TaskAct =
-  | { act: "complete"; id: string; at?: Instant; by?: string }
+  | { act: "complete"; id: string; at?: Instant; by?: string; resolution?: string | null }
   | { act: "drop"; id: string; cause: DropCause; why?: string; at?: Instant }
   | { act: "reopen"; id: string }
 

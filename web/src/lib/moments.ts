@@ -211,6 +211,12 @@ export function describeMoment(
   m: Moment,
   resolve: (type: EntityType, id: string) => string | undefined,
 ): string {
+  // An ending says what ended and, when there is something to say, how it
+  // went — the completion's words on the line the finishing already has (S56).
+  if (m.title && (m.kind === "completion" || m.kind === "withdrawal")) {
+    const said = firstLine(m.body)
+    return said ? `${m.title} — ${said}` : m.title
+  }
   if (m.title) return m.title
   const subject = subjectOf(m)
   const name = subject ? resolve(subject.entity_type, subject.entity_id) : undefined

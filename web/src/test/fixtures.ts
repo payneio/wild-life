@@ -41,6 +41,7 @@ export const TASK: Task = {
   ...BASE,
   title: "Renew the passport",
   description: "Photos, form DS-82, cheque",
+  plan: "Photos at the pharmacy, then post the form",
   status: "planned",
   priority: "high",
   // Rank among siblings — set by the API, never left unset.

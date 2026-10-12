@@ -55,6 +55,12 @@ describe("describeMoment", () => {
     expect(describeMoment(dose, () => "Ezetimibe")).toBe("Ezetimibe · 10 mg")
   })
 
+  it("says how an ending went, on the line it already has", () => {
+    const done = m({ kind: "completion", title: "Fix the gate", body: "Hinge was loose; tightened it" })
+    expect(describeMoment(done, resolve)).toBe("Fix the gate — Hinge was loose; tightened it")
+    expect(describeMoment(m({ kind: "completion", title: "Fix the gate" }), resolve)).toBe("Fix the gate")
+  })
+
   it("says what was paused, and why", () => {
     const pause = m({ kind: "pause", body: "travelling" })
     expect(describeMoment(pause, () => "Gut motility protocol")).toBe(

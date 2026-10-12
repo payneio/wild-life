@@ -407,7 +407,8 @@ async def complete_task(
     session: AsyncSession = Depends(get_session),
     identity: Identity = Depends(current_identity),
 ) -> Task:
-    """Finish a task."""
+    """Finish a task — with, if there is something to say, how it actually
+    went: the completion's own words (S56)."""
     task = await _task_to_end(session, item_id, identity)
     if task.ending == "discharged" and payload.by in (None, task.ended_by):
         return task
@@ -417,7 +418,14 @@ async def complete_task(
         if act is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Moment not found")
         at = act.started_at
-    await end_task(session, task, "discharges", at=at, by=payload.by)
+    if payload.by is not None and payload.resolution:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="a moment that finished this has words of its own; write there",
+        )
+    await end_task(
+        session, task, "discharges", at=at, by=payload.by, why=payload.resolution
+    )
     await session.flush()
     await session.refresh(task)
     return task
