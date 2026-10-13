@@ -1,13 +1,10 @@
 import { useState } from "react"
-import { Check } from "lucide-react"
 import { MentionText } from "@/components/MentionText"
 import { MomentProse } from "@/components/MomentProse"
 import { useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { RecordSection } from "@/components/record/Record"
-import { Sheet } from "@/components/Sheet"
-import { Button, Textarea } from "@/components/ui/primitives"
-import { moments, useTaskAct } from "@/services/api/hooks"
+import { moments } from "@/services/api/hooks"
 import { useEntityHistory, versionsOf } from "@/services/api/history"
 import type { Moment, Task } from "@/services/api/types"
 
@@ -15,26 +12,13 @@ const F = recordFields<Task>()
 
 /**
  * How you mean to do it — beside what (the description) and before how it went
- * (the completion's words). Optional: a task with nothing to plan shows only a
- * quiet "+ Plan", and one with a plan gives it room to be worked in (S56).
+ * (the completion's words), all three always on the page, so each is worked on
+ * when you have something to say rather than unlocked first (S56; 2026-10-13).
  */
 export function TaskPlan({ taskId }: { taskId: string }) {
-  const { row } = useFields(["plan"])
-  const [adding, setAdding] = useState(false)
-  const plan = String(row.plan ?? "")
-  if (!plan.trim() && !adding)
-    return (
-      <button
-        type="button"
-        onClick={() => setAdding(true)}
-        className="rounded-full border border-dashed border-slate-200 px-2.5 py-1 text-xs text-slate-500 hover:border-slate-300 hover:text-slate-700"
-      >
-        + Plan
-      </button>
-    )
   return (
     <RecordSection columns={false}>
-      <F.Textarea field="plan" label="Plan" minRows={6} placeholder="How you mean to do it — steps, a sketch, what to try first" />
+      <F.Textarea field="plan" label="Plan" minRows={3} placeholder="How you mean to do it — steps, a sketch, what to try first" />
       <PlanHistory taskId={taskId} />
     </RecordSection>
   )
@@ -62,67 +46,33 @@ function PlanHistory({ taskId }: { taskId: string }) {
 }
 
 /**
- * Finish a task with the plan in view, and say how it actually went (S56) —
- * the completion's own words, on the timeline where the finishing is. The
- * after-action review in one sheet: what you meant, beside what happened.
+ * How it went: the words of the act that ended the task (S56), so they sit on
+ * the timeline with the finishing, and a reopening takes them back. Shown
+ * before then too, saying where they will go — there is no act yet to hold
+ * them, and a column holding them meanwhile would be a second writer of what
+ * the ending says.
  */
-export function CompleteSheet({
-  task,
-  open,
-  onClose,
-}: {
-  task: Task
-  open: boolean
-  onClose: () => void
-}) {
-  const act = useTaskAct()
-  const [note, setNote] = useState("")
-  const log = useEntityHistory(open ? task.id : null).data ?? []
-  const versions = versionsOf(log, "plan")
-  const plan = (task.plan ?? "").trim()
+export function TaskResult() {
+  const { row } = useFields(["ending", "ended_by"])
+  const by = row.ended_by as string | null
   return (
-    <Sheet open={open} title="Complete" onClose={onClose}>
-      {plan && (
-        <div className="space-y-1">
-          <div className="text-xs font-medium text-slate-500">
-            The plan
-            {versions.length > 1 && ` — rewritten ${versions.length - 1} time${versions.length === 2 ? "" : "s"}`}
-          </div>
-          <div className="max-h-48 overflow-y-auto rounded border border-slate-100 p-2 text-sm text-slate-600">
-            <MentionText>{plan}</MentionText>
-          </div>
+    <RecordSection columns={false}>
+      <div className="sm:col-span-2">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-slate-400">How it went</div>
+        <div className="mt-0.5">
+          {by ? (
+            <Resolution momentId={by} taskId={String(row.id)} />
+          ) : (
+            <p className="px-2 py-1 text-sm text-slate-400">Once it is done — complete it, then write here.</p>
+          )}
         </div>
-      )}
-      <Textarea
-        value={note}
-        onChange={(e) => setNote(e.target.value)}
-        rows={4}
-        placeholder="How did it actually go? (optional)"
-      />
-      <Button
-        disabled={act.isPending}
-        onClick={() =>
-          act.mutate(
-            { act: "complete", id: task.id, resolution: note.trim() || null },
-            {
-              onSuccess: () => {
-                setNote("")
-                onClose()
-              },
-            },
-          )
-        }
-      >
-        <Check size={14} /> Complete
-      </Button>
-    </Sheet>
+      </div>
+    </RecordSection>
   )
 }
 
-/**
- * How it went, under how it ended — the words of the act, edited in place,
- * since what you can say about an ending often comes later.
- */
+/** The ending act's words, edited in place, since what you can say about an
+ *  ending often comes later. */
 export function Resolution({ momentId, taskId }: { momentId: string; taskId: string }) {
   const moment = moments.useGet(momentId).data as Moment | undefined
   const update = moments.useUpdate()
@@ -131,7 +81,14 @@ export function Resolution({ momentId, taskId }: { momentId: string; taskId: str
   // Its own completion, or an act that finished it from outside — the errand
   // that met three commitments (S14), whose words are its own, not this task's.
   const own = (moment.source_ref ?? "").startsWith(`task:${taskId}:`)
-  if (!own) return body ? <div className="text-sm text-slate-600"><MentionText>{body}</MentionText></div> : null
+  if (!own)
+    return body ? (
+      <div className="px-2 py-1 text-sm text-slate-600">
+        <MentionText>{body}</MentionText>
+      </div>
+    ) : (
+      <p className="px-2 py-1 text-sm text-slate-400">Ended by another act, which said nothing.</p>
+    )
   return (
     <MomentProse
       moment={moment}

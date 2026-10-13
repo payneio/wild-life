@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom"
 import { CircleCheck, CircleX } from "lucide-react"
 import { useFields } from "@/components/record/context"
-import { Resolution } from "@/components/TaskPlan"
 import { formatDay, type Instant } from "@/lib/date"
 import { routeFor } from "@/services/api/routes"
 import type { EndingCause } from "@/services/api/types"
@@ -47,8 +46,6 @@ export function TaskEndingLine() {
         label
       )}
     </p>
-    {/* How it went — the ending act's own words (S56). */}
-    {by && <Resolution momentId={by} taskId={String(row.id)} />}
     </div>
   )
 }

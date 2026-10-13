@@ -7,14 +7,31 @@ import { TASK } from "@/test/fixtures"
 import type { Entity } from "@/services/api/types"
 
 /**
- * S56: a task says what, how, and how it went. With a plan, finishing opens
- * the plan beside "how did it actually go?"; without one it stays one tap.
+ * S56: a task says what, how, and how it went — all three always on its page
+ * (2026-10-13), finishing in one tap, and how it went written into the
+ * completion it made.
  */
 
 const { acts } = vi.hoisted(() => ({ acts: [] as Record<string, unknown>[] }))
 
+const ENDED_BY = "99999999-9999-9999-9999-999999999999"
+const update = vi.fn()
+
 vi.mock("@/services/api/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/api/hooks")>()),
+  moments: {
+    resource: "moments",
+    useGet: (id?: string) => ({
+      data:
+        id === ENDED_BY
+          ? { id, body: "Post office was closed; went Monday", links: [], source_ref: `task:${TASK.id}:done` }
+          : undefined,
+    }),
+    useList: () => ({ data: [] }),
+    useUpdate: () => ({ mutate: update }),
+    useRemove: () => ({ mutate: vi.fn() }),
+    useCreate: () => ({ mutate: vi.fn() }),
+  },
   useTaskAct: () => ({ mutate: (v: Record<string, unknown>) => acts.push(v), isPending: false }),
 }))
 
@@ -36,24 +53,32 @@ beforeEach(() => {
 })
 
 describe("a task's what, how and how it went", () => {
-  it("offers a plan quietly when there is none, and completes in one tap", async () => {
+  it("shows all three on an open task, and completes in one tap even with a plan", async () => {
     const user = userEvent.setup()
-    mount({ plan: null })
-    expect(screen.getByRole("button", { name: "+ Plan" })).toBeInTheDocument()
-    // The action bar's — the "Complete with a note" sheet stays mounted too.
-    await user.click(screen.getAllByRole("button", { name: "Complete" })[0])
+    mount({ plan: "Photos at the pharmacy, then post the form" })
+    expect(screen.getByText("Description")).toBeInTheDocument()
+    expect(screen.getByText("Plan")).toBeInTheDocument()
+    expect(screen.getByText("How it went")).toBeInTheDocument()
+    expect(screen.getByText(/Once it is done/)).toBeInTheDocument()
+    await user.click(screen.getByRole("button", { name: "Complete" }))
     expect(acts).toEqual([{ act: "complete", id: TASK.id }])
   })
 
-  it("finishes a planned task with the plan in view and how it went", async () => {
+  it("shows the plan's place even when there is none", () => {
+    mount({ plan: null })
+    expect(screen.getByText("Plan")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "+ Plan" })).toBeNull()
+  })
+
+  it("writes how it went into the completion, in place", async () => {
     const user = userEvent.setup()
-    mount({ plan: "Photos at the pharmacy, then post the form" })
-    await user.click(screen.getByRole("button", { name: "Complete…" }))
-    expect(screen.getAllByText("Photos at the pharmacy, then post the form").length).toBeGreaterThan(1)
-    await user.type(screen.getByPlaceholderText("How did it actually go? (optional)"), "Post office was closed; went Monday")
-    await user.click(screen.getAllByRole("button", { name: "Complete" }).at(-1)!)
-    expect(acts).toEqual([
-      { act: "complete", id: TASK.id, resolution: "Post office was closed; went Monday" },
-    ])
+    mount({ ending: "discharged", ended_by: ENDED_BY, ended_at: "2026-10-12T17:00:00Z" })
+    await user.click(screen.getByText("Post office was closed; went Monday"))
+    await user.type(screen.getByDisplayValue("Post office was closed; went Monday"), " morning")
+    await user.tab()
+    expect(update).toHaveBeenCalledWith({
+      id: ENDED_BY,
+      body: { body: "Post office was closed; went Monday morning", links: [] },
+    })
   })
 })
