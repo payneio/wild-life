@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider, onlineManager } from "@tanstack/react-query"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -46,6 +46,12 @@ vi.mock("@/services/api/client", () => ({
 
 const { WhiteboardPage } = await import("@/pages/WhiteboardPage")
 
+/** The board renders at rest; clicking it is how you get into the text. */
+async function openBoard() {
+  fireEvent.click(await screen.findByRole("textbox"))
+  return screen.findByPlaceholderText("Scratch…")
+}
+
 function mount() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
@@ -90,11 +96,43 @@ describe("whiteboard", () => {
     expect(put).not.toHaveBeenCalled()
   })
 
+  it("reads as markdown at rest, line breaks kept", async () => {
+    get.mockResolvedValueOnce({ content: "todo\ncall Abby\n\n- milk", version, updated_at: "2026-08-01T15:00:00Z" })
+    mount()
+    expect((await screen.findByText("milk")).tagName).toBe("LI")
+    expect(screen.getByText(/call Abby/).querySelector("br")).not.toBeNull()
+    expect(screen.queryByPlaceholderText("Scratch…")).toBeNull()
+  })
+
+  it("sends what is waiting on leaving, once", async () => {
+    const user = userEvent.setup()
+    mount()
+    const box = await openBoard()
+    await user.type(box, "!")
+    fireEvent.blur(box)
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    // The debounce it pre-empted does not send it again.
+    await new Promise((r) => setTimeout(r, 1000))
+    expect(put).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText(`${SERVER_TEXT}!`)).toBeTruthy()
+  })
+
+  it("does not resend a save already in flight when you leave", async () => {
+    const user = userEvent.setup()
+    mount()
+    const box = await openBoard()
+    await user.type(box, "!")
+    await waitFor(() => expect(put).toHaveBeenCalledTimes(1))
+    fireEvent.blur(box)
+    await waitFor(() => expect(screen.getByText("Saved")).toBeTruthy())
+    expect(put).toHaveBeenCalledTimes(1)
+  })
+
   it("names the version it is replacing on every write", async () => {
     const user = userEvent.setup()
     mount()
 
-    const box = await screen.findByPlaceholderText("Scratch…")
+    const box = await openBoard()
     expect((box as HTMLTextAreaElement).value).toBe(SERVER_TEXT)
 
     await user.type(box, "!")
@@ -108,7 +146,7 @@ describe("whiteboard", () => {
   it("sends one write on reconnect, not the queue of everything typed offline", async () => {
     const user = userEvent.setup()
     mount()
-    const box = await screen.findByPlaceholderText("Scratch…")
+    const box = await openBoard()
 
     setOnline(false)
     await user.type(box, " one")
@@ -132,7 +170,7 @@ describe("whiteboard", () => {
   it("refuses a write over a version it never read, and lets you choose", async () => {
     const user = userEvent.setup()
     mount()
-    const box = await screen.findByPlaceholderText("Scratch…")
+    const box = await openBoard()
 
     // Somebody else writes while this page holds version 7.
     version = 9
@@ -190,7 +228,7 @@ describe("a draft is pinned to the version it forked from", () => {
     const user = userEvent.setup()
     const { qc } = mountWithClient()
 
-    const box = await screen.findByPlaceholderText("Scratch…")
+    const box = await openBoard()
     await user.type(box, "a")
     jotArrives(qc, "ZZ-a thought from the dock")
     // The keystroke after the jot is what rebuilt `flush` against the version
@@ -205,7 +243,7 @@ describe("a draft is pinned to the version it forked from", () => {
     const user = userEvent.setup()
     const { qc } = mountWithClient()
 
-    const box = await screen.findByPlaceholderText("Scratch…")
+    const box = await openBoard()
     await user.type(box, "a")
     jotArrives(qc, "ZZ-a thought from the dock")
     await user.type(box, "b")
@@ -219,7 +257,7 @@ describe("a draft is pinned to the version it forked from", () => {
     const user = userEvent.setup()
     const { qc } = mountWithClient()
 
-    const box = await screen.findByPlaceholderText("Scratch…")
+    const box = await openBoard()
     await user.type(box, "a")
     jotArrives(qc, "ZZ-a thought from the dock")
     await user.type(box, "b")

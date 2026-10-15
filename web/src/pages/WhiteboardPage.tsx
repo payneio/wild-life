@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { History, StickyNote } from "lucide-react"
 import { onlineManager, useQueryClient } from "@tanstack/react-query"
 import { AutoTextarea } from "@/components/AutoTextarea"
+import { MentionText } from "@/components/MentionText"
 import { Card } from "@/components/ui/primitives"
 import { ApiError } from "@/services/api/client"
 import {
@@ -127,6 +128,11 @@ function Editor({ board }: { board: WhiteboardRead }) {
   // version. Pinned here, a stale write is refused rather than applied.
   const origin = useRef<number | null>(null)
   const text = draft ?? board.content
+  // Rendered as markdown at rest, its source while you are in it — the way
+  // every other prose field reads (`ProseEditor`). Saving does not wait on
+  // leaving: the debounce below keeps running while you type, so the rendered
+  // form is only ever a view.
+  const [editing, setEditing] = useState(false)
 
   const flush = useCallback(() => {
     const content = unsaved.current
@@ -187,7 +193,10 @@ function Editor({ board }: { board: WhiteboardRead }) {
     unsaved.current = next
     setState("saving")
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(flush, SAVE_DEBOUNCE_MS)
+    timer.current = setTimeout(() => {
+      timer.current = null
+      flush()
+    }, SAVE_DEBOUNCE_MS)
   }
 
   return (
@@ -201,12 +210,46 @@ function Editor({ board }: { board: WhiteboardRead }) {
         />
       </div>
       <Card className="p-3">
-        <AutoTextarea
-          value={text}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder="Scratch…"
-          className="min-h-[70vh] w-full bg-transparent font-mono text-sm outline-none"
-        />
+        {editing ? (
+          <AutoTextarea
+            autoFocus
+            value={text}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={() => {
+              // Leaving sends what is waiting on the debounce now. Only that: a
+              // save already in flight is still unconfirmed, and sending it
+              // again at the same base would be refused as a conflict.
+              if (timer.current) {
+                clearTimeout(timer.current)
+                timer.current = null
+                flush()
+              }
+              setEditing(false)
+            }}
+            placeholder="Scratch…"
+            className="min-h-[70vh] w-full bg-transparent font-mono text-sm outline-none"
+          />
+        ) : (
+          <div
+            role="textbox"
+            tabIndex={0}
+            className="min-h-[70vh] cursor-text"
+            // A link is followed, not edited; selecting text to copy is reading.
+            onClick={(e) =>
+              !(e.target as HTMLElement).closest("a,button") &&
+              !window.getSelection()?.toString() &&
+              setEditing(true)
+            }
+            onFocus={(e) => e.target === e.currentTarget && setEditing(true)}
+          >
+            {text.trim() ? (
+              // Jotted lines are lines: a newline is a break, not a wrap.
+              <MentionText keepBreaks>{text}</MentionText>
+            ) : (
+              <span className="text-sm text-slate-400">Scratch…</span>
+            )}
+          </div>
+        )}
       </Card>
     </>
   )
