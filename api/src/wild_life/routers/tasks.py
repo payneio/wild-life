@@ -182,7 +182,12 @@ async def create_task(
     session: AsyncSession = Depends(get_session),
     identity: Identity = Depends(current_identity),
 ) -> Task:
-    raw = payload.model_dump()
+    # A null rung on a patch unfiles the task; on a create there is nothing to
+    # unfile, and passing it on would let the fold null a `scope_type`/`scope_id`
+    # the caller sent instead — which is how those two were silently dropped.
+    raw = payload.model_dump(
+        exclude={f for f in _PARENT_FIELDS if getattr(payload, f) is None}
+    )
     # Not a column: the relation is M:N and lives in `intention_moments`.
     generated_by = raw.pop("generated_by_moment_id", None)
     values = await scope_task_create(
