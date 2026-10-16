@@ -63,18 +63,57 @@ from wild_life.routers import (
 from wild_life.routers import health as health_routes
 
 
+TOKEN_LOAD_MAX_DELAY_SECONDS = 60.0
+
+
+async def load_worker_tokens(initial_delay: float = 1.0) -> None:
+    """Load worker tokens from the DB, retrying until it succeeds.
+
+    The owner credential is in memory, so the owner can be served before the
+    database is up; worker tokens cannot, because they live in the database. On
+    a cold boot this process reliably wins the race against postgres — which is
+    why the load was best-effort in the first place.
+
+    Best-effort was the wrong shape: it was one attempt inside a bare
+    ``except Exception: pass``. On 2026-10-16 that swallowed exactly this race
+    and all six delegated credentials (assistant, cos, PLANNER, CODER,
+    RESEARCHER) answered 401 for seven hours, while the owner token kept working
+    and nothing in the log named the cause. Nothing reloads the registry after
+    startup except minting a token, so the lockout could not heal on its own.
+
+    So: keep trying, and say so each time it fails. The owner is registered
+    before this runs and this runs in the background, so a dead database still
+    never locks out the owner. ``initial_delay`` is the first backoff step
+    (doubling to ``TOKEN_LOAD_MAX_DELAY_SECONDS``); tests pass 0 to run the loop
+    without waiting.
+    """
+    delay = initial_delay
+    while True:
+        try:
+            async with AsyncSessionLocal() as session:
+                await registry.reload(session)
+            logger.info("worker tokens loaded from the database")
+            return
+        except Exception as exc:
+            logger.warning(
+                "worker token load failed — every delegated agent will get 401 "
+                "until this succeeds; retrying in %.0fs: %s",
+                delay,
+                exc,
+            )
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, TOKEN_LOAD_MAX_DELAY_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Application lifespan handler."""
     settings.ensure_data_dir()
-    # Owner credential is in-memory (no DB); worker tokens load from the DB
-    # best-effort so a transient DB hiccup at startup never locks out the owner.
+    # Owner credential is in-memory (no DB); worker tokens load from the DB in
+    # the background, retrying, so neither a slow nor a dead database at startup
+    # locks out the owner *or* leaves the workers permanently locked out.
     registry.set_owner(settings.token, settings.self_person_id)
-    try:
-        async with AsyncSessionLocal() as session:
-            await registry.reload(session)
-    except Exception:
-        pass
+    token_task = asyncio.create_task(load_worker_tokens())
     # Calendar-mail runs in-process: a background loop drives the two-way iMIP
     # sync on an interval (no external job). It self-gates on mail.is_enabled().
     mail_task = (
@@ -85,12 +124,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     try:
         yield
     finally:
-        if mail_task is not None:
-            mail_task.cancel()
-            try:
-                await mail_task
-            except asyncio.CancelledError:
-                pass
+        for task in (mail_task, token_task):
+            if task is not None:
+                task.cancel()
+                try:
+                    await task
+                except asyncio.CancelledError:
+                    pass
 
 
 app = FastAPI(
@@ -182,7 +222,18 @@ async def health() -> JSONResponse:
         return JSONResponse(
             status_code=503, content={"status": "unhealthy", "database": "unreachable"}
         )
-    return JSONResponse(content={"status": "ok", "database": "ok"})
+    # Serving the owner while every worker token is missing is *working* by this
+    # probe's own definition, so it stays a 200 — taking the service out of
+    # rotation would be the larger outage. But it is not the same as healthy, and
+    # the seven-hour lockout this reports was invisible precisely because no
+    # surface said so. `tokens` is that surface.
+    return JSONResponse(
+        content={
+            "status": "ok",
+            "database": "ok",
+            "tokens": "ok" if registry.loaded else "owner-only",
+        }
+    )
 
 
 app.include_router(admin.router)

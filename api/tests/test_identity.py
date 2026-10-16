@@ -63,3 +63,17 @@ def test_worker_write_allow_matrix() -> None:
     ]
     for method, path in deny:
         assert not worker_write_allowed(method, path), (method, path)
+
+
+def test_registry_reports_whether_workers_loaded() -> None:
+    """`loaded` separates "owner only" from "owner plus workers".
+
+    The owner credential needs no database, so a registry holding just the owner
+    looks identical to a healthy one from the inside — which is how a failed
+    worker load went unnoticed for seven hours while owner requests kept
+    succeeding. `loaded` is the flag that tells those two states apart.
+    """
+    reg = TokenRegistry()
+    assert reg.loaded is False
+    reg.set_owner("owner-secret", uuid.uuid4())
+    assert reg.loaded is False, "the owner alone is not a loaded registry"

@@ -59,6 +59,11 @@ class TokenRegistry:
         self._by_hash: dict[str, Identity] = {}
         self._owner_hash: str | None = None
         self._owner: Identity | None = None
+        # Have worker tokens ever loaded from the DB? False means the registry
+        # holds the owner credential alone — every delegated agent is locked out.
+        # Worth naming, because from the caller's side that state is
+        # indistinguishable from "you presented a bad token".
+        self.loaded = False
 
     def set_owner(self, token: str, person_id: uuid.UUID | None) -> None:
         """Register the owner (full-access) credential from settings."""
@@ -79,6 +84,7 @@ class TokenRegistry:
                 tok.role, tok.person_id, tok.token_hash, tok.id
             )
         self._by_hash = fresh
+        self.loaded = True
 
     def lookup(self, raw_token: str) -> Identity | None:
         return self._by_hash.get(hash_token(raw_token))

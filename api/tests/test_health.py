@@ -18,7 +18,11 @@ class TestHealth:
         """With a reachable database, healthy — and it says the database is why."""
         response = client.get("/health")
         assert response.status_code == 200
-        assert response.json() == {"status": "ok", "database": "ok"}
+        assert response.json() == {
+            "status": "ok",
+            "database": "ok",
+            "tokens": "ok",
+        }
 
     def test_a_dead_database_reads_as_unhealthy(self, client: TestClient) -> None:
         """The whole point: a database outage must not report healthy.
