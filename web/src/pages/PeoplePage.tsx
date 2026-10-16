@@ -37,6 +37,7 @@ import {
   Input,
   Select,
 } from "@/components/ui/primitives"
+import { useGoBack } from "@/lib/goBack"
 import { usePersistentState } from "@/lib/persistentState"
 import { formatImportantDate } from "@/lib/date"
 import { apiClient } from "@/services/api/client"
@@ -556,6 +557,8 @@ function BirthdayStrip({
 // --- page -------------------------------------------------------------------
 export function PeoplePage() {
   const navigate = useNavigate()
+  // A person is reached from every chip that names them, not only this list.
+  const goBack = useGoBack("/people")
   const { id } = useParams()
   const { data, isLoading } = people.useList()
   const create = people.useCreate()
@@ -610,7 +613,7 @@ export function PeoplePage() {
       onDelete={() => {
         if (confirm(`Delete ${selected.name}?`)) {
           remove.mutate(selected.id)
-          navigate("/people")
+          goBack()
         }
       }}
     />

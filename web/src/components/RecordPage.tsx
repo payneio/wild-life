@@ -2,6 +2,7 @@ import { useEffect } from "react"
 import { useNavigate, useParams } from "react-router-dom"
 import { ChevronLeft } from "lucide-react"
 import { EmptyState } from "@/components/ui/primitives"
+import { useGoBack } from "@/lib/goBack"
 import { recordVisit } from "@/lib/recentRecords"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity } from "@/services/api/types"
@@ -29,11 +30,8 @@ export function RecordPage({
   const navigate = useNavigate()
   const def = REGISTRY[entityKey]
   const { data, isLoading, isError } = def.crud.useGet(id)
-  const close = () => {
-    const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0
-    if (backByHistory && idx > 0) navigate(-1)
-    else navigate(backTo)
-  }
+  const goBack = useGoBack(backTo)
+  const close = backByHistory ? goBack : () => navigate(backTo)
 
   // Every full-page record is a place you have been, which is the second band of
   // the ⌘K launcher. Recorded here rather than at each call site because this is
@@ -63,7 +61,10 @@ export function RecordPage({
       ) : isError || !data ? (
         <EmptyState>Not found.</EmptyState>
       ) : (
-        <def.detail entity={data as Entity} onClose={close} />
+        // The detail closes itself only once its record is gone, and then the
+        // list the Back button names is not where you were: a task deleted
+        // from its effort's page belongs back on that page.
+        <def.detail entity={data as Entity} onClose={goBack} />
       )}
     </div>
   )
