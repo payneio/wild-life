@@ -56,9 +56,18 @@ async def _call(method: str, path: str, **kw: Any) -> Any:
 
 
 async def open_entry_for(task_id: uuid.UUID) -> dict | None:
-    """The live conversation about this task, if there is one."""
+    """The live conversation about this task that you asked for, if there is one.
+
+    A task can have several: a delegate who hands part of it on opens a second
+    entry with the same subject (S48), and docket lists the latest-moved first.
+    Taking that one showed — and moved — a conversation between two other
+    parties as if it were yours (2026-08-22). Yours is the one you requested.
+    """
     rows = await _call("GET", "/entries", params={"subject": task_ref(task_id)})
-    return rows[0] if rows else None
+    me = owner_party()
+    if not me:
+        return rows[0] if rows else None
+    return next((r for r in rows if r.get("requester") == me), None)
 
 
 async def entry_for(task_id: uuid.UUID) -> dict | None:

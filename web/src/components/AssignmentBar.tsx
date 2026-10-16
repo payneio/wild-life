@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Check, Hand, HelpCircle, PackageCheck, Undo2, UserPlus } from "lucide-react"
 import { EntityCombobox } from "@/components/EntityCombobox"
+import { RefName } from "@/components/cells"
 import { apiClient } from "@/services/api/client"
 import { useSelfPersonId } from "@/services/api/identity"
 import type { MentionResult } from "@/services/api/mentions"
@@ -65,6 +66,18 @@ const BY_STATE: Record<string, readonly (readonly [string, Move, typeof Check, s
   ],
 }
 
+// Where an open conversation stands, said before the moves that change it. The
+// moves alone — "They delivered · They declined · Withdraw" — read as a state:
+// on 2026-08-22 a task cos had accepted was reported as "declined".
+const OPEN: Record<string, readonly [string, string]> = {
+  offered: ["offered to", ""],
+  countered: ["", "countered"],
+  accepted: ["", "accepted"],
+  delivered: ["", "delivered"],
+}
+
+const PERSON = "wild-life:person:"
+
 const ENDED: Record<string, string> = {
   settled: "settled",
   declined: "they declined — still yours",
@@ -118,6 +131,9 @@ export function AssignmentBar({ task }: { task: Task }) {
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
+      {entry?.is_open && (
+        <OpenState state={entry.state} delegate={entry.delegate} />
+      )}
       {offering ? (
         <EntityCombobox
           intent="reference"
@@ -168,5 +184,21 @@ export function AssignmentBar({ task }: { task: Task }) {
         <span className="text-xs text-slate-400">yours, unoffered</span>
       )}
     </div>
+  )
+}
+
+function OpenState({ state, delegate }: { state: string; delegate: string | null }) {
+  const [before, after] = OPEN[state] ?? ["", state]
+  const who = delegate?.startsWith(PERSON) ? (
+    <RefName kind="people" id={delegate.slice(PERSON.length)} />
+  ) : (
+    (delegate ?? "someone")
+  )
+  return (
+    <span className="text-xs text-slate-500">
+      {before && `${before} `}
+      {who}
+      {after && ` ${after}`}
+    </span>
   )
 }

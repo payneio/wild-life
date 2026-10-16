@@ -137,3 +137,40 @@ def test_waiting_on_you_is_your_move_and_links_to_what_it_is_about(
     assert mine == {"entry-1", "entry-3"}
     row = dash["awaiting_me"][0]
     assert (row["subject_type"], row["subject_id"]) == ("task", task)
+
+
+@pytest.mark.asyncio
+async def test_a_task_handed_on_shows_your_conversation_not_theirs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """You asked cos; cos asked coder, about the same task. Docket lists the
+    latest-moved first, and that is coder's — which the task page once showed,
+    and moved, as if it were yours (2026-08-22)."""
+    import uuid
+
+    from wild_life import docket
+
+    me, cos, coder = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    monkeypatch.setattr(settings, "self_person_id", me)
+    theirs = {
+        "id": "b",
+        "requester": docket.person_ref(cos),
+        "delegate": docket.person_ref(coder),
+    }
+    yours = {
+        "id": "a",
+        "requester": docket.person_ref(me),
+        "delegate": docket.person_ref(cos),
+    }
+
+    async def listed(*_a: object, **_kw: object) -> list[dict]:
+        return [theirs, yours]
+
+    monkeypatch.setattr(docket, "_call", listed)
+    assert await docket.open_entry_for(uuid.uuid4()) == yours
+
+    async def only_theirs(*_a: object, **_kw: object) -> list[dict]:
+        return [theirs]
+
+    monkeypatch.setattr(docket, "_call", only_theirs)
+    assert await docket.open_entry_for(uuid.uuid4()) is None
