@@ -15,7 +15,11 @@ S44 exists to prevent, so it is returned to the caller instead of swallowed.
 """
 
 import logging
+import secrets
 import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
 
 import httpx
@@ -42,14 +46,38 @@ class DocketError(Exception):
     """Docket said no, or said nothing. Never raised into a write path."""
 
 
+#: Which run the calls being made belong to, as a W3C ``traceparent``. Docket
+#: keeps the trace id on every move, and shows moves that share one as a single
+#: run -- so "found the open entry, then moved it" reads as one act of yours.
+_RUN: ContextVar[str | None] = ContextVar("docket_run", default=None)
+
+
+def _new_traceparent() -> str:
+    return f"00-{secrets.token_hex(16)}-{secrets.token_hex(8)}-01"
+
+
+@contextmanager
+def one_run() -> Iterator[None]:
+    """Make every docket call inside this block one run. Nested blocks join the
+    outer one rather than starting their own."""
+    token = _RUN.set(_new_traceparent()) if _RUN.get() is None else None
+    try:
+        yield
+    finally:
+        if token is not None:
+            _RUN.reset(token)
+
+
 async def _call(method: str, path: str, **kw: Any) -> Any:
+    # Only to docket: this is the one client that carries trace context. A
+    # header on every outbound request (the geocoder, say) would hand a third
+    # party an id for what you were doing.
+    headers = {
+        "Authorization": f"Bearer {settings.docket_token}",
+        "traceparent": _RUN.get() or _new_traceparent(),
+    }
     async with httpx.AsyncClient(base_url=settings.docket_url, timeout=5.0) as c:
-        r = await c.request(
-            method,
-            path,
-            headers={"Authorization": f"Bearer {settings.docket_token}"},
-            **kw,
-        )
+        r = await c.request(method, path, headers=headers, **kw)
         if r.status_code >= 400:
             raise DocketError(f"{r.status_code} {r.text[:200]}")
         return r.json()
@@ -142,6 +170,21 @@ async def record(
     """
     if not enabled():
         return None, None
+    with one_run():
+        return await _record(
+            task_id, verb, person_id=person_id, label=label, terms=terms, note=note
+        )
+
+
+async def _record(
+    task_id: uuid.UUID,
+    verb: str,
+    *,
+    person_id: uuid.UUID | None,
+    label: str | None,
+    terms: str | None,
+    note: str | None,
+) -> tuple[dict | None, str | None]:
     try:
         if verb == "offer":
             if person_id is None:
