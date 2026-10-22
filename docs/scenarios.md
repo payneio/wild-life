@@ -347,6 +347,19 @@ Finishing a small task with nothing to say stays one tap.
 a resolution kept apart from the act that ended the task, which outlives a
 reopening.
 
+**S57 · Is it really done?** Laptop, a few minutes. An agent says it has finished
+a task, or you think you have, and the result is a diff, a deployment, a
+changed setting.
+*Must work:* read what *done* was to mean — written before the work, beside what
+the task is for and apart from how it was to be done — and check the result
+against it before the task ends; then say how it went against those same words.
+Whoever does the work can write the criteria for work they hold. A task with
+nothing to check still finishes in one tap.
+*Guards:* criteria folded into the description, where they read as more of
+*what* and are not checked (2026-10-22: "Done when:" paragraphs in task
+descriptions, with the route mixed in); and QA against what you remember asking
+rather than what you asked.
+
 **S55 · Running a course you've run before.** The botanical protocol worked last
 spring; the methane is back.
 *Must work:* start it again from a day, in one act, from the effort's page — its
@@ -494,7 +507,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Journal, Log band, composers, mentions, images | S3, S4, S5, S9 |
 | Today | S6 |
 | Timeline, moments, backlinks | S7, S8, S25 |
-| Tasks: create, schedule, bound, rank, block, plan, resolve | S10–S14, S56 |
+| Tasks: create, schedule, bound, rank, block, plan, done-when, resolve | S10–S14, S56, S57 |
 | Areas, Efforts | S9, S16, S20, S45, S49, S51 |
 | Outcomes, targets, means-end | S15, S16, S18, S19, S53 |
 | Reviews, review dashboard | S17, S18, S20, S45 |

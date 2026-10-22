@@ -116,6 +116,21 @@ def test_worker_scope(client: TestClient, auth_headers: dict, require_db: None) 
         made["tasks"].append(own["id"])
         assert own["responsible_id"] == person["id"]
 
+        # S57: whoever does the work can write what done means for work they
+        # hold — on create and as it sharpens — and not on someone else's.
+        own = _post(
+            client, wh, "/tasks", title=f"{MARK} criteria", done_when="Tests pass"
+        )
+        made["tasks"].append(own["id"])
+        assert own["done_when"] == "Tests pass"
+        r = client.patch(
+            f"/tasks/{own['id']}", headers=wh, json={"done_when": "Tests pass; live"}
+        )
+        assert r.status_code == 200, r.text
+        assert r.json()["done_when"] == "Tests pass; live"
+        r = client.patch(f"/tasks/{t_out['id']}", headers=wh, json={"done_when": "x"})
+        assert r.status_code == 403, r.text
+
         # coarse denials
         assert client.delete(f"/tasks/{t_in['id']}", headers=wh).status_code == 403
         assert (

@@ -54,7 +54,7 @@ export const TASK: Task = {
   scheduled_time: "09:30" as WallTime,
   estimated_minutes: 45,
   unavailable_because: null,
-  acceptance_required: false,
+  done_when: "The form is posted",
   ending: null,
   ended_at: null,
   ended_by: null,

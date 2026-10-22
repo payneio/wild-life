@@ -7,9 +7,9 @@ import { TASK } from "@/test/fixtures"
 import type { Entity } from "@/services/api/types"
 
 /**
- * S56: a task says what, how, and how it went — all three always on its page
- * (2026-10-13), finishing in one tap, and how it went written into the
- * completion it made.
+ * S56, S57: a task says what, when it is done, how, and how it went — all
+ * always on its page (2026-10-13), finishing in one tap, and how it went
+ * written into the completion it made.
  */
 
 const { acts } = vi.hoisted(() => ({ acts: [] as Record<string, unknown>[] }))
@@ -57,6 +57,7 @@ describe("a task's what, how and how it went", () => {
     const user = userEvent.setup()
     mount({ plan: "Photos at the pharmacy, then post the form" })
     expect(screen.getByText("Description")).toBeInTheDocument()
+    expect(screen.getByText("Done when")).toBeInTheDocument()
     expect(screen.getByText("Plan")).toBeInTheDocument()
     expect(screen.getByText("How it went")).toBeInTheDocument()
     expect(screen.getByText(/Once it is done/)).toBeInTheDocument()

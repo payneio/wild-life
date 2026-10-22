@@ -4,7 +4,6 @@ import uuid
 from datetime import date, time
 
 from sqlalchemy import (
-    Boolean,
     ForeignKey,
     Date,
     Float,
@@ -43,6 +42,11 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     # description says what. How it actually went is the words of the act
     # that ended it, not a column (`api/docs/domain.md` → Task; S56).
     plan: Mapped[str | None] = mapped_column(Text)
+    # When it is done: what the result is checked against before the task
+    # ends, written before the work — a request's conditions of satisfaction
+    # (Winograd & Flores). Apart from the description, which says what and
+    # why, and from the plan, which says how (`api/docs/domain.md` → Task; S57).
+    done_when: Mapped[str | None] = mapped_column(Text)
     # Where an *open* task stands: `planned` or `in_progress`. An attention
     # claim, not an ending — a task ends by an act (`Task.ending`), and keeps
     # the status it had when it did.
@@ -108,9 +112,9 @@ class Task(UUIDPrimaryKey, TimestampMixin, Base):
     # No `blocked_by_task_id`, no `waiting_on`, no `waiting` status: "waiting on
     # something" was said five ways and the next action read two of them. It is
     # now read, never set — see `Task.unavailable_because` below.
-    acceptance_required: Mapped[bool] = mapped_column(
-        Boolean, server_default="false", nullable=False
-    )
+    # No `acceptance_required`: a flag nothing read and no row ever set. What
+    # the result is checked against is `done_when`; who declares it met, when
+    # someone else did the work, is the assignment's settle, in docket.
     # No `completed_at`, `ending_cause` or `ending_note`, and no `completed` or
     # `cancelled` status. Whether and how a commitment ended is the act that
     # ended it — see `Task.ending` below.

@@ -6855,17 +6855,14 @@ export interface components {
         };
         /** TaskCreate */
         TaskCreate: {
-            /**
-             * Acceptance Required
-             * @default false
-             */
-            acceptance_required: boolean;
             /** Accountable Owner Id */
             accountable_owner_id?: string | null;
             /** Area Id */
             area_id?: string | null;
             /** Description */
             description?: string | null;
+            /** Done When */
+            done_when?: string | null;
             /** Due Date */
             due_date?: CalendarDay | null;
             /** Effort Id */
@@ -6945,8 +6942,6 @@ export interface components {
         };
         /** TaskRead */
         TaskRead: {
-            /** Acceptance Required */
-            acceptance_required: boolean;
             /**
              * Accountable Owner Id
              * Format: uuid
@@ -6959,6 +6954,8 @@ export interface components {
             created_at: Instant;
             /** Description */
             description: string | null;
+            /** Done When */
+            done_when: string | null;
             /** Due Date */
             due_date: CalendarDay | null;
             /** Ended At */
@@ -7017,14 +7014,14 @@ export interface components {
         };
         /** TaskUpdate */
         TaskUpdate: {
-            /** Acceptance Required */
-            acceptance_required?: boolean | null;
             /** Accountable Owner Id */
             accountable_owner_id?: string | null;
             /** Area Id */
             area_id?: string | null;
             /** Description */
             description?: string | null;
+            /** Done When */
+            done_when?: string | null;
             /** Due Date */
             due_date?: CalendarDay | null;
             /** Effort Id */

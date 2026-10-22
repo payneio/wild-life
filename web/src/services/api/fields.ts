@@ -72,7 +72,6 @@ export const TASK_FIELDS: FieldSpec[] = [
   { name: "estimated_minutes", label: "Estimate (min)", type: "number" },
   { name: "context", label: "Context", placeholder: "@home, @calls" },
   { name: "waiting_on", label: "Waiting on" },
-  { name: "acceptance_required", label: "Requires acceptance", type: "checkbox" },
 ]
 
 export const REVIEW_FIELDS: FieldSpec[] = [

@@ -28,6 +28,8 @@ class TaskCreate(BaseModel):
     description: str | None = None
     #: How you mean to do it (`models.tasks`).
     plan: str | None = None
+    #: When it is done (`models.tasks`).
+    done_when: str | None = None
     status: TaskStatus = "planned"
     # Stored as one scope reference; accepted either way. A client saying
     # `effort_id` is saying the natural thing, and `_file_under_one_parent`
@@ -46,7 +48,6 @@ class TaskCreate(BaseModel):
     scheduled_date: date | None = None
     scheduled_time: time | None = None
     estimated_minutes: int | None = None
-    acceptance_required: bool = False
     # Absent means "rank me last"; the router fills it in.
     position: float | None = None
 
@@ -73,6 +74,8 @@ class TaskUpdate(BaseModel):
     description: str | None = None
     #: How you mean to do it (`models.tasks`).
     plan: str | None = None
+    #: When it is done (`models.tasks`).
+    done_when: str | None = None
     status: TaskStatus | None = None
     # Stored as one scope reference; accepted either way. A client saying
     # `effort_id` is saying the natural thing, and `_file_under_one_parent`
@@ -91,7 +94,6 @@ class TaskUpdate(BaseModel):
     scheduled_date: date | None = None
     scheduled_time: time | None = None
     estimated_minutes: int | None = None
-    acceptance_required: bool | None = None
     # Reordering normally goes through /move, which computes this from the
     # neighbours. Exposed here for an importer that already knows the number.
     position: float | None = None
@@ -101,6 +103,7 @@ class TaskRead(Entity):
     title: str
     description: str | None
     plan: str | None
+    done_when: str | None
     status: TaskStatus
     scope_type: ScopeType | None
     scope_id: uuid.UUID | None
@@ -118,7 +121,6 @@ class TaskRead(Entity):
     # `not_yet`, `blocked` or `held` — or null if it is. Derived per read
     # (`models.tasks`); change it by changing what it reads.
     unavailable_because: Unavailable | None
-    acceptance_required: bool
     position: float
     # Read-only, and null on all three while the task is open. How it ended,
     # when — the ending act's own time — and which moment ended it. Written only

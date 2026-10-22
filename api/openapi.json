@@ -12718,11 +12718,6 @@
       },
       "TaskCreate": {
         "properties": {
-          "acceptance_required": {
-            "default": false,
-            "title": "Acceptance Required",
-            "type": "boolean"
-          },
           "accountable_owner_id": {
             "anyOf": [
               {
@@ -12757,6 +12752,17 @@
               }
             ],
             "title": "Description"
+          },
+          "done_when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done When"
           },
           "due_date": {
             "anyOf": [
@@ -13034,10 +13040,6 @@
       },
       "TaskRead": {
         "properties": {
-          "acceptance_required": {
-            "title": "Acceptance Required",
-            "type": "boolean"
-          },
           "accountable_owner_id": {
             "format": "uuid",
             "title": "Accountable Owner Id",
@@ -13058,6 +13060,17 @@
               }
             ],
             "title": "Description"
+          },
+          "done_when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done When"
           },
           "due_date": {
             "anyOf": [
@@ -13273,6 +13286,7 @@
           "title",
           "description",
           "plan",
+          "done_when",
           "status",
           "scope_type",
           "scope_id",
@@ -13286,7 +13300,6 @@
           "scheduled_time",
           "estimated_minutes",
           "unavailable_because",
-          "acceptance_required",
           "position",
           "ending",
           "ended_at",
@@ -13297,17 +13310,6 @@
       },
       "TaskUpdate": {
         "properties": {
-          "acceptance_required": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Acceptance Required"
-          },
           "accountable_owner_id": {
             "anyOf": [
               {
@@ -13342,6 +13344,17 @@
               }
             ],
             "title": "Description"
+          },
+          "done_when": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done When"
           },
           "due_date": {
             "anyOf": [

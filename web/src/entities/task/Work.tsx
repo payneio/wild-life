@@ -96,7 +96,6 @@ export function TaskWork({ task }: { task: Task }) {
     "priority",
     "responsible_id",
     "accountable_owner_id",
-    "acceptance_required",
   ])
   // The offer, if one is open — the same read the hand-off sheet makes.
   const { data: assignment } = useQuery({
@@ -162,11 +161,6 @@ export function TaskWork({ task }: { task: Task }) {
     !!row.protocol_id && (
       <Fact key="course" onOpen={go("course")}>
         Part of <RefName kind="protocol" id={String(row.protocol_id)} />
-      </Fact>
-    ),
-    !!row.acceptance_required && (
-      <Fact key="accept" onOpen={go("handoff")}>
-        Needs acceptance
       </Fact>
     ),
     !!row.estimated_minutes && (
@@ -262,7 +256,6 @@ export function TaskWork({ task }: { task: Task }) {
         <AssignmentBar task={task} />
         <F.Ref field="responsible_id" label="Responsible" lookup="people" required />
         <F.Ref field="accountable_owner_id" label="Accountable" lookup="people" required />
-        <F.Checkbox field="acceptance_required" label="Requires acceptance" />
       </Sheet>
 
 

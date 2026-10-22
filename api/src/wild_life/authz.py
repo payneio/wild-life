@@ -25,6 +25,7 @@ WORKER_TASK_FIELDS = frozenset(
     {
         "status",
         "description",
+        "done_when",
         "estimated_minutes",
         "scheduled_date",
         "scheduled_time",

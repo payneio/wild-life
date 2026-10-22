@@ -130,17 +130,26 @@ occurrence has none** — a thing that happened happened at a time.
 Scheduling is an attention claim, not a commitment one; the two are separate
 columns because they fail separately.
 
-**A task says what, how, and — once it ends — how it went, in three places.**
-*What* is to be accomplished is its description, and rarely changes. *How* you
+**A task says what, when it is done, how, and — once it ends — how it went, in
+four places.** *What* is to be accomplished is its description, and rarely
+changes. *When it is done* is its own text: the conditions the result is checked
+against before the task ends — Winograd and Flores's *conditions of
+satisfaction*, which a request carries and the declaration of satisfaction
+answers, and the acceptance criteria [Azure
+DevOps](https://learn.microsoft.com/en-us/azure/devops/boards/work-items/guidance/agile-process-workflow)
+keeps apart from a story's description. *How* you
 mean to do it is its plan: optional, rewritten as the work teaches you, the
 partial plan [Bratman](https://doi.org/10.2307/2185235) calls an intention and
 fills in as the means become clear. *How it actually went* is the words of the
 act that ended it — the completion's, as a withdrawal's *why* is its own — so it
 is on the timeline where the ending already is, and reopening the task takes it
-back. Kept apart, the three let the end be read against the plan, which is the
+back. Kept apart, they let the end be read against the plan, which is the
 whole of an [after-action review](https://en.wikipedia.org/wiki/After-action_review)
-and of Deming's *check*; folded into one notes field, as most task tools do, the
-comparison has nothing to compare. A plan is not deliberation (see *What this is
+and of Deming's *check*, and against what done was to mean, which is the
+review's first question — what was supposed to happen; folded into one notes
+field, as most task tools do, the comparison has nothing to compare. An
+assignment's terms may narrow the task's conditions for one delegate, never
+replace them. A plan is not deliberation (see *What this is
 not*): it is the route chosen, written after committing to it.
 
 **Outcome** — an intention that a *claim become true*, rather than that an act be

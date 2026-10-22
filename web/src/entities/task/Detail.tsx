@@ -51,9 +51,13 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
         </>
       }
     >
-      {/* What, how, and how it went (S56) — all three always here. */}
+      {/* What, when it is done, how, and how it went (S56, S57) — all four
+          always here, so the end is read against the criteria and the plan. */}
       <RecordSection>
         <F.Textarea field="description" label="Description" minRows={3} placeholder="What is to be accomplished" />
+      </RecordSection>
+      <RecordSection>
+        <F.Textarea field="done_when" label="Done when" minRows={2} placeholder="What the result is checked against before it ends" />
       </RecordSection>
       <TaskPlan taskId={entity.id} />
       <TaskResult />
