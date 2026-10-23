@@ -41,7 +41,7 @@ preserved here under `web/` and `api/`.
   sends one W3C `traceparent`, so docket's board shows its moves as one run
   (see the stack map's Tracing section, `/data/projects/intelligence/README.md`).
   Read the spec before touching `tasks`, `requests`, `commitments` or
-  `delegations`; `/data/repos/docket/docs/plan.md` is the history of the split.
+  `delegations`; docket's README ("Where it sits") is the boundary.
 - **`api/`** — the authoritative model and REST surface. Read **@api/CLAUDE.md**
   before non-trivial backend work: it documents the Area→Effort→…→Task
   hierarchy, every entity/router, the pure-ASGI bearer auth, the isolated
