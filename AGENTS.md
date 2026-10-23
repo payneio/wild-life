@@ -31,11 +31,17 @@ preserved here under `web/` and `api/`.
 - **`/data/repos/docket/docs/assignment.md`** — the spec for what an assignment
   *is*: one loop (offer, counter, accept, decline, deliver, settle, withdraw) over
   one intention, and the rules that keep a decline from reading as an ending.
-  **Nothing here implements it yet.** It lives in `docket`, the separate service
-  that will hold what is owed between parties; wild-life keeps the intention and
-  writes a moment for every move you are a party to. Read it before touching
-  `tasks`, `requests`, `commitments` or `delegations` — it is what the migration
-  will cite, and `/data/repos/docket/docs/plan.md` is the order of work.
+  The loop lives in `docket`, the separate service that holds what is owed
+  between parties; wild-life keeps the intention and writes a moment for every
+  move you are a party to. `api/src/wild_life/docket.py` is the client:
+  `POST /tasks/{id}/assignment` writes the moment first, then mirrors the move
+  into docket, and reports (never raises) a docket failure; `GET
+  /tasks/{id}/assignment` and `/docket/inbox|outbox` read entries back, and
+  docket being unreachable reads as *unknown*, never *unassigned*. Each act
+  sends one W3C `traceparent`, so docket's board shows its moves as one run
+  (see the stack map's Tracing section, `/data/projects/intelligence/README.md`).
+  Read the spec before touching `tasks`, `requests`, `commitments` or
+  `delegations`; `/data/repos/docket/docs/plan.md` is the history of the split.
 - **`api/`** — the authoritative model and REST surface. Read **@api/CLAUDE.md**
   before non-trivial backend work: it documents the Area→Effort→…→Task
   hierarchy, every entity/router, the pure-ASGI bearer auth, the isolated
