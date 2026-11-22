@@ -103,8 +103,20 @@ describe("putting something on the calendar without dragging", () => {
         // One slot, which is what a click selects on a desktop. The two paths
         // fire together there, so they have to agree.
         ended_at: new Date("2026-08-20T14:30:00").toISOString(),
-        all_day: false,
       },
+    ])
+  })
+
+  it("a tap on the all-day row makes something on that day, not at midnight", async () => {
+    // A day stored as the instant it opens is a different day for anyone
+    // west of the writer: Julefest, on a Saturday, drew on the Friday.
+    const user = userEvent.setup()
+    mount()
+    opts!.dateClick!({ date: new Date("2026-12-05T00:00:00"), allDay: true } as never)
+    const field = await screen.findByPlaceholderText("What's happening?")
+    await user.type(field, "Julefest{Enter}")
+    expect(created).toEqual([
+      { kind: "occasion", title: "Julefest", start_day: "2026-12-05", end_day: null },
     ])
   })
 

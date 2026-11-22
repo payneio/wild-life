@@ -38,18 +38,24 @@ from zoneinfo import ZoneInfo
 import httpx
 from icalendar import Calendar
 
+from wild_life.days import day_span
 from wild_life.richtext import normalize_description
 
 DEFAULT_BASE_URL = "http://localhost:9005"
 
 
 # --------------------------------------------------------------------------- #
-# VEVENT -> EventCreate mapping
+# VEVENT -> moment + calendar record mapping
 # --------------------------------------------------------------------------- #
 
 
 def _to_aware(value: Any, default_tz: ZoneInfo) -> tuple[datetime, bool]:
-    """Return (tz-aware datetime, all_day). Dates become midnight in default_tz."""
+    """Return (tz-aware datetime, all_day). Dates become midnight in default_tz.
+
+    Only for the override key below, whose string form earlier imports already
+    wrote. A moment's own time never goes through here: a DATE is kept as the
+    day it names (`wild_life/days.py`).
+    """
     if isinstance(value, datetime):
         if value.tzinfo is None:
             value = value.replace(tzinfo=default_tz)
@@ -120,16 +126,35 @@ def vevent_to_payload(vevent: Any, default_tz: ZoneInfo) -> dict[str, Any] | Non
     dtstart = vevent.get("DTSTART")
     if dtstart is None:
         return None
-    start_at, all_day = _to_aware(dtstart.dt, default_tz)
-
-    end_at: datetime | None = None
+    # A DATE is a day and stays one; a DATE-TIME is an instant (`days.py`).
+    when: dict[str, str | None]
     dtend = vevent.get("DTEND")
-    if dtend is not None:
-        end_at, _ = _to_aware(dtend.dt, default_tz)
+    dur = vevent.get("DURATION")
+    if isinstance(dtstart.dt, date) and not isinstance(dtstart.dt, datetime):
+        end_day: date | None = None
+        if dtend is not None:
+            end_day = (
+                dtend.dt if not isinstance(dtend.dt, datetime) else dtend.dt.date()
+            )
+        elif dur is not None:
+            end_day = dtstart.dt + dur.dt
+        start_day, end_day = day_span(dtstart.dt, end_day)
+        assert start_day is not None
+        when = {
+            "start_day": start_day.isoformat(),
+            "end_day": end_day.isoformat() if end_day else None,
+        }
     else:
-        dur = vevent.get("DURATION")
-        if dur is not None:
+        start_at, _ = _to_aware(dtstart.dt, default_tz)
+        end_at: datetime | None = None
+        if dtend is not None:
+            end_at, _ = _to_aware(dtend.dt, default_tz)
+        elif dur is not None:
             end_at = start_at + dur.dt
+        when = {
+            "started_at": start_at.isoformat(),
+            "ended_at": end_at.isoformat() if end_at else None,
+        }
 
     recurrence: str | None = None
     rrule = vevent.get("RRULE")
@@ -158,9 +183,7 @@ def vevent_to_payload(vevent: Any, default_tz: ZoneInfo) -> dict[str, Any] | Non
             "title": s("SUMMARY") or "(untitled)",
             # Exports carry HTML bodies; store the one plain form (see richtext).
             "body": normalize_description(s("DESCRIPTION")) or "",
-            "started_at": start_at.isoformat(),
-            "ended_at": end_at.isoformat() if end_at else None,
-            "all_day": all_day,
+            **when,
             "source": "imported",
         },
         "calendar": {
@@ -219,7 +242,7 @@ def load_existing(http: httpx.Client) -> dict[str, dict[str, Any]]:
 
 
 # What may be converged on a re-import, per side of the pair.
-MOMENT_FIELDS = ["title", "body", "started_at", "ended_at", "all_day"]
+MOMENT_FIELDS = ["title", "body", "started_at", "ended_at", "start_day", "end_day"]
 CALENDAR_FIELDS = [
     "location",
     "attendees",

@@ -278,8 +278,9 @@ def test_a_check_off_for_a_past_day_is_dated_that_day(
     client: TestClient, auth_headers: dict, require_db: None
 ) -> None:
     """Logging last night's walk this morning: stamped "now", it landed on today
-    in the timeline, the streak and the grid (2026-10-04). It takes the day's
-    noon, the convention for anything dated by day alone."""
+    in the timeline, the streak and the grid (2026-10-04). Stamped at the day's
+    noon UTC instead, it read as 4am. No time was given, so it has none: it is
+    on its day (`days.py`)."""
     from datetime import date, timedelta
 
     h = auth_headers
@@ -291,6 +292,13 @@ def test_a_check_off_for_a_past_day_is_dated_that_day(
         done = _post(
             client, h, "/intakes", routine_id=routine["id"], scheduled_date=yesterday
         )
-        assert done["completed_at"].startswith(f"{yesterday}T12:00")
+        assert done["completed_at"] is None
+        assert done["scheduled_date"] == yesterday
+        [moment] = client.get(
+            "/moments",
+            params={"linked_type": "routine", "linked_id": routine["id"]},
+            headers=h,
+        ).json()
+        assert (moment["start_day"], moment["started_at"]) == (yesterday, None)
     finally:
         client.delete(f"/routines/{routine['id']}", headers=h)

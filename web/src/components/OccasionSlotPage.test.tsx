@@ -47,7 +47,6 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
         occurrence_at: OCC_OFFSET,
         start_at: OCC_OFFSET,
         end_at: "2026-07-30T13:00:00-07:00",
-        all_day: false,
         title: "MADE: Explore team meeting",
       },
     ],
@@ -106,7 +105,9 @@ describe("a meeting's page, while it is a projection", () => {
     const [{ path, body }] = posted
     expect(path).toBe("/moments")
     expect(body.kind).toBe("observation")
-    expect(body.all_day).toBe(false)
+    // Notes are written at an instant — while the meeting runs — not on a day.
+    expect(body.started_at).toBeTruthy()
+    expect(body.start_day).toBeUndefined()
     expect(body.links).toContainEqual({ role: "subject", entity_type: "moment", entity_id: "meeting-id" })
     // Still the page you were typing on.
     expect(screen.queryByText("the stored record")).toBeNull()

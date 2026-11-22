@@ -303,9 +303,11 @@ export const MOMENT: Moment = {
   actor_token_id: "00000000-0000-4000-8000-0000000000aa",
   title: "Contractor call",
   body: "Walked through the cabinet options.",
-  started_at: "2026-07-21T12:00:00Z" as Instant,
+  // On a day, as writing is: no instant stands in for it.
+  started_at: null,
   ended_at: null,
-  all_day: true,
+  start_day: "2026-07-21" as CalendarDay,
+  end_day: null,
   source: "authored",
   withdrawn_at: null,
   withdrawal_reason: null,
@@ -314,6 +316,7 @@ export const MOMENT: Moment = {
   // anchor, or an occurrence something happened to.
   rule_id: null,
   occurrence_at: null,
+  occurrence_day: null,
   links: [],
 }
 
@@ -329,7 +332,22 @@ export const VARIANTS: Record<string, Entity[]> = {
   // RSVP is not the branch that renders what came of it.
   moment: [
     MOMENT,
-    { ...MOMENT, kind: "occasion", title: "Team sync", ended_at: "2026-07-21T13:00:00Z" as Instant, all_day: false } satisfies Moment,
+    {
+      ...MOMENT,
+      kind: "occasion",
+      title: "Team sync",
+      started_at: "2026-07-21T12:00:00Z" as Instant,
+      ended_at: "2026-07-21T13:00:00Z" as Instant,
+      start_day: null,
+    } satisfies Moment,
+    // All day, over days: the editor shows first and last day, not instants.
+    {
+      ...MOMENT,
+      kind: "occasion",
+      title: "Julefest",
+      start_day: "2026-12-05" as CalendarDay,
+      end_day: "2026-12-07" as CalendarDay,
+    } satisfies Moment,
     {
       ...MOMENT,
       kind: "occasion",
@@ -338,7 +356,7 @@ export const VARIANTS: Record<string, Entity[]> = {
       // suite outlives the person who wrote it.
       started_at: "2099-01-01T17:00:00Z" as Instant,
       ended_at: "2099-01-01T18:00:00Z" as Instant,
-      all_day: false,
+      start_day: null,
       withdrawn_at: "2098-12-01T09:00:00Z" as Instant,
       withdrawal_reason: "The venue closed",
     } satisfies Moment,

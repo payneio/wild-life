@@ -384,12 +384,21 @@ class Occurrence:
     needs unnecessary here.
     """
 
-    start: datetime
+    start: datetime | None
     end: datetime | None
     slot: str
     # A rule with no time of day expects its occurrence on the day, not at an
-    # hour: a birthday, an anniversary. Midnight in the rule's zone to the next.
-    all_day: bool = False
+    # hour: a birthday, an anniversary. A day, not the instant one opens —
+    # which, in a series with no zone, was midnight UTC and drew every birthday
+    # a day early west of Greenwich (`days.py`).
+    day: date | None = None
+
+    @property
+    def slot_key(self) -> datetime | date:
+        """The occurrence's identity: its day, or its instant."""
+        key = self.day if self.day is not None else self.start
+        assert key is not None
+        return key
 
 
 def _zone(rule: Routine) -> tzinfo:
@@ -425,7 +434,7 @@ def project(
     end: date,
     dormant: Dormancy = AWAKE,
 ) -> list[Occurrence]:
-    """Every occurrence this rule expects in [start, end], as instants.
+    """Every occurrence this rule expects in [start, end]: instants, or days.
 
     **This is where the zone earns its column.** Each occurrence is built as a
     wall time in the rule's zone and only then becomes an instant, so a weekly
@@ -439,15 +448,7 @@ def project(
     while day <= end:
         for slot in expected_on(rule, protocol, day, dormant):
             if slot == "":
-                begins = datetime.combine(day, time(0, 0), tzinfo=zone)
-                out.append(
-                    Occurrence(
-                        start=begins,
-                        end=begins + timedelta(days=1),
-                        slot=slot,
-                        all_day=True,
-                    )
-                )
+                out.append(Occurrence(start=None, end=None, slot=slot, day=day))
                 continue
             at = _slot_time(slot)
             if at is None:

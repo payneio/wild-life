@@ -7,7 +7,7 @@ Deduped per day via SentNudge so re-ticks don't resend.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, or_, select
@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import push
 from wild_life.db.session import get_session
+from wild_life.days import local_day, local_midnight
 from wild_life.routers.occurrences import collect
 from wild_life.models.people import Person
 from wild_life.models.push import SentNudge
@@ -32,8 +33,10 @@ async def _count(session: AsyncSession, stmt) -> int:
 
 
 async def _digest_lines(session: AsyncSession, today: date) -> list[str]:
-    start = datetime.combine(today, time.min, tzinfo=UTC)
-    end = datetime.combine(today, time.max, tzinfo=UTC)
+    # The day as you live it, not as UTC has it: a UTC window opens at four
+    # in the afternoon the day before, Pacific (`days.py`).
+    start = local_midnight(today)
+    end = local_midnight(today + timedelta(days=1)) - timedelta(microseconds=1)
     mmdd = today.strftime("%m-%d")
 
     # Counted from moments, and through the same expansion the calendar draws:
@@ -80,7 +83,7 @@ async def _digest_lines(session: AsyncSession, today: date) -> list[str]:
 @router.post("/digest")
 async def digest(session: AsyncSession = Depends(get_session)) -> dict:
     """Send today's one-line agenda digest as a push (once per day)."""
-    today = datetime.now(UTC).date()
+    today = local_day(datetime.now(UTC))
     already = await session.scalar(
         select(SentNudge).where(
             SentNudge.kind == "digest", SentNudge.nudge_date == today

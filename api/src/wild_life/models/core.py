@@ -58,7 +58,7 @@ from wild_life.lifecycle import statuses_in
 from wild_life.models.health import Medication
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.owners import never_empty, owner_fk
-from wild_life.models.moments import Moment, MomentLink
+from wild_life.models.moments import AT, Moment, MomentLink
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine
 from wild_life.models.tasks import Task
@@ -262,7 +262,7 @@ Effort.next_action_task_id = column_property(_first_available(Task.id))
 #     own act — ranking the tasks — is the last of them and would otherwise not
 #     count.
 #
-# `started_at` is capped at now because a moment's may be in the future when the
+# A moment's time is capped at now because a moment's may be in the future when the
 # time is settled (`docs/domain.md` → Occurrence): a meeting booked for next week
 # is not activity that has happened.
 #
@@ -300,10 +300,11 @@ _held = or_(
     ),
 )
 _activity_moment = (
-    select(func.max(Moment.started_at))
+    # Its instant, or the opening of its day (`models.moments.AT`).
+    select(func.max(AT))
     .select_from(Moment)
     .join(MomentLink, MomentLink.moment_id == Moment.id)
-    .where(_held, MomentLink.role == "subject", Moment.started_at <= func.now())
+    .where(_held, MomentLink.role == "subject", AT <= func.now())
     .scalar_subquery()
 )
 _activity_task = (

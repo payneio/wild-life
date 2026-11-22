@@ -21,7 +21,7 @@ received = organizer is someone else. The two never collide on one event.
 from __future__ import annotations
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -140,10 +140,12 @@ def _signature(occ: Occasion) -> str:
     re-notify the others (matches Google/Fantastical behaviour)."""
     parts = [
         occ.title or "",
-        occ.start_at.isoformat() if occ.start_at else "",
-        occ.end_at.isoformat() if occ.end_at else "",
+        occ.start.isoformat() if occ.start else "",
+        occ.end.isoformat() if occ.end else "",
         occ.location or "",
-        "1" if occ.all_day else "0",
+        # Its place in the layout is load-bearing: a stored signature that stops
+        # matching resends to every guest, so the parts keep their positions.
+        "1" if occ.moment.start_day is not None else "0",
         occ.recurrence or "",
     ]
     return "|".join(parts)
@@ -201,9 +203,8 @@ async def _send_request(
         organizer=organizer,
         attendees=[(email, cn)],
         summary=occ.title,
-        start=occ.start_at,
-        end=occ.end_at,
-        all_day=occ.all_day,
+        start=occ.start,
+        end=occ.end,
         description=occ.description,
         location=await _ics_location(session, occ),
         recurrence=occ.recurrence,
@@ -239,9 +240,8 @@ async def _send_cancel(
         organizer=organizer,
         attendees=[(email, None)],
         summary=occ.title,
-        start=occ.start_at,
-        end=occ.end_at,
-        all_day=occ.all_day,
+        start=occ.start,
+        end=occ.end,
         recurrence=occ.recurrence,
         recurrence_id=occ.recurrence_id,
     )
@@ -345,8 +345,8 @@ async def _send_reply(
         attendee_addr=settings.self_address,
         partstat=partstat,
         summary=occ.title,
-        start=occ.start_at,
-        end=occ.end_at,
+        start=occ.start,
+        end=occ.end,
     )
     verb = status_value.capitalize()
     await mail.send_email(
@@ -381,6 +381,10 @@ async def _ingest_request(session: AsyncSession, parsed: ics.ParsedEvent) -> boo
         raw = payload.get(key)
         return datetime.fromisoformat(raw) if raw else None
 
+    def day(key: str) -> date | None:
+        raw = payload.get(key)
+        return date.fromisoformat(raw) if raw else None
+
     existing = await occasions.by_ref(session, payload["external_ref"])
     if existing is None:
         moment = Moment(
@@ -389,7 +393,8 @@ async def _ingest_request(session: AsyncSession, parsed: ics.ParsedEvent) -> boo
             body=payload.get("description") or "",
             started_at=when("start_at"),
             ended_at=when("end_at"),
-            all_day=payload.get("all_day", False),
+            start_day=day("start_day"),
+            end_day=day("end_day"),
             source="imported",
         )
         session.add(moment)
@@ -422,7 +427,8 @@ async def _ingest_request(session: AsyncSession, parsed: ics.ParsedEvent) -> boo
         existing.moment.body = payload.get("description") or ""
         existing.moment.started_at = when("start_at")
         existing.moment.ended_at = when("end_at")
-        existing.moment.all_day = payload.get("all_day", False)
+        existing.moment.start_day = day("start_day")
+        existing.moment.end_day = day("end_day")
         existing.record.location = payload.get("location")
         existing.record.recurrence = payload.get("recurrence")
         existing.record.recurrence_exdates = payload.get("recurrence_exdates") or []

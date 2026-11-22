@@ -1,7 +1,7 @@
 """Schemas for Moment — what happened, or what you intend to happen."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel
 
@@ -48,9 +48,12 @@ class MomentCreate(BaseModel):
     # is no "I don't know yet" value to fall back to — writing that has not been
     # categorised is not a moment at all until it is rewritten as one.
     kind: MomentKind
+    # At an instant or on days — one pair, never both. `end_day` is exclusive,
+    # as iCalendar's DTEND is; a single day may send it or not.
     started_at: datetime | None = None
     ended_at: datetime | None = None
-    all_day: bool = False
+    start_day: date | None = None
+    end_day: date | None = None
     title: str | None = None
     body: str = ""
     source: MomentSource = "authored"
@@ -60,14 +63,18 @@ class MomentCreate(BaseModel):
     # series' anchor.
     rule_id: uuid.UUID | None = None
     occurrence_at: datetime | None = None
+    occurrence_day: date | None = None
     links: list[MomentLinkRef] = []
 
 
 class MomentUpdate(BaseModel):
     kind: MomentKind | None = None
+    # Setting one precision clears the other: moving a meeting onto a day makes
+    # it all-day, and giving an all-day one a time takes it off its days.
     started_at: datetime | None = None
     ended_at: datetime | None = None
-    all_day: bool | None = None
+    start_day: date | None = None
+    end_day: date | None = None
     title: str | None = None
     body: str | None = None
     source: MomentSource | None = None
@@ -77,6 +84,7 @@ class MomentUpdate(BaseModel):
     withdrawal_reason: str | None = None
     rule_id: uuid.UUID | None = None
     occurrence_at: datetime | None = None
+    occurrence_day: date | None = None
     links: list[MomentLinkRef] | None = None
 
 
@@ -91,7 +99,8 @@ class MomentRead(Entity):
     kind: MomentKind
     started_at: datetime | None
     ended_at: datetime | None
-    all_day: bool
+    start_day: date | None
+    end_day: date | None
     title: str | None
     body: str
     source: MomentSource
@@ -102,6 +111,7 @@ class MomentRead(Entity):
     actor_token_id: uuid.UUID | None
     rule_id: uuid.UUID | None
     occurrence_at: datetime | None
+    occurrence_day: date | None
     links: list[MomentLinkRead] = []
 
 
@@ -164,11 +174,16 @@ class Occurrence(BaseModel):
     moment_id: uuid.UUID | None = None
     rule_id: uuid.UUID | None = None
     # The slot this stands for — a projection's identity, and what a scoped edit
-    # names. Stable across a move, unlike `start_at`.
-    occurrence_at: datetime
-    start_at: datetime
+    # names. Stable across a move, unlike `start_at`. A day for a series with
+    # no time of day, an instant otherwise.
+    occurrence_at: datetime | None = None
+    occurrence_day: date | None = None
+    # At an instant or on days, as a moment is (`days.py`). `end_day` is
+    # exclusive and null for a single day.
+    start_at: datetime | None = None
     end_at: datetime | None = None
-    all_day: bool = False
+    start_day: date | None = None
+    end_day: date | None = None
     # Read-only: an invitation from someone else that you have not answered yet
     # and that has not ended. Derived from the calendar record (`_rsvp_pending`).
     rsvp_pending: bool = False

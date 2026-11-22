@@ -94,9 +94,13 @@ def test_pausing_now_leaves_the_past_as_it_was(
         )
         ended = client.post(f"/pauses/{old['id']}/resume", headers=h).json()
         assert ended["ends_on"] == (today - timedelta(days=1)).isoformat()
-        # Resuming closes the span the moment covers.
+        # Resuming closes the span the moment covers: the days it was paused,
+        # the last of them included (`end_day` is exclusive).
         [m] = paused_moments()
-        assert m["ended_at"] is not None
+        assert (m["start_day"], m["end_day"]) == (
+            (today - timedelta(days=3)).isoformat(),
+            today.isoformat(),
+        )
         standing = client.get(
             f"/standing/routines?effort_id={effort['id']}", headers=h
         ).json()

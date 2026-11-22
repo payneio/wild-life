@@ -9,6 +9,7 @@ import { PRIORITY_RANK, todayISO } from "@/lib/format"
 import { endOfDay, startOfDay } from "@/lib/date"
 import { formatDateTime } from "@/lib/utils"
 import {
+  occurrenceKey,
   tasks,
   useCreateMomentWithImages,
   useOccurrences,
@@ -203,12 +204,14 @@ export function TodayPage() {
               <Card className="divide-y divide-slate-50">
                 {(todaysEvents ?? []).map((e) => (
                   <Link
-                    key={`${e.moment_id ?? e.rule_id}:${e.occurrence_at}`}
+                    key={occurrenceKey(e)}
                     to={occurrenceHref(e)}
                     className="flex items-center justify-between px-4 py-2 text-sm transition hover:bg-slate-50"
                   >
                     <span className="font-medium">{e.title ?? "Untitled"}</span>
-                    <span className="text-xs text-slate-400">{formatDateTime(e.start_at)}</span>
+                    <span className="text-xs text-slate-400">
+                      {e.start_at ? formatDateTime(e.start_at) : "All day"}
+                    </span>
                   </Link>
                 ))}
               </Card>

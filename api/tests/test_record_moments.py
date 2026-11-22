@@ -55,7 +55,7 @@ def _moments(source_ref: str) -> list[dict]:
         with eng.connect() as conn:
             rows = conn.execute(
                 text(
-                    "SELECT id, kind, title, body, started_at, all_day"
+                    "SELECT id, kind, title, body, started_at, start_day, end_day"
                     " FROM wild_life.moments WHERE source_ref = :r"
                 ),
                 {"r": source_ref},

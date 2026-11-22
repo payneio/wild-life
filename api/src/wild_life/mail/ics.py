@@ -7,7 +7,7 @@ reads the reverse: inbound REQUEST/CANCEL (invites I received) and REPLY
 (attendee responses to events I host).
 
 All DATE-TIME values are serialized as UTC (``…Z``) so no VTIMEZONE is needed;
-all-day events use DATE values.
+all-day events are DATE values, in and out — a day is never an instant here.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ from typing import Any
 
 from icalendar import Calendar, Event, vCalAddress, vText
 
+from wild_life.days import day_span
 from wild_life.richtext import normalize_description
 
 PRODID = "-//wild-life//calendar//EN"
@@ -49,18 +50,25 @@ def _cal_address(email: str, cn: str | None = None) -> vCalAddress:
     return addr
 
 
-def _add_when(
-    comp: Event, start: datetime, end: datetime | None, all_day: bool
-) -> None:
-    """Add DTSTART/DTEND, as DATE for all-day or UTC DATE-TIME otherwise."""
-    if all_day:
-        comp.add("dtstart", _aware(start).date())
-        if end is not None:
-            comp.add("dtend", _aware(end).date())
-    else:
-        comp.add("dtstart", _aware(start).astimezone(UTC))
-        if end is not None:
-            comp.add("dtend", _aware(end).astimezone(UTC))
+# When something happens, as the wire says it: a ``date`` is a DATE value — an
+# all-day day, the same day for every reader — and a ``datetime`` an instant.
+# Python's two types are iCalendar's two value types, so which one a moment
+# holds decides what is sent; there is no flag beside it to disagree.
+When = date | datetime
+
+
+def _wire(value: When) -> When:
+    """A DATE as itself; a DATE-TIME in UTC, so no VTIMEZONE is needed."""
+    if isinstance(value, datetime):
+        return _aware(value).astimezone(UTC)
+    return value
+
+
+def _add_when(comp: Event, start: When, end: When | None) -> None:
+    """DTSTART/DTEND. A single all-day day has no DTEND: it lasts one day."""
+    comp.add("dtstart", _wire(start))
+    if end is not None:
+        comp.add("dtend", _wire(end))
 
 
 def _base_calendar(method: str) -> Calendar:
@@ -84,13 +92,12 @@ def build_request(
     organizer_cn: str | None = None,
     attendees: list[tuple[str, str | None]],
     summary: str,
-    start: datetime,
-    end: datetime | None = None,
-    all_day: bool = False,
+    start: When,
+    end: When | None = None,
     description: str | None = None,
     location: str | None = None,
     recurrence: str | None = None,
-    recurrence_id: datetime | None = None,
+    recurrence_id: When | None = None,
     request_rsvp: bool = True,
     now: datetime | None = None,
 ) -> bytes:
@@ -100,7 +107,7 @@ def build_request(
     comp.add("uid", uid)
     comp.add("sequence", sequence)
     comp.add("dtstamp", (now or datetime.now(UTC)).astimezone(UTC))
-    _add_when(comp, start, end, all_day)
+    _add_when(comp, start, end)
     comp.add("summary", summary or "")
     if description:
         comp.add("description", description)
@@ -109,7 +116,7 @@ def build_request(
     if recurrence:
         comp.add("rrule", _parse_rrule(recurrence))
     if recurrence_id is not None:
-        comp.add("recurrence-id", _aware(recurrence_id).astimezone(UTC))
+        comp.add("recurrence-id", _wire(recurrence_id))
     comp.add("organizer", _cal_address(organizer, organizer_cn))
     for email, cn in attendees:
         att = _cal_address(email, cn)
@@ -130,11 +137,10 @@ def build_cancel(
     organizer_cn: str | None = None,
     attendees: list[tuple[str, str | None]],
     summary: str,
-    start: datetime,
-    end: datetime | None = None,
-    all_day: bool = False,
+    start: When,
+    end: When | None = None,
     recurrence: str | None = None,
-    recurrence_id: datetime | None = None,
+    recurrence_id: When | None = None,
     now: datetime | None = None,
 ) -> bytes:
     """A METHOD:CANCEL withdrawing the event from ``attendees``."""
@@ -144,12 +150,12 @@ def build_cancel(
     comp.add("sequence", sequence)
     comp.add("status", "CANCELLED")
     comp.add("dtstamp", (now or datetime.now(UTC)).astimezone(UTC))
-    _add_when(comp, start, end, all_day)
+    _add_when(comp, start, end)
     comp.add("summary", summary or "")
     if recurrence:
         comp.add("rrule", _parse_rrule(recurrence))
     if recurrence_id is not None:
-        comp.add("recurrence-id", _aware(recurrence_id).astimezone(UTC))
+        comp.add("recurrence-id", _wire(recurrence_id))
     comp.add("organizer", _cal_address(organizer, organizer_cn))
     for email, cn in attendees:
         comp.add("attendee", _cal_address(email, cn), encode=0)  # type: ignore[call-overload]
@@ -165,11 +171,15 @@ def build_reply(
     attendee_addr: str,
     partstat: str,
     summary: str,
-    start: datetime,
-    end: datetime | None = None,
+    start: When,
+    end: When | None = None,
     now: datetime | None = None,
 ) -> bytes:
-    """A METHOD:REPLY to a received invite (ported from calendar-mail)."""
+    """A METHOD:REPLY to a received invite (ported from calendar-mail).
+
+    It echoes the invitation's own value types: replying to an all-day
+    invitation with a DATE-TIME is replying about a different event.
+    """
     cal = _base_calendar("REPLY")
     comp = Event()
     # A "::<recurrence-id>" suffix marks an override — the reply keys off the
@@ -177,9 +187,7 @@ def build_reply(
     comp.add("uid", uid.split("::", 1)[0])
     comp.add("sequence", sequence or 0)
     comp.add("dtstamp", (now or datetime.now(UTC)).astimezone(UTC))
-    comp.add("dtstart", _aware(start).astimezone(UTC))
-    if end is not None:
-        comp.add("dtend", _aware(end).astimezone(UTC))
+    _add_when(comp, start, end)
     comp.add("summary", summary or "")
     if organizer:
         comp.add("organizer", _cal_address(organizer))
@@ -240,11 +248,25 @@ def _vevent_payload(vevent: Any) -> dict[str, Any] | None:
     dtstart = vevent.get("DTSTART")
     if not uid or dtstart is None:
         return None
-    start = _aware(dtstart.dt)
+    # A DATE is a day and stays one: never midnight UTC, which every reader
+    # west of Greenwich read as the afternoon before (2026-11-22).
     all_day = isinstance(dtstart.dt, date) and not isinstance(dtstart.dt, datetime)
-    end = None
-    if vevent.get("DTEND") is not None:
-        end = _aware(vevent.get("DTEND").dt)
+    raw_end = vevent.get("DTEND")
+    when: dict[str, str | None]
+    if all_day:
+        end_day = raw_end.dt if raw_end is not None else None
+        if isinstance(end_day, datetime):
+            end_day = end_day.date()
+        start_day, end_day = day_span(dtstart.dt, end_day)
+        when = {
+            "start_day": start_day.isoformat() if start_day else None,
+            "end_day": end_day.isoformat() if end_day else None,
+        }
+    else:
+        when = {
+            "start_at": _aware(dtstart.dt).isoformat(),
+            "end_at": _aware(raw_end.dt).isoformat() if raw_end is not None else None,
+        }
     organizer = vevent.get("ORGANIZER")
     seq = vevent.get("SEQUENCE")
 
@@ -266,9 +288,7 @@ def _vevent_payload(vevent: Any) -> dict[str, Any] | None:
         "description": normalize_description(s("DESCRIPTION"))
         or _alt_description(vevent),
         "location": s("LOCATION"),
-        "start_at": start.isoformat(),
-        "end_at": end.isoformat() if end else None,
-        "all_day": all_day,
+        **when,
         "external_ref": uid,
         "organizer": str(organizer) if organizer is not None else None,
         "sequence": int(seq.to_ical()) if seq is not None else None,

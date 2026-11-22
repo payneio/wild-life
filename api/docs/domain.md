@@ -328,6 +328,18 @@ the position declined.
 Its `started_at` may be in the future when the time is already settled: a meeting
 next week is an occurrence awaiting arrival, not a range still closing.
 
+**A moment happens at an instant or on days, and a day is never an instant.**
+"The 5th" is the 5th for every reader; an instant is a point each reader converts
+into their own zone, so a day stored as one — midnight, noon, in any zone — is a
+different day for someone. A day-precision moment holds its first day and the
+day after its last, as DTEND does, and no end at all for a single day. Every
+calendar standard draws this line:
+iCalendar's `VALUE=DATE` ([RFC 5545 §3.3.4](https://www.rfc-editor.org/rfc/rfc5545#section-3.3.4)),
+Google Calendar's `start.date` beside `start.dateTime`, JSCalendar's
+`showWithoutTime` ([RFC 8984](https://www.rfc-editor.org/rfc/rfc8984)), and
+Temporal's `PlainDate` beside `Instant`. Where a day must meet an instant — a
+window, an ordering — it is read in the principal's zone, and it opens there.
+
 **`kind` names the act**, never its subject, never its target type, never its
 tense. A planned lunch and a lunch you ate are both `occasion`. Every kind is
 written by the surface that creates the moment; no surface asks the user, and

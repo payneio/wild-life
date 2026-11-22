@@ -1,11 +1,22 @@
 import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { Card } from "@/components/ui/primitives"
-import { useOccurrences } from "@/services/api/hooks"
+import { occurrenceKey, useOccurrences } from "@/services/api/hooks"
 import { SOURCES, useCalendarSources } from "@/services/calendar/sources"
 import { cn } from "@/lib/utils"
 import { localDay } from "@/lib/format"
-import { addDays, daysBetween, endOfDay, startOfDay, today as todayDay, type CalendarDay } from "@/lib/date"
+import {
+  addDays,
+  compareDays,
+  daysBetween,
+  endOfDay,
+  firstDayOf,
+  lastDay,
+  occurrenceSpan,
+  startOfDay,
+  today as todayDay,
+  type CalendarDay,
+} from "@/lib/date"
 import { occurrenceHref } from "@/lib/moments"
 
 const HORIZON_DAYS = 21
@@ -45,9 +56,14 @@ export function ComingUp() {
       url: it.url,
     }))
     for (const e of upcomingEvents.data ?? []) {
+      const span = occurrenceSpan(e)
+      const first = firstDayOf(span)
+      if (!first) continue
+      // A span of days already under way is still coming up: it is on today.
+      const last = span.startDay ? lastDay(span.startDay, span.endDay) : first
       out.push({
-        key: `occasion:${e.moment_id ?? e.rule_id}:${e.occurrence_at}`,
-        date: localDay(e.start_at),
+        key: `occasion:${occurrenceKey(e)}`,
+        date: compareDays(first, today) < 0 && compareDays(last, today) >= 0 ? today : first,
         title: e.title ?? "Untitled",
         color: EVENT_COLOR,
         url: occurrenceHref(e),

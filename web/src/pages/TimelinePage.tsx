@@ -18,7 +18,6 @@ import {
   themeColor,
   type Theme,
   WEIGHT_OF,
-  whenOf,
   type KindFamily,
 } from "@/lib/moments"
 import { endOfDay, formatDay, startOfDay, today, type CalendarDay } from "@/lib/date"
@@ -188,11 +187,10 @@ function MediumMark({ kind }: { kind: MomentKind }) {
 function LargeBlock({ moment, edge }: { moment: Moment; edge: Edge }) {
   const resolve = useEntityResolver()
   const subject = subjectOf(moment)
-  const when = whenOf(moment)
-  const clock =
-    when && !moment.all_day
-      ? new Date(when).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-      : null
+  // A moment on a day has no clock time; one at an instant shows it.
+  const clock = moment.started_at
+    ? new Date(moment.started_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    : null
   const body = (moment.body || "").trim()
   const navigate = useNavigate()
   const to = routeForMoment(moment)

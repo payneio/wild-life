@@ -4,7 +4,7 @@ import { AutoTextarea } from "@/components/AutoTextarea"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { MentionText } from "@/components/MentionText"
 import { Button, Field, Input } from "@/components/ui/primitives"
-import { asDay, localInputToInstant, today } from "@/lib/date"
+import { asDay, today } from "@/lib/date"
 import type { Body } from "@/services/api/crud"
 import {
   mentionStartAt,
@@ -190,10 +190,8 @@ export function MomentComposer({
       await onSubmit(
         {
         // Prose is day-precision — "what day did you write that" is the question,
-        // and the clock time isn't the point. Noon rather than midnight so the
-        // day can't slide across the date line when rendered locally.
-        started_at: localInputToInstant(`${day}T12:00`),
-        all_day: true,
+        // and the clock time isn't the point — so it is on the day, as a day.
+        start_day: day,
         title: title || null,
         body,
         links: composed,

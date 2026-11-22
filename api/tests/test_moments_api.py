@@ -282,8 +282,7 @@ class TestTheJournalIsAKind:
             auth_headers,
             cleanup,
             kind="reflection",
-            started_at=datetime.now(UTC).isoformat(),
-            all_day=True,
+            start_day=datetime.now(UTC).date().isoformat(),
         )
         assert reflected["links"] == []
 
@@ -373,8 +372,8 @@ class TestTheJournalIsAKind:
             auth_headers,
             cleanup,
             kind="reflection",
-            started_at=when.isoformat(),
-            all_day=True,
+            # On a day, so the rail has to place a day as well as an instant.
+            start_day=when.date().isoformat(),
         )
         r = client.get(
             "/moments/calendar", params={"kind": "reflection"}, headers=auth_headers

@@ -24,19 +24,8 @@ import {
 import { useEntityResolver, type MentionResult } from "@/services/api/mentions"
 import { REGISTRY } from "@/services/api/registry"
 import { showActionToast } from "@/lib/toast"
-import {
-  addDays,
-  compareDays,
-  dayOf,
-  daysBetween,
-  instantToLocalInput,
-  lastDayOf,
-  localInputToInstant,
-  startOfDay,
-  type CalendarDay,
-  type Instant,
-} from "@/lib/date"
-import { Description, Provenance, WrittenBy } from "@/entities/moment/parts"
+import { momentSpan, opensAt } from "@/lib/date"
+import { Description, Provenance, WhenEditor, WrittenBy } from "@/entities/moment/parts"
 import { MoreActs } from "@/components/acts"
 import { Sheet } from "@/components/Sheet"
 import type { CalendarRecord, Entity, Moment, MomentLink } from "@/services/api/types"
@@ -75,10 +64,11 @@ export function OccasionDetail({
   onDelete?: () => void
 }) {
   const m = entity as Moment
-  // Has it begun? The whole of the state machine. `started_at` is set on every
-  // occasion, so there is no third case to handle — an occasion with no instant
-  // is not a calendar entry.
-  const begun = !m.started_at || new Date(m.started_at) <= new Date()
+  // Has it begun? The whole of the state machine. An occasion is at an instant
+  // or on days; one on days has begun when its first day has opened. Read as
+  // "begun" for want of a `started_at`, a festival next month hid its RSVP.
+  const opens = opensAt(momentSpan(m))
+  const begun = !opens || new Date(opens) <= new Date()
   const { notes } = useMeetingNotes(m.id)
   // "Take notes" from the calendar lands here with the cursor in them.
   const [params] = useSearchParams()
@@ -98,9 +88,10 @@ export function OccasionDetail({
         // stands in for. Written by a scoped edit on the calendar, never by
         // hand — re-pointing an occurrence at another series would be editing an
         // identity rather than a fact, and `occurrence_at` must stay the
-        // *original* instant or the slot loses its name.
+        // *original* slot or it loses its name.
         "rule_id",
         "occurrence_at",
+        "occurrence_day",
       ]}
     >
       <Brief momentId={m.id} />
@@ -185,152 +176,6 @@ function Brief({ momentId }: { momentId: string }) {
   )
 }
 
-/**
- * When it runs — the fact the page leads with, so it is edited where it is
- * read rather than inside a fold at the bottom.
- *
- * All-day spans are edited as the days they cover. The stored end is the next
- * midnight (iCalendar's DTEND, which FullCalendar draws from), so a picker
- * bound to the column would ask you for the 12th to mean "through the 11th".
- * Moving the start carries the end with it, as dragging on the calendar does.
- */
-function WhenEditor() {
-  const { row, save } = useFields(["started_at", "ended_at", "all_day"])
-  const m = row as unknown as Moment
-  if (!m.started_at) return null
-  const start = m.started_at as Instant
-  const end = (m.ended_at ?? null) as Instant | null
-
-  const toggle = (
-    <label className="flex items-center gap-1.5 text-xs text-slate-500">
-      <input
-        type="checkbox"
-        className="h-3.5 w-3.5"
-        checked={m.all_day}
-        onChange={(e) => {
-          const first = dayOf(start)
-          if (e.target.checked) {
-            const last = end ? dayOf(end) : first
-            save({ all_day: true, ...daySpan(first, compareDays(last, first) < 0 ? first : last) })
-          } else {
-            save({
-              all_day: false,
-              started_at: localInputToInstant(`${first}T09:00`),
-              ended_at: localInputToInstant(`${first}T10:00`),
-            })
-          }
-        }}
-      />
-      all day
-    </label>
-  )
-
-  if (m.all_day) {
-    const first = dayOf(start)
-    const last = lastDayOf(start, end)
-    return (
-      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-        <input
-          type="date"
-          aria-label="First day"
-          value={first}
-          onChange={(e) => {
-            if (!e.target.value) return
-            const f = e.target.value as CalendarDay
-            save(daySpan(f, addDays(f, daysBetween(first, last))))
-          }}
-          className={WHEN_INPUT}
-        />
-        <span className="text-slate-400">through</span>
-        <input
-          type="date"
-          aria-label="Last day"
-          value={last}
-          min={first}
-          onChange={(e) => {
-            if (!e.target.value) return
-            const l = e.target.value as CalendarDay
-            save(daySpan(first, compareDays(l, first) < 0 ? first : l))
-          }}
-          className={WHEN_INPUT}
-        />
-        {toggle}
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
-      <LocalDateTime
-        key={`s:${start}`}
-        label="Starts"
-        value={start}
-        onCommit={(next) => {
-          // Keep the length: moving a meeting does not change how long it is.
-          const shift = end ? new Date(end).getTime() - new Date(start).getTime() : null
-          save({
-            started_at: next,
-            ...(shift !== null
-              ? { ended_at: new Date(new Date(next).getTime() + shift).toISOString() }
-              : {}),
-          })
-        }}
-      />
-      <span className="text-slate-400">–</span>
-      <LocalDateTime
-        key={`e:${end}`}
-        label="Ends"
-        value={end}
-        min={instantToLocalInput(start)}
-        onCommit={(next) => save({ ended_at: next })}
-      />
-      {toggle}
-    </div>
-  )
-}
-
-const WHEN_INPUT =
-  "rounded-lg border border-slate-200 bg-surface px-2 py-0.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-
-/** The columns for an all-day span over these days, inclusive. One day has no
- *  end, as a single all-day drag has always been written. */
-function daySpan(first: CalendarDay, last: CalendarDay) {
-  return {
-    started_at: startOfDay(first),
-    ended_at: last === first ? null : startOfDay(addDays(last, 1)),
-  }
-}
-
-/** A datetime-local input written when you leave it, not per segment typed. */
-function LocalDateTime({
-  label,
-  value,
-  min,
-  onCommit,
-}: {
-  label: string
-  value: Instant | null
-  min?: string
-  onCommit: (next: Instant) => void
-}) {
-  const [draft, setDraft] = useState(instantToLocalInput(value))
-  const commit = () => {
-    const next = localInputToInstant(draft)
-    if (next && draft !== instantToLocalInput(value)) onCommit(next)
-  }
-  return (
-    <input
-      type="datetime-local"
-      aria-label={label}
-      value={draft}
-      min={min}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={commit}
-      onKeyDown={(e) => e.key === "Enter" && commit()}
-      className={WHEN_INPUT}
-    />
-  )
-}
 
 /**
  * Where it is — and, until now, the one fact about an occasion you could read

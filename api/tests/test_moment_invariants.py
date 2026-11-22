@@ -16,7 +16,8 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from wild_life.config import settings
-from wild_life.record_moments import instant
+from wild_life.days import day_span
+from wild_life.record_moments import day_of, instant
 from wild_life.schemas.common import EntityType, MomentKind, MomentRole
 
 
@@ -225,20 +226,69 @@ class TestTheVocabularyIsClosed:
 
 
 class TestDayPrecision:
-    def test_a_date_anchors_at_the_start_of_the_day(self) -> None:
+    """A day is stored as a day, never as an instant standing in for one.
+
+    Four writers once stored "the 5th" as four different instants — midnight
+    UTC, local midnight, noon UTC, local noon — and a reader converting any of
+    them through its own zone could land on the 4th. Julefest, on a Saturday,
+    was drawn on the Friday (2026-11-22). See ``wild_life/days.py``.
+    """
+
+    def test_a_date_is_kept_as_a_date(self) -> None:
         from datetime import date
 
-        got = instant(date(2026, 7, 28))
-        assert got is not None
-        # Not midnight: a date rendered in a western timezone would slide to the
-        # day before, which is how an importer turns "the 28th" into "the 27th".
-        assert (got.hour, got.minute) == (12, 0)
+        assert instant(date(2026, 7, 28)) is None
+        assert day_of(date(2026, 7, 28)) == date(2026, 7, 28)
 
     def test_an_instant_passes_through(self) -> None:
         from datetime import UTC, datetime
 
         moment = datetime(2026, 7, 28, 9, 15, tzinfo=UTC)
         assert instant(moment) == moment
+        assert day_of(moment) is None
+
+    def test_one_day_has_one_encoding(self) -> None:
+        from datetime import date
+
+        assert day_span(date(2026, 12, 5), date(2026, 12, 6)) == (
+            date(2026, 12, 5),
+            None,
+        )
+        assert day_span(date(2026, 8, 22), date(2026, 8, 24)) == (
+            date(2026, 8, 22),
+            date(2026, 8, 24),
+        )
+
+    def test_no_moment_is_both_a_day_and_an_instant(self, conn) -> None:  # noqa: ANN001
+        assert not _scalar(
+            conn,
+            "SELECT count(*) FROM wild_life.moments"
+            " WHERE start_day IS NOT NULL AND started_at IS NOT NULL",
+        )
+
+    def test_no_day_span_ends_the_day_after_it_starts(self, conn) -> None:  # noqa: ANN001
+        assert not _scalar(
+            conn,
+            "SELECT count(*) FROM wild_life.moments"
+            " WHERE end_day IS NOT NULL AND end_day < start_day + 2",
+        )
+
+    def test_the_columns_refuse_a_day_written_as_an_instant(self, conn) -> None:  # noqa: ANN001
+        """The CHECKs are the guarantee; the helpers only make them easy to meet."""
+        from sqlalchemy.exc import IntegrityError
+
+        for sql in (
+            "INSERT INTO wild_life.moments (id, kind, started_at, start_day)"
+            " VALUES (gen_random_uuid(), 'occasion', now(), current_date)",
+            "INSERT INTO wild_life.moments (id, kind, start_day, end_day)"
+            " VALUES (gen_random_uuid(), 'occasion', current_date, current_date + 1)",
+        ):
+            tx = conn.begin()
+            try:
+                with pytest.raises(IntegrityError):
+                    conn.execute(text(sql))
+            finally:
+                tx.rollback()
 
 
 class TestNoColumnThatWasRemoved:

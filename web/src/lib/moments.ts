@@ -6,7 +6,16 @@
 // what lives here is what the *reader* needs: how to say a kind out loud, which
 // kinds carry prose you wrote, and where a moment sits in time.
 
-import { asDay, dayLabel, type CalendarDay, type Instant } from "@/lib/date"
+import {
+  asDay,
+  asInstant,
+  dayLabel,
+  firstDayOf,
+  momentSpan,
+  opensAt,
+  type CalendarDay,
+  type Instant,
+} from "@/lib/date"
 import { routeFor } from "@/services/api/routes"
 import type { EntityType, Moment, MomentKind, MomentLink, MomentRole } from "@/services/api/types"
 
@@ -141,16 +150,21 @@ export const FAMILIES: { key: KindFamily; label: string; color: string }[] = [
 ]
 
 /**
- * Where a moment sits in time.
+ * Where a moment sits in time: its instant, or the opening of its day.
  *
- * The same expression as `_WHEN` in `routers/moments.py`, and it has to stay
- * that way — the server sorts and buckets the rail by it, so a client that
- * grouped by a different column would draw day headings the stream disagrees
- * with. It was a fallback to an intention window until the windows left; a
- * timeline is of what happened, so there is nothing to fall back to.
+ * The same expression as `_WHEN` in `routers/moments.py` (`models.moments.AT`),
+ * and it has to stay that way — the server sorts and buckets the rail by it, so
+ * a client that grouped by a different column would draw day headings the
+ * stream disagrees with. A moment on a day sorts first among that day's.
  */
 export function whenOf(m: Moment): Instant | null {
-  return m.started_at
+  return opensAt(momentSpan(m))
+}
+
+/** The day a moment is on — its own, if it is on days, never one derived from
+ *  an instant standing in for it. */
+export function dayOfMoment(m: Moment): CalendarDay | null {
+  return firstDayOf(momentSpan(m))
 }
 
 export function linksOf(m: Moment, role: MomentRole): MomentLink[] {
@@ -273,11 +287,10 @@ export function groupMomentsByDay(
   const groups: { key: CalendarDay; label: string; moments: Moment[] }[] = []
   const byKey = new Map<string, { key: CalendarDay; label: string; moments: Moment[] }>()
   for (const m of moments) {
-    const stamp = whenOf(m) ?? m.created_at
-    const key = asDay(stamp)
+    const key = dayOfMoment(m) ?? asDay(m.created_at)
     let g = byKey.get(key)
     if (!g) {
-      g = { key, label: dayLabel(stamp), moments: [] }
+      g = { key, label: dayLabel(key), moments: [] }
       byKey.set(key, g)
       groups.push(g)
     }
@@ -350,17 +363,47 @@ function ordinalSuffix(n: number): string {
  * Thursday meeting are filed on all fifty-two, and the day you clicked is lost.
  *
  * A stored occurrence has its own page; a projected one is addressed by
- * `(rule, occurrence_at)`, which is what `/moments/slot` exists to accept.
+ * `(rule, slot)`, which is what `/moments/slot` exists to accept.
  */
 export function occurrenceHref(o: {
   moment_id?: string | null
   rule_id?: string | null
   occurrence_at?: string | null
+  occurrence_day?: string | null
 }): string {
   if (o.moment_id) return `/moments/${o.moment_id}`
-  const occ = o.occurrence_at ? `?occ=${encodeURIComponent(o.occurrence_at)}` : ""
+  const key = slotKeyOf(o)
+  const occ = key ? `?occ=${encodeURIComponent(key)}` : ""
   return o.rule_id ? `/moments/slot/${o.rule_id}${occ}` : "/calendar"
 }
+
+/**
+ * Which occurrence of a series: the instant a timed series' slot stands at, or
+ * the day an all-day series' is on. One string so it can ride in a URL — a day
+ * is told apart by its shape — and never a day written as an instant, which is
+ * what drew the synced birthdays a day early (`api/src/wild_life/days.py`).
+ */
+export type SlotKey = Instant | CalendarDay
+
+export const isDayKey = (k: string): k is CalendarDay => /^\d{4}-\d{2}-\d{2}$/.test(k)
+
+export const slotKeyOf = (o: {
+  occurrence_at?: string | null
+  occurrence_day?: string | null
+}): SlotKey | null =>
+  (o.occurrence_day as CalendarDay | null | undefined) ??
+  (o.occurrence_at as Instant | null | undefined) ??
+  null
+
+/** A slot from a URL's `occ`, checked: a day, an instant, or nothing. */
+export const parseSlotKey = (s: string | null): SlotKey | null =>
+  !s ? null : isDayKey(s) ? s : asInstant(s)
+
+/** The fields the API names a slot by. */
+export const slotFields = (
+  k: SlotKey | null,
+): { occurrence_at?: Instant; occurrence_day?: CalendarDay } =>
+  k == null ? {} : isDayKey(k) ? { occurrence_day: k } : { occurrence_at: k }
 
 export function summarizeCadence(rule: {
   days_of_week: string[]

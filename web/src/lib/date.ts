@@ -238,24 +238,75 @@ export const agoLabel = (d: CalendarDay | Instant | null | undefined): string | 
 }
 
 // --- spans ------------------------------------------------------------------
-/** The last local day an all-day span covers. Its stored end is the *next*
- *  midnight, as iCalendar's DTEND is and as FullCalendar reads it, so a span
- *  dragged over the 4th to the 11th ends at the 12th's first instant. */
-export const lastDayOf = (start: Instant, end: Instant | null): CalendarDay =>
-  end
-    ? dayOf(asInstantBrand(Temporal.Instant.from(end).subtract({ milliseconds: 1 }).toString()))
-    : dayOf(start)
+/**
+ * When something happens: at an instant, or on days — one pair or the other,
+ * never both, as the API stores it (`api/src/wild_life/days.py`).
+ *
+ * A day is not an instant standing in for one. "The 5th" is the 5th for every
+ * reader; read through `dayOf` from a stored midnight it was the 4th anywhere
+ * west of the writer, which is how Julefest, on a Saturday, was drawn on the
+ * Friday (2026-11-22). So a day is never converted here: it is displayed and
+ * compared as the `CalendarDay` it already is.
+ *
+ * `endDay` is exclusive, as iCalendar's DTEND is, and null for a single day.
+ */
+export interface Span {
+  start: Instant | null
+  end: Instant | null
+  startDay: CalendarDay | null
+  endDay: CalendarDay | null
+}
+
+/** A moment's span (`started_at`/`start_day`). */
+export const momentSpan = (m: {
+  started_at?: Instant | null
+  ended_at?: Instant | null
+  start_day?: CalendarDay | null
+  end_day?: CalendarDay | null
+}): Span => ({
+  start: m.started_at ?? null,
+  end: m.ended_at ?? null,
+  startDay: m.start_day ?? null,
+  endDay: m.end_day ?? null,
+})
+
+/** An occurrence's span (`start_at`/`start_day` — the calendar's vocabulary). */
+export const occurrenceSpan = (o: {
+  start_at?: Instant | null
+  end_at?: Instant | null
+  start_day?: CalendarDay | null
+  end_day?: CalendarDay | null
+}): Span => ({
+  start: o.start_at ?? null,
+  end: o.end_at ?? null,
+  startDay: o.start_day ?? null,
+  endDay: o.end_day ?? null,
+})
+
+/** The last day a span of days covers, inclusive. */
+export const lastDay = (startDay: CalendarDay, endDay: CalendarDay | null): CalendarDay =>
+  endDay ? addDays(endDay, -1) : startDay
+
+/** The columns for a span of days, first to last inclusive. One day has no end
+ *  — the API keeps a single encoding for it and refuses the other. */
+export const daySpan = (first: CalendarDay, last: CalendarDay) => ({
+  start_day: first,
+  end_day: compareDays(last, first) <= 0 ? null : addDays(last, 1),
+})
+
+/** The first day a span touches, in the reader's zone only if it is an instant. */
+export const firstDayOf = (span: Span): CalendarDay | null =>
+  span.startDay ?? (span.start ? dayOf(span.start) : null)
+
+/** Where a span sorts among instants: its instant, or the opening of its day.
+ *  The same reading as the server's `models.moments.AT`. */
+export const opensAt = (span: Span): Instant | null =>
+  span.start ?? (span.startDay ? startOfDay(span.startDay) : null)
 
 /** When an occasion runs, as one line: a day, a range of days, or a day and
  *  its times. One formatter, because three each said "the start day" and a
  *  week-long all-day span read as its first day everywhere it was shown. */
-export const spanLabel = (
-  start: Instant,
-  end: Instant | null,
-  allDay: boolean,
-  style: "long" | "short" = "long",
-): string => {
-  const from = new Date(start)
+export const spanLabel = (span: Span, style: "long" | "short" = "long"): string => {
   const day = (d: Date) =>
     d.toLocaleDateString(
       undefined,
@@ -268,14 +319,18 @@ export const spanLabel = (
             year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
           },
     )
-  if (allDay) {
-    const last = lastDayOf(start, end)
-    return last === dayOf(start) ? day(from) : `${day(from)} – ${day(new Date(`${last}T12:00:00`))}`
+  // A day is shown as itself: local noon is only somewhere for `Date` to stand.
+  const onDay = (d: CalendarDay) => day(new Date(`${d}T12:00:00`))
+  if (span.startDay) {
+    const last = lastDay(span.startDay, span.endDay)
+    return last === span.startDay ? onDay(span.startDay) : `${onDay(span.startDay)} – ${onDay(last)}`
   }
+  if (!span.start) return ""
+  const from = new Date(span.start)
   const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  if (!end) return `${day(from)} · ${clock(from)}`
-  const to = new Date(end)
-  return dayOf(start) === dayOf(end)
+  if (!span.end) return `${day(from)} · ${clock(from)}`
+  const to = new Date(span.end)
+  return dayOf(span.start) === dayOf(span.end)
     ? `${day(from)} · ${clock(from)}–${clock(to)}`
     : `${day(from)} ${clock(from)} – ${day(to)} ${clock(to)}`
 }

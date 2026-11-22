@@ -99,7 +99,6 @@ function NotesEditor({
         const made = await apiClient.post<Moment>("/moments", {
           kind: "observation",
           started_at: nowInstant(),
-          all_day: false,
           title: null,
           body,
           links: [

@@ -67,12 +67,45 @@ def occurrences(client: TestClient, headers: dict, **extra) -> list[dict]:
 
 
 class TestAPlainMoment:
+    def test_an_all_day_one_is_on_its_day(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
+    ) -> None:
+        """Julefest, Saturday the 5th by invitation, was drawn on the Friday:
+        stored as midnight UTC, it was four in the afternoon the day before
+        here (2026-11-22). A day comes back as the day."""
+        day = (MON + timedelta(days=5)).date()
+        make_moment(
+            client,
+            auth_headers,
+            cleanup,
+            start_day=day.isoformat(),
+            end_day=(day + timedelta(days=1)).isoformat(),
+        )
+        [o] = occurrences(client, auth_headers)
+        assert (o["start_day"], o["end_day"], o["start_at"]) == (
+            day.isoformat(),
+            None,
+            None,
+        )
+
+    def test_a_span_of_days_reaches_into_a_window_it_began_before(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
+    ) -> None:
+        start = (MON - timedelta(days=3)).date()
+        make_moment(
+            client,
+            auth_headers,
+            cleanup,
+            start_day=start.isoformat(),
+            end_day=(start + timedelta(days=5)).isoformat(),
+        )
+        [o] = occurrences(client, auth_headers)
+        assert o["start_day"] == start.isoformat()
+
     def test_appears_once_at_its_own_time(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
     ) -> None:
-        made = make_moment(
-            client, auth_headers, cleanup, started_at=MON.isoformat(), all_day=False
-        )
+        made = make_moment(client, auth_headers, cleanup, started_at=MON.isoformat())
         found = occurrences(client, auth_headers)
         assert len(found) == 1
         assert found[0]["moment_id"] == made["id"]
@@ -193,7 +226,7 @@ class TestNothingIsCountedTwice:
         for occ in r.json():
             if not occ["rule_id"]:
                 continue
-            key = (occ["rule_id"], occ["occurrence_at"])
+            key = (occ["rule_id"], occ["occurrence_at"] or occ["occurrence_day"])
             assert key not in seen, f"slot expanded twice: {key}"
             seen.add(key)
         assert seen, "no rule-backed occurrences in two years of real data"
@@ -210,7 +243,7 @@ class TestTheWindowIsBounded:
             headers=auth_headers,
         )
         assert r.status_code == 200
-        stamps = [o["start_at"] for o in r.json()]
+        stamps = [o["start_at"] or o["start_day"] for o in r.json()]
         assert not stamps or max(stamps) < "2023"
 
 
@@ -372,29 +405,53 @@ class TestAllDaySeries:
         )
         found = occurrences(client, auth_headers)
         assert len(found) == 4
-        assert all(o["all_day"] for o in found)
-        span = datetime.fromisoformat(found[0]["end_at"]) - datetime.fromisoformat(
-            found[0]["start_at"]
-        )
-        assert span == timedelta(days=1)
+        # Days, not the instants they open at: a birthday is the 17th for every
+        # reader, and as midnight UTC it was the 16th west of Greenwich.
+        assert all(o["start_day"] and o["start_at"] is None for o in found)
+        assert all(o["end_day"] is None for o in found), "one day has no end"
+        assert [o["start_day"] for o in found] == [o["occurrence_day"] for o in found]
+
+    def test_a_series_with_no_zone_is_on_its_days_everywhere(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
+    ) -> None:
+        """The synced birthdays carry no zone; their days must not move with one."""
+        make_rule(client, auth_headers, cleanup, timing=[], expected_minutes=None)
+        days = [o["start_day"] for o in occurrences(client, auth_headers)]
+        assert days[0] == MON.date().isoformat()
 
     def test_a_timed_series_becomes_all_day_from_any_slot(
         self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
     ) -> None:
         rule = make_rule(client, auth_headers, cleanup, timezone="America/Los_Angeles")
-        slot = occurrences(client, auth_headers)[0]["occurrence_at"]
+        first = occurrences(client, auth_headers)[0]
         r = client.patch(
             "/occurrences",
             json={
                 "scope": "all",
                 "rule_id": rule["id"],
-                "occurrence_at": slot,
-                "changes": {"all_day": True},
+                "occurrence_at": first["occurrence_at"],
+                "changes": {"start_day": first["start_at"][:10]},
             },
             headers=auth_headers,
         )
         assert r.status_code == 200, r.text
-        assert all(o["all_day"] for o in occurrences(client, auth_headers))
+        assert all(o["start_day"] for o in occurrences(client, auth_headers))
+
+    def test_one_day_of_an_all_day_series_is_withdrawn_by_its_day(
+        self, client: TestClient, auth_headers: dict, require_db: None, cleanup: dict
+    ) -> None:
+        rule = make_rule(
+            client, auth_headers, cleanup, timing=[], expected_minutes=None
+        )
+        day = occurrences(client, auth_headers)[1]["occurrence_day"]
+        r = client.delete(
+            "/occurrences",
+            params={"scope": "this", "rule_id": rule["id"], "occurrence_day": day},
+            headers=auth_headers,
+        )
+        assert r.status_code == 204, r.text
+        left = [o["occurrence_day"] for o in occurrences(client, auth_headers)]
+        assert day not in left and len(left) == 3
 
 
 class TestAnInvitationAwaitingAnAnswer:

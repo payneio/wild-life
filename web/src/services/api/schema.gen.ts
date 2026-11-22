@@ -4734,15 +4734,12 @@ export interface components {
         /** MomentCreate */
         MomentCreate: {
             /**
-             * All Day
-             * @default false
-             */
-            all_day: boolean;
-            /**
              * Body
              * @default
              */
             body: string;
+            /** End Day */
+            end_day?: CalendarDay | null;
             /** Ended At */
             ended_at?: Instant | null;
             /**
@@ -4757,6 +4754,8 @@ export interface components {
             links: components["schemas"]["MomentLinkRef"][];
             /** Occurrence At */
             occurrence_at?: Instant | null;
+            /** Occurrence Day */
+            occurrence_day?: CalendarDay | null;
             /** Rule Id */
             rule_id?: string | null;
             /**
@@ -4765,6 +4764,8 @@ export interface components {
              * @enum {string}
              */
             source: "authored" | "derived" | "imported";
+            /** Start Day */
+            start_day?: CalendarDay | null;
             /** Started At */
             started_at?: Instant | null;
             /** Title */
@@ -4862,8 +4863,6 @@ export interface components {
         MomentRead: {
             /** Actor Token Id */
             actor_token_id: string | null;
-            /** All Day */
-            all_day: boolean;
             /** Body */
             body: string;
             /**
@@ -4871,6 +4870,8 @@ export interface components {
              * Format: date-time
              */
             created_at: Instant;
+            /** End Day */
+            end_day: CalendarDay | null;
             /** Ended At */
             ended_at: Instant | null;
             /**
@@ -4890,6 +4891,8 @@ export interface components {
             links: components["schemas"]["MomentLinkRead"][];
             /** Occurrence At */
             occurrence_at: Instant | null;
+            /** Occurrence Day */
+            occurrence_day: CalendarDay | null;
             /** Rule Id */
             rule_id: string | null;
             /**
@@ -4899,6 +4902,8 @@ export interface components {
             source: "authored" | "derived" | "imported";
             /** Source Ref */
             source_ref: string | null;
+            /** Start Day */
+            start_day: CalendarDay | null;
             /** Started At */
             started_at: Instant | null;
             /** Title */
@@ -4915,10 +4920,10 @@ export interface components {
         };
         /** MomentUpdate */
         MomentUpdate: {
-            /** All Day */
-            all_day?: boolean | null;
             /** Body */
             body?: string | null;
+            /** End Day */
+            end_day?: CalendarDay | null;
             /** Ended At */
             ended_at?: Instant | null;
             /** Kind */
@@ -4927,10 +4932,14 @@ export interface components {
             links?: components["schemas"]["MomentLinkRef"][] | null;
             /** Occurrence At */
             occurrence_at?: Instant | null;
+            /** Occurrence Day */
+            occurrence_day?: CalendarDay | null;
             /** Rule Id */
             rule_id?: string | null;
             /** Source */
             source?: ("authored" | "derived" | "imported") | null;
+            /** Start Day */
+            start_day?: CalendarDay | null;
             /** Started At */
             started_at?: Instant | null;
             /** Title */
@@ -5002,11 +5011,6 @@ export interface components {
          */
         Occurrence: {
             /**
-             * All Day
-             * @default false
-             */
-            all_day: boolean;
-            /**
              * Body
              * @default
              */
@@ -5014,6 +5018,8 @@ export interface components {
             calendar?: components["schemas"]["CalendarRecordRead"] | null;
             /** End At */
             end_at?: Instant | null;
+            /** End Day */
+            end_day?: CalendarDay | null;
             /**
              * Kind
              * @default occasion
@@ -5027,11 +5033,10 @@ export interface components {
             links: components["schemas"]["MomentLinkRef"][];
             /** Moment Id */
             moment_id?: string | null;
-            /**
-             * Occurrence At
-             * Format: date-time
-             */
-            occurrence_at: Instant;
+            /** Occurrence At */
+            occurrence_at?: Instant | null;
+            /** Occurrence Day */
+            occurrence_day?: CalendarDay | null;
             /**
              * Rsvp Pending
              * @default false
@@ -5039,11 +5044,10 @@ export interface components {
             rsvp_pending: boolean;
             /** Rule Id */
             rule_id?: string | null;
-            /**
-             * Start At
-             * Format: date-time
-             */
-            start_at: Instant;
+            /** Start At */
+            start_at?: Instant | null;
+            /** Start Day */
+            start_day?: CalendarDay | null;
             /** Title */
             title?: string | null;
             /** Withdrawn At */
@@ -5054,16 +5058,18 @@ export interface components {
          * @description What an edit may set. Absent fields are left alone.
          */
         OccurrenceChanges: {
-            /** All Day */
-            all_day?: boolean | null;
             /** Body */
             body?: string | null;
             /** End At */
             end_at?: Instant | null;
+            /** End Day */
+            end_day?: CalendarDay | null;
             /** Links */
             links?: components["schemas"]["MomentLinkRef"][] | null;
             /** Start At */
             start_at?: Instant | null;
+            /** Start Day */
+            start_day?: CalendarDay | null;
             /** Title */
             title?: string | null;
         };
@@ -5075,6 +5081,8 @@ export interface components {
             moment_id?: string | null;
             /** Occurrence At */
             occurrence_at?: Instant | null;
+            /** Occurrence Day */
+            occurrence_day?: CalendarDay | null;
             /** Rule Id */
             rule_id?: string | null;
             /**
@@ -10532,6 +10540,7 @@ export interface operations {
                 rule_id?: string | null;
                 moment_id?: string | null;
                 occurrence_at?: Instant | null;
+                occurrence_day?: CalendarDay | null;
             };
             header?: never;
             path?: never;

@@ -6,9 +6,9 @@ import { RecurrenceScopeDialog } from "@/components/RecurrenceScopeDialog"
 import { EmptyState, Modal } from "@/components/ui/primitives"
 import { moments, useDeleteOccurrence } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
-import { KIND_LABEL, routeForMoment } from "@/lib/moments"
+import { KIND_LABEL, parseSlotKey, routeForMoment, slotFields, slotKeyOf } from "@/lib/moments"
 import { OccasionSummary } from "@/components/calendar/OccasionSummary"
-import { asInstant } from "@/lib/date"
+import { momentSpan } from "@/lib/date"
 import { useIsDesktop } from "@/lib/viewport"
 import type { RecurrenceScope } from "@/services/api/types"
 
@@ -29,9 +29,10 @@ import type { RecurrenceScope } from "@/services/api/types"
 export function CalendarEventRoute() {
   const { id } = useParams()
   const [sp] = useSearchParams()
-  // A query param is a bare string until something proves otherwise; `asInstant`
-  // parses it and answers null when the URL was edited or truncated.
-  const occ = asInstant(sp.get("occ"))
+  // A query param is a bare string until something proves otherwise:
+  // `parseSlotKey` reads a day or an instant, and answers null when the URL
+  // was edited or truncated.
+  const occ = parseSlotKey(sp.get("occ"))
   const navigate = useNavigate()
   const qc = useQueryClient()
   const def = REGISTRY.moment
@@ -73,7 +74,7 @@ export function CalendarEventRoute() {
       scope,
       rule_id: event.rule_id,
       moment_id: event.id,
-      occurrence_at: occ ?? event.occurrence_at ?? event.started_at,
+      ...slotFields(occ ?? slotKeyOf(event) ?? event.started_at ?? event.start_day),
     })
     qc.invalidateQueries()
     setDeleting(false)
@@ -89,9 +90,7 @@ export function CalendarEventRoute() {
   ) : event.kind === "occasion" ? (
     <OccasionSummary
       title={event.title}
-      start={event.started_at ?? ""}
-      end={event.ended_at}
-      allDay={event.all_day}
+      span={momentSpan(event)}
       ruleId={event.rule_id}
       momentId={event.id}
       page={routeForMoment(event)}

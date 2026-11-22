@@ -26,22 +26,31 @@ nothing. That pairing is what iCal needs ``RECURRENCE-ID`` and ``EXDATE`` for.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 from typing import Literal
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import ColumnElement, and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
-from wild_life.models.moments import CalendarRecord, Moment, MomentLink
+from wild_life.days import last_day, local_day, local_midnight
+from wild_life.models.moments import (
+    CalendarRecord,
+    Moment,
+    MomentLink,
+    begins_by,
+    reaches,
+)
 from wild_life.models.protocols import Protocol
 from wild_life.models.routines import Routine, RuleLink
 from wild_life.recurrence import expand
 from wild_life.rules import dormancy, project
 from wild_life.routers.moments import _reconcile_links as reconcile_links
+from wild_life.routers.moments import one_precision
 from wild_life.schemas.common import MomentKind
 from wild_life.schemas.moments import CalendarRecordRead, MomentLinkRef, Occurrence
 
@@ -75,29 +84,74 @@ def _from_moment(
     record: CalendarRecord | None,
     links: list[MomentLinkRef],
     *,
-    at: datetime | None = None,
-    start: datetime | None = None,
+    at: datetime | date | None = None,
 ) -> Occurrence:
-    begins = start or moment.started_at
+    """A stored moment as an occurrence — itself, or one slot of its wire rule.
+
+    ``at`` is the slot an expanded wire rule produced: an instant for a timed
+    series, a day for one with no time of day. The occurrence keeps the
+    series' length, not the anchor's dates.
+    """
+    if moment.start_day is not None:
+        expanded = isinstance(at, date) and not isinstance(at, datetime)
+        start_day = at if expanded else moment.start_day
+        end_day = (
+            start_day + (moment.end_day - moment.start_day) if moment.end_day else None
+        )
+        return Occurrence(
+            **_common(moment, record, links),
+            occurrence_day=start_day
+            if expanded
+            else moment.occurrence_day or start_day,
+            start_day=start_day,
+            end_day=end_day,
+            rsvp_pending=_rsvp_pending(record, _closes(start_day, end_day)),
+        )
+    begins = at if isinstance(at, datetime) else moment.started_at
     ends = moment.ended_at
-    if start is not None and moment.started_at and moment.ended_at:
+    if isinstance(at, datetime) and moment.started_at and moment.ended_at:
         # An expanded occurrence keeps the series' duration, not the master's end.
-        ends = start + (moment.ended_at - moment.started_at)
+        ends = at + (moment.ended_at - moment.started_at)
     return Occurrence(
-        moment_id=moment.id,
-        rule_id=moment.rule_id,
-        occurrence_at=at or moment.occurrence_at or begins,
+        **_common(moment, record, links),
+        occurrence_at=at if at is not None else moment.occurrence_at or begins,
         start_at=begins,
         end_at=ends,
-        all_day=moment.all_day,
-        title=moment.title,
-        body=moment.body or "",
-        kind=moment.kind,
-        withdrawn_at=moment.withdrawn_at,
-        links=links,
-        calendar=CalendarRecordRead.model_validate(record) if record else None,
         rsvp_pending=_rsvp_pending(record, ends or begins),
     )
+
+
+def _common(
+    moment: Moment, record: CalendarRecord | None, links: list[MomentLinkRef]
+) -> dict[str, Any]:
+    return {
+        "moment_id": moment.id,
+        "rule_id": moment.rule_id,
+        "title": moment.title,
+        "body": moment.body or "",
+        "kind": moment.kind,
+        "withdrawn_at": moment.withdrawn_at,
+        "links": links,
+        "calendar": CalendarRecordRead.model_validate(record) if record else None,
+    }
+
+
+def _closes(start_day: date, end_day: date | None) -> datetime:
+    """The instant a day span is over, in the box's zone."""
+    return local_midnight(last_day(start_day, end_day) + timedelta(days=1))
+
+
+def _opens(o: Occurrence) -> datetime:
+    """Where an occurrence sorts: its instant, or the opening of its first day."""
+    if o.start_at is not None:
+        return o.start_at
+    assert o.start_day is not None
+    return local_midnight(o.start_day)
+
+
+def _overlaps(start_day: date, end_day: date | None, since: date, until: date) -> bool:
+    """Whether a day span shares a day with [since, until] (inclusive days)."""
+    return start_day <= until and last_day(start_day, end_day) >= since
 
 
 def _rsvp_pending(record: CalendarRecord | None, ends: datetime | None) -> bool:
@@ -149,6 +203,13 @@ async def collect(
         since, until = until, since
     until = min(until, since + MAX_WINDOW)
     kinds = list(kind) if kind else ["occasion"]
+    # The window's days, in the box's zone, for everything that is on days.
+    first, last = local_day(since), local_day(until)
+
+    def here(moment: Moment) -> bool:
+        if moment.start_day is not None:
+            return _overlaps(moment.start_day, moment.end_day, first, last)
+        return moment.started_at is not None and since <= moment.started_at <= until
 
     scoped: set[UUID] | None = None
     if linked_type and linked_id:
@@ -170,11 +231,12 @@ async def collect(
         .where(
             or_(
                 # In the window on its own account...
-                Moment.started_at.between(since, until),
+                and_(reaches(since), begins_by(until)),
                 # ...or a series that may reach into it from before.
                 CalendarRecord.recurrence.isnot(None),
                 # ...or a materialised occurrence, placed by its slot.
                 Moment.occurrence_at.between(since, until),
+                Moment.occurrence_day.between(first, last),
             )
         )
     )
@@ -188,18 +250,21 @@ async def collect(
     # still wants an answer — the RSVP is to the series, not to one Thursday.
     anchors: dict[UUID, CalendarRecord] = {}
     # Slots a stored row already speaks for, so a projection cannot double them.
-    claimed: set[tuple[UUID, datetime]] = set()
+    claimed: set[tuple[UUID, datetime | date]] = set()
     for moment, record in rows:
-        if moment.rule_id is not None and moment.occurrence_at is not None:
-            claimed.add((moment.rule_id, moment.occurrence_at))
+        slot = moment.occurrence_at or moment.occurrence_day
+        if moment.rule_id is not None and slot is not None:
+            claimed.add((moment.rule_id, slot))
             # In the window by where it now is — or by its slot, when it was
             # moved out of one. A stored occurrence can arrive here by its
             # series' recurrence alone, and was returned for every window
             # asked: the 8 October meeting on every day's Today (2026-10-09).
-            here = moment.started_at is not None and since <= moment.started_at <= until
-            if moment.withdrawn_at is None and (
-                here or since <= moment.occurrence_at <= until
-            ):
+            by_slot = (
+                first <= slot <= last
+                if not isinstance(slot, datetime)
+                else since <= slot <= until
+            )
+            if moment.withdrawn_at is None and (here(moment) or by_slot):
                 out.append(_from_moment(moment, record, links[moment.id]))
             continue
         if moment.rule_id is not None:
@@ -211,24 +276,9 @@ async def collect(
             continue
         if record is not None and record.recurrence:
             # The wire rule we could not translate: expand it as we were given it.
-            anchor = moment.started_at
-            if anchor is None:
-                continue
-            for occ in expand(
-                record.recurrence,
-                anchor,
-                until=until,
-                exdates=list(record.recurrence_exdates or []),
-            ):
-                if since <= occ <= until:
-                    out.append(
-                        _from_moment(
-                            moment, record, links[moment.id], at=occ, start=occ
-                        )
-                    )
+            out.extend(_expand_wire(moment, record, links[moment.id], since, until))
             continue
-        when = moment.started_at
-        if when is not None and since <= when <= until:
+        if here(moment):
             out.append(_from_moment(moment, record, links[moment.id]))
 
     # --- 3: rules of our own, projected ------------------------------------ #
@@ -267,35 +317,79 @@ async def collect(
             link.entity_id == linked_id for link in rule_links[rule.id]
         ):
             continue
-        for occ in project(rule, protocol, since.date(), until.date(), dormant):
-            if (rule.id, occ.start) in claimed:
+        for occ in project(rule, protocol, first, last, dormant):
+            if (rule.id, occ.slot_key) in claimed:
                 continue  # a stored row already speaks for this slot
-            if not (since <= occ.start <= until):
+            if occ.start is not None and not (since <= occ.start <= until):
                 continue
+            anchor = anchors.get(rule.id)
             out.append(
                 Occurrence(
                     moment_id=None,
                     rule_id=rule.id,
                     occurrence_at=occ.start,
+                    occurrence_day=occ.day,
                     start_at=occ.start,
                     end_at=occ.end,
-                    all_day=occ.all_day,
+                    start_day=occ.day,
                     title=rule.name,
                     kind=rule.kind,
                     links=rule_links[rule.id],
                     calendar=(
-                        CalendarRecordRead.model_validate(anchors[rule.id])
-                        if rule.id in anchors
-                        else None
+                        CalendarRecordRead.model_validate(anchor) if anchor else None
                     ),
                     rsvp_pending=_rsvp_pending(
-                        anchors.get(rule.id), occ.end or occ.start
+                        anchor,
+                        _closes(occ.day, None)
+                        if occ.day is not None
+                        else occ.end or occ.start,
                     ),
                 )
             )
 
-    out.sort(key=lambda o: o.start_at)
+    out.sort(key=_opens)
     return out
+
+
+def _expand_wire(
+    moment: Moment,
+    record: CalendarRecord,
+    links: list[MomentLinkRef],
+    since: datetime,
+    until: datetime,
+) -> list[Occurrence]:
+    """A wire rule we could not translate, expanded as we were given it.
+
+    A series on days expands over days: its anchor's day stands at UTC midnight
+    only for the expander's arithmetic, and each result is read back as the
+    date it names — never through a zone, which is what moved it before.
+    """
+    assert record.recurrence is not None
+    exdates = list(record.recurrence_exdates or [])
+    if moment.start_day is not None:
+        first, last = local_day(since), local_day(until)
+        span = (moment.end_day - moment.start_day) if moment.end_day else None
+        anchor = datetime.combine(moment.start_day, time.min, tzinfo=UTC)
+        horizon = datetime.combine(last, time.max, tzinfo=UTC)
+        return [
+            _from_moment(moment, record, links, at=day)
+            for day in (
+                occ.date()
+                for occ in expand(
+                    record.recurrence, anchor, until=horizon, exdates=exdates
+                )
+            )
+            if _overlaps(day, day + span if span else None, first, last)
+        ]
+    if moment.started_at is None:
+        return []
+    return [
+        _from_moment(moment, record, links, at=occ)
+        for occ in expand(
+            record.recurrence, moment.started_at, until=until, exdates=exdates
+        )
+        if since <= occ <= until
+    ]
 
 
 # --- writing ---------------------------------------------------------------- #
@@ -315,27 +409,34 @@ async def collect(
 _FIELD = {
     "start_at": "started_at",
     "end_at": "ended_at",
-    "all_day": "all_day",
+    "start_day": "start_day",
+    "end_day": "end_day",
     "title": "title",
     "body": "body",
 }
 
 
 def _apply(moment: Moment, changes: "OccurrenceChanges") -> None:
-    for field, value in changes.model_dump(
-        exclude_unset=True, exclude={"links"}
-    ).items():
-        column = _FIELD.get(field)
-        if column is not None:
-            setattr(moment, column, value)
+    data = {
+        _FIELD[field]: value
+        for field, value in changes.model_dump(
+            exclude_unset=True, exclude={"links"}
+        ).items()
+        if field in _FIELD
+    }
+    for column, value in one_precision(data).items():
+        setattr(moment, column, value)
 
 
 class OccurrenceChanges(BaseModel):
     """What an edit may set. Absent fields are left alone."""
 
+    # One precision or the other, as a moment has (`days.py`): a start of one
+    # kind makes the occurrence timed or all-day.
     start_at: datetime | None = None
     end_at: datetime | None = None
-    all_day: bool | None = None
+    start_day: date | None = None
+    end_day: date | None = None
     title: str | None = None
     body: str | None = None
     links: list[MomentLinkRef] | None = None
@@ -347,14 +448,43 @@ class OccurrenceEdit(BaseModel):
     # where scope is meaningless and ignored.
     rule_id: UUID | None = None
     moment_id: UUID | None = None
+    # The slot: an instant, or a day for a series with no time of day.
     occurrence_at: datetime | None = None
+    occurrence_day: date | None = None
     changes: OccurrenceChanges = OccurrenceChanges()
+
+    @property
+    def slot(self) -> datetime | date | None:
+        return self.occurrence_at or self.occurrence_day
+
+
+def _at_slot(rule: Routine, slot: datetime | date) -> ColumnElement[bool]:
+    if isinstance(slot, datetime):
+        return and_(Moment.rule_id == rule.id, Moment.occurrence_at == slot)
+    return and_(Moment.rule_id == rule.id, Moment.occurrence_day == slot)
+
+
+def _from_slot(rule: Routine, slot: datetime | date) -> ColumnElement[bool]:
+    """The rule's exceptions at or after a slot, whichever kind its slots are."""
+    day = slot.astimezone().date() if isinstance(slot, datetime) else slot
+    return and_(
+        Moment.rule_id == rule.id,
+        or_(
+            Moment.occurrence_day >= day,
+            Moment.occurrence_at
+            >= (slot if isinstance(slot, datetime) else local_midnight(slot)),
+        ),
+    )
+
+
+def _day_of_slot(slot: datetime | date) -> date:
+    return local_day(slot) if isinstance(slot, datetime) else slot
 
 
 async def _materialise(
     session: AsyncSession,
     rule: Routine,
-    occurrence_at: datetime,
+    slot: datetime | date,
     changes: OccurrenceChanges,
     *,
     withdrawn: bool = False,
@@ -365,28 +495,36 @@ async def _materialise(
     row rather than growing a second one, which the unique index also enforces.
     """
     existing = (
-        await session.execute(
-            select(Moment).where(
-                Moment.rule_id == rule.id, Moment.occurrence_at == occurrence_at
-            )
-        )
+        await session.execute(select(Moment).where(_at_slot(rule, slot)))
     ).scalar_one_or_none()
-    moment = existing or Moment(
-        kind=rule.kind,
-        rule_id=rule.id,
-        occurrence_at=occurrence_at,
-        started_at=occurrence_at,
-        ended_at=(
-            occurrence_at + timedelta(minutes=rule.expected_minutes)
-            if rule.expected_minutes
-            else None
-        ),
-        # A series with no time of day has all-day occurrences (`rules.project`).
-        all_day=not rule.timing,
-        title=rule.name,
-        body="",
-        source="authored",
-    )
+    if existing is not None:
+        moment = existing
+    elif isinstance(slot, datetime):
+        moment = Moment(
+            kind=rule.kind,
+            rule_id=rule.id,
+            occurrence_at=slot,
+            started_at=slot,
+            ended_at=(
+                slot + timedelta(minutes=rule.expected_minutes)
+                if rule.expected_minutes
+                else None
+            ),
+            title=rule.name,
+            body="",
+            source="authored",
+        )
+    else:
+        # A series with no time of day has days for occurrences (`rules.project`).
+        moment = Moment(
+            kind=rule.kind,
+            rule_id=rule.id,
+            occurrence_day=slot,
+            start_day=slot,
+            title=rule.name,
+            body="",
+            source="authored",
+        )
     if existing is None:
         session.add(moment)
     _apply(moment, changes)
@@ -428,11 +566,13 @@ async def edit_occurrence(
     protocol = (
         await session.get(Protocol, rule.protocol_id) if rule.protocol_id else None
     )
-    at = payload.occurrence_at
+    at = payload.slot
 
     if payload.scope == "this":
         if at is None:
-            raise HTTPException(400, detail="occurrence_at is required for scope=this")
+            raise HTTPException(
+                400, detail="occurrence_at or occurrence_day is required for scope=this"
+            )
         moment = await _materialise(session, rule, at, changes)
         await session.refresh(moment)
         links = await _links_for(session, [moment.id])
@@ -443,7 +583,7 @@ async def edit_occurrence(
         # of override rows, because there are none to walk.
         if changes.title is not None:
             rule.name = changes.title
-        if changes.all_day:
+        if changes.start_day is not None:
             # All day is the absence of a time of day, not a 24-hour meeting.
             rule.timing = []
             rule.expected_minutes = None
@@ -462,13 +602,17 @@ async def edit_occurrence(
     # carries the change. iCal expresses this by rewriting UNTIL on the master and
     # cloning it; the clone here is a rule, not a row per occurrence.
     if at is None:
-        raise HTTPException(400, detail="occurrence_at is required for scope=following")
+        raise HTTPException(
+            400,
+            detail="occurrence_at or occurrence_day is required for scope=following",
+        )
+    split = _day_of_slot(at)
     tail = Routine(
         kind=rule.kind,
         name=changes.title if changes.title is not None else rule.name,
         timing=(
             []
-            if changes.all_day
+            if changes.start_day is not None
             else [changes.start_at.astimezone(_zone_of(rule)).strftime("%H:%M")]
             if changes.start_at is not None
             else list(rule.timing or [])
@@ -478,12 +622,12 @@ async def edit_occurrence(
         timezone=rule.timezone,
         expected_minutes=(
             None
-            if changes.all_day
+            if changes.start_day is not None
             else int((changes.end_at - changes.start_at).total_seconds() // 60)
             if changes.start_at is not None and changes.end_at is not None
             else rule.expected_minutes
         ),
-        start_date=at.date(),
+        start_date=split,
         end_date=rule.end_date,
         status=rule.status,
         protocol_id=rule.protocol_id,
@@ -506,12 +650,10 @@ async def edit_occurrence(
             )
         )
     # The head stops the day before the split.
-    rule.end_date = (at - timedelta(days=1)).date()
+    rule.end_date = split - timedelta(days=1)
     # Exceptions at or after the split belong to the tail now.
     await session.execute(
-        update(Moment)
-        .where(Moment.rule_id == rule.id, Moment.occurrence_at >= at)
-        .values(rule_id=tail.id)
+        update(Moment).where(_from_slot(rule, at)).values(rule_id=tail.id)
     )
     await session.flush()
     return _first_projection(tail, protocol, at)
@@ -524,26 +666,36 @@ def _zone_of(rule: Routine):  # noqa: ANN202 - a tzinfo, via the evaluator's rul
 
 
 def _first_projection(
-    rule: Routine, protocol: Protocol | None, at: datetime | None
+    rule: Routine, protocol: Protocol | None, at: datetime | date | None
 ) -> Occurrence:
     """The series as it now stands, at or after the edited slot."""
-    day = (at or datetime.now(UTC)).date()
+    day = _day_of_slot(at) if at is not None else local_day(datetime.now(UTC))
     found = project(rule, protocol, day, day + timedelta(days=370))
     if found:
         one = found[0]
         return Occurrence(
             rule_id=rule.id,
             occurrence_at=one.start,
+            occurrence_day=one.day,
             start_at=one.start,
             end_at=one.end,
-            all_day=one.all_day,
+            start_day=one.day,
             title=rule.name,
             kind=rule.kind,
         )
+    if isinstance(at, date) and not isinstance(at, datetime):
+        return Occurrence(
+            rule_id=rule.id,
+            occurrence_day=at,
+            start_day=at,
+            title=rule.name,
+            kind=rule.kind,
+        )
+    now = at or datetime.now(UTC)
     return Occurrence(
         rule_id=rule.id,
-        occurrence_at=at or datetime.now(UTC),
-        start_at=at or datetime.now(UTC),
+        occurrence_at=now,
+        start_at=now,
         title=rule.name,
         kind=rule.kind,
     )
@@ -555,6 +707,7 @@ async def delete_occurrence(
     rule_id: UUID | None = None,
     moment_id: UUID | None = None,
     occurrence_at: datetime | None = None,
+    occurrence_day: date | None = None,
     session: AsyncSession = Depends(get_session),
 ) -> None:
     """Remove one occurrence, the following ones, or the whole series."""
@@ -577,21 +730,16 @@ async def delete_occurrence(
         await session.delete(rule)
         return
 
-    if occurrence_at is None:
-        raise HTTPException(400, detail="occurrence_at is required")
+    slot = occurrence_at or occurrence_day
+    if slot is None:
+        raise HTTPException(400, detail="occurrence_at or occurrence_day is required")
 
     if scope == "this":
         # Not a deletion — a withdrawal. Abandoning by choice is an act, and
         # worth telling apart from a date quietly passing (decision 14).
-        await _materialise(
-            session, rule, occurrence_at, OccurrenceChanges(), withdrawn=True
-        )
+        await _materialise(session, rule, slot, OccurrenceChanges(), withdrawn=True)
         return
 
     # "following": stop the rule the day before, and drop exceptions after it.
-    rule.end_date = (occurrence_at - timedelta(days=1)).date()
-    await session.execute(
-        delete(Moment).where(
-            Moment.rule_id == rule.id, Moment.occurrence_at >= occurrence_at
-        )
-    )
+    rule.end_date = _day_of_slot(slot) - timedelta(days=1)
+    await session.execute(delete(Moment).where(_from_slot(rule, slot)))

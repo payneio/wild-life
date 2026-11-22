@@ -14,12 +14,19 @@ invented rules and wrong about the ones actually received is worth nothing.
 from __future__ import annotations
 
 import os
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
 from wild_life.recurrence import Cadence, expand, to_rrule, translate
 from wild_life.rules import is_due
+
+
+def _dtstart(row) -> datetime:  # noqa: ANN001
+    """A series' DTSTART in its own zone — the opening of its day, if on days."""
+    if row.start_day is not None:
+        return datetime.combine(row.start_day, time.min, tzinfo=_zone(row.timezone))
+    return row.start_at.astimezone(_zone(row.timezone))
 
 
 def _zone(tzid: str | None):  # noqa: ANN202
@@ -272,7 +279,7 @@ class TestEveryRuleInTheCorpus:
         try:
             with engine.connect() as conn:
                 return [
-                    (r.recurrence, r.start_at.astimezone(_zone(r.timezone)))
+                    (r.recurrence, _dtstart(r))
                     for r in conn.execute(
                         text(
                             # The wire form lives on the calendar record now:
@@ -280,7 +287,7 @@ class TestEveryRuleInTheCorpus:
                             # and the table itself has been retired. Same 74
                             # rules, read from where they actually are.
                             "SELECT c.recurrence, m.started_at AS start_at, "
-                            "       c.timezone "
+                            "       m.start_day, c.timezone "
                             "  FROM wild_life.calendar_records c "
                             "  JOIN wild_life.moments m ON m.id = c.moment_id "
                             " WHERE c.recurrence IS NOT NULL"
@@ -333,14 +340,14 @@ class TestTheRulesThatWereWritten:
         try:
             with engine.connect() as conn:
                 return [
-                    (r, r.recurrence, r.start_at.astimezone(_zone(r.timezone)))
+                    (r, r.recurrence, _dtstart(r))
                     for r in conn.execute(
                         text("""
                         SELECT r.days_of_week, r.interval_days, r.start_date,
                                r.end_date, r.timing, r.expected_minutes, r.kind,
                                r.timezone, r.months, r.day_of_month,
                                r.week_of_month, c.recurrence,
-                               m.started_at AS start_at, m.all_day
+                               m.started_at AS start_at, m.start_day
                         FROM wild_life.routines r
                         -- A rule's source_ref is the occasion's with a rule
                         -- suffix, so the two still meet even though the table
@@ -394,7 +401,7 @@ class TestTheRulesThatWereWritten:
         """
         for row, _, dtstart in self._pairs():
             assert row.kind == "occasion"
-            if row.all_day:
+            if row.start_day is not None:
                 assert row.timing == []
             else:
                 assert row.timing == [dtstart.strftime("%H:%M")]

@@ -6,7 +6,8 @@ import { MeetingNotes } from "@/components/MeetingNotes"
 import { EmptyState } from "@/components/ui/primitives"
 import { useEditOccurrence } from "@/services/api/hooks"
 import { useOccurrenceSlot } from "@/services/api/slots"
-import { asInstant, formatDay, type Instant } from "@/lib/date"
+import { occurrenceSpan, spanLabel } from "@/lib/date"
+import { parseSlotKey, slotFields, type SlotKey } from "@/lib/moments"
 import type { Occurrence } from "@/services/api/types"
 
 /**
@@ -21,7 +22,7 @@ import type { Occurrence } from "@/services/api/types"
 export function OccasionSlotPage() {
   const { ruleId } = useParams()
   const [sp] = useSearchParams()
-  const occ = asInstant(sp.get("occ"))
+  const occ = parseSlotKey(sp.get("occ"))
   const { slot, isLoading } = useOccurrenceSlot(ruleId, occ)
   if (isLoading && !slot) return <EmptyState>Loading…</EmptyState>
   if (!slot || !ruleId || !occ) return <EmptyState>That meeting is no longer on the calendar.</EmptyState>
@@ -36,7 +37,7 @@ function SlotBody({
 }: {
   slot: Occurrence
   ruleId: string
-  occ: Instant
+  occ: SlotKey
   focus: boolean
 }) {
   const navigate = useNavigate()
@@ -58,7 +59,7 @@ function SlotBody({
     const got = await materialise.mutateAsync({
       scope: "this",
       rule_id: ruleId,
-      occurrence_at: occ,
+      ...slotFields(occ),
       changes: {},
     })
     if (!got.moment_id) throw new Error("the occurrence did not become a row")
@@ -75,17 +76,10 @@ function SlotBody({
       </button>
       <div className="space-y-1.5">
         <h1 className="text-xl font-semibold text-slate-900">{slot.title ?? "(untitled)"}</h1>
-        <p className="text-sm text-slate-600">{when(slot)}</p>
+        <p className="text-sm text-slate-600">{spanLabel(occurrenceSpan(slot))}</p>
         <Series ruleId={ruleId} />
       </div>
       <MeetingNotes meetingId={null} ensureMeeting={ensureMeeting} autoFocus={focus} />
     </div>
   )
-}
-
-function when(o: Occurrence): string {
-  if (o.all_day) return formatDay(o.start_at as Instant)
-  const clock = (s: string) =>
-    new Date(s).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  return `${formatDay(o.start_at as Instant)} · ${clock(o.start_at)}${o.end_at ? `–${clock(o.end_at)}` : ""}`
 }

@@ -18,6 +18,7 @@ import { routeFor } from "@/services/api/routes"
 import { formatBand, formatInstant } from "@/lib/format"
 import {
   agoLabel,
+  dayOf,
   type Instant,
 } from "@/lib/date"
 import { cn } from "@/lib/utils"
@@ -203,7 +204,8 @@ function TargetCard({
             .filter((p) => p.start_date)
             .map((p) => ({
               start: p.start_date as string,
-              end: (p.ended_at?.slice(0, 10) ?? p.end_date) as string | null,
+              // The day it ended where you are, not the UTC date its instant falls on.
+              end: (p.ended_at ? dayOf(p.ended_at) : p.end_date) as string | null,
               label: p.name,
             }))}
         />

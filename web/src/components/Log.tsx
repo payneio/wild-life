@@ -41,11 +41,9 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 type Scope = { type: EntityType; id: string } | null
 
 function entryTime(m: Moment): string {
-  // An all-day moment has no clock time to show — it was anchored to noon so the
-  // day would render right, and printing "12:00 PM" would be reporting that
-  // anchor as though it were an observation.
-  if (m.all_day) return ""
-  const stamp = whenOf(m) ?? m.created_at
+  // A moment on a day has no clock time to show, and none is invented for it.
+  if (m.start_day) return ""
+  const stamp = m.started_at ?? m.created_at
   const d = new Date(stamp)
   if (Number.isNaN(d.getTime())) return ""
   return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })

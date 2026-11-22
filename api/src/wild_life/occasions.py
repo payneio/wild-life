@@ -20,7 +20,7 @@ place.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -50,17 +50,17 @@ class Occasion:
     def description(self) -> str | None:
         return self.moment.body or None
 
+    # When, as the wire says it: a day (`date`, iCalendar's DATE) or an instant.
+    # A single all-day day has no end, as a DATE DTSTART with no DTEND has none.
     @property
-    def start_at(self) -> datetime | None:
-        return self.moment.started_at
+    def start(self) -> date | datetime | None:
+        return self.moment.start_day or self.moment.started_at
 
     @property
-    def end_at(self) -> datetime | None:
+    def end(self) -> date | datetime | None:
+        if self.moment.start_day is not None:
+            return self.moment.end_day
         return self.moment.ended_at
-
-    @property
-    def all_day(self) -> bool:
-        return self.moment.all_day
 
     # --- what has been said about it (theirs) ------------------------------ #
     @property

@@ -1,6 +1,6 @@
 """Golden-ish tests for the iMIP builders/parser (pure — no DB, no network)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from wild_life.mail import ics
 
@@ -69,13 +69,46 @@ def test_build_request_all_day_uses_date_value() -> None:
             organizer="paul@payne.io",
             attendees=[("a@x.com", None)],
             summary="Holiday",
-            start=START,
-            all_day=True,
+            start=START.date(),
             now=NOW,
         )
     )
     assert "DTSTART;VALUE=DATE:20260801" in out
     assert "T150000" not in out
+    # One day has no end: a DATE DTSTART alone lasts the day.
+    assert "DTEND" not in out
+
+
+def test_a_reply_to_an_all_day_invitation_is_about_a_day() -> None:
+    """Echoing back what arrived (S35): a DATE answered with a DATE-TIME is a
+    reply about a different event."""
+    out = _unfold(
+        ics.build_reply(
+            uid="u",
+            sequence=0,
+            organizer="mailto:host@x.com",
+            attendee_addr="paul@payne.io",
+            partstat="ACCEPTED",
+            summary="Julefest",
+            start=date(2026, 12, 5),
+            now=NOW,
+        )
+    )
+    assert "DTSTART;VALUE=DATE:20261205" in out
+
+
+def test_an_all_day_invitation_arrives_as_its_day() -> None:
+    """Julefest: DTSTART;VALUE=DATE:20261205, DTEND 20261206 — the Saturday,
+    one day, and never the instant midnight UTC (2026-11-22)."""
+    raw = (
+        "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:j@x\r\n"
+        "DTSTART;VALUE=DATE:20261205\r\nDTEND;VALUE=DATE:20261206\r\n"
+        "SUMMARY:Julefest\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    ).encode()
+    [ev] = ics.parse_calendar(raw)
+    assert ev.payload["start_day"] == "2026-12-05"
+    assert ev.payload["end_day"] is None
+    assert "start_at" not in ev.payload
 
 
 def test_build_cancel_is_cancelled() -> None:

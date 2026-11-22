@@ -25,13 +25,14 @@ about what a dose becomes would be worse than the lag this removes.
 from __future__ import annotations
 
 import uuid
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Iterable
 
 from sqlalchemy import delete, func, literal_column, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wild_life.days import day_span
 from wild_life.models.history import ChangeLog
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.moments import Moment, MomentDose, MomentLink, MomentReading
@@ -44,23 +45,23 @@ Edge = tuple[str, str, uuid.UUID]
 
 
 def instant(d: date | datetime | None) -> datetime | None:
-    """A date becomes **noon** UTC; a datetime passes through.
+    """A datetime as an instant; a bare date is not one, so it has none.
 
-    Noon, not midnight, and this is not a detail: a day-precision moment is
-    rendered back in the reader's zone, and midnight UTC is the previous
-    afternoon anywhere west of Greenwich. Anchoring there is how "the 28th"
-    becomes "the 27th" on the timeline — the same failure as slicing a UTC day
-    off an instant, arriving from the other direction.
-
-    The composer anchors prose at noon for exactly this reason, and so did the
-    mirror this module replaced; `tests/test_moment_invariants.py` pins it, which
-    is how the midnight version of this function was caught.
+    A date used to become noon UTC here, so that readers west of Greenwich
+    would not slide it to the day before. It was a workaround for storing a day
+    as an instant at all, and it was one of four conventions for doing so. A
+    date is now stored as a date — :func:`day_of` — see `wild_life/days.py`.
     """
-    if d is None:
+    if d is None or not isinstance(d, datetime):
         return None
-    if isinstance(d, datetime):
-        return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
-    return datetime.combine(d, time(12, 0), tzinfo=timezone.utc)
+    return d if d.tzinfo else d.replace(tzinfo=timezone.utc)
+
+
+def day_of(d: date | datetime | None) -> date | None:
+    """A bare date as the day it names; an instant is not a day, so none."""
+    if d is None or isinstance(d, datetime):
+        return None
+    return d
 
 
 async def _log_moment(
@@ -107,7 +108,8 @@ async def upsert_moment(
     kind: str,
     started_at: datetime | None = None,
     ended_at: datetime | None = None,
-    all_day: bool = False,
+    start_day: date | None = None,
+    end_day: date | None = None,
     title: str | None = None,
     body: str = "",
     source: str = "authored",
@@ -122,7 +124,8 @@ async def upsert_moment(
         "kind": kind,
         "started_at": started_at,
         "ended_at": ended_at,
-        "all_day": all_day,
+        # The one stored form of a span, which the table's CHECK insists on.
+        **dict(zip(("start_day", "end_day"), day_span(start_day, end_day))),
         "title": title,
         "body": body,
         "source": source,
@@ -403,7 +406,7 @@ async def record_routine_instance(
     that never happened, sitting on the timeline of things that did, is the
     confusion the windows were removed to end.
     """
-    if inst.completed_at is None:
+    if inst.status != "done" and inst.completed_at is None:
         await forget(session, f"routine_instance:{inst.id}")
         return
     med = inst.medication_id or (routine.medication_id if routine else None)
@@ -412,7 +415,10 @@ async def record_routine_instance(
         session,
         f"routine_instance:{inst.id}",
         kind=kind,
+        # Taken at a time, or — checked off afterwards with none given — on its
+        # day (`days.py`).
         started_at=inst.completed_at,
+        start_day=inst.scheduled_date if inst.completed_at is None else None,
         title=routine.name if routine else None,
     )
     edges: list[Edge] = []
@@ -532,7 +538,7 @@ async def record_finish(session: AsyncSession, entity_type: str, row: Any) -> No
         ref,
         kind=kind,
         started_at=instant(when),
-        all_day=not isinstance(when, datetime),
+        start_day=day_of(when),
         title=str(label)[:200] if label else None,
     )
     await set_links(session, mid, [("subject", entity_type, row.id)])
@@ -608,8 +614,9 @@ async def record_pause(session: AsyncSession, pause: Any) -> None:
         session,
         f"pause:{pause.id}",
         kind="pause",
-        started_at=instant(pause.starts_on),
-        ended_at=instant(pause.ends_on),
+        # The days it covers; `ends_on` is inclusive, a moment's end is not.
+        start_day=pause.starts_on,
+        end_day=pause.ends_on + timedelta(days=1) if pause.ends_on else None,
         # Untitled: the subject is what was paused, and the reason is its words
         # — a title would restate the kind (`describeMoment` says "Paused X").
         body=pause.reason or "",

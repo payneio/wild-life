@@ -5,11 +5,11 @@ import { DetailDrawer } from "@/components/DetailDrawer"
 import { OccasionSummary } from "@/components/calendar/OccasionSummary"
 import { RecurrenceScopeDialog } from "@/components/RecurrenceScopeDialog"
 import { EmptyState, Modal } from "@/components/ui/primitives"
-import { useEditOccurrence } from "@/services/api/hooks"
+import { useEditOccurrence, type OccurrenceChanges } from "@/services/api/hooks"
 import { useOccurrenceSlot } from "@/services/api/slots"
 import type { RecurrenceScope } from "@/services/api/types"
-import { asInstant, dayOf } from "@/lib/date"
-import { occurrenceHref } from "@/lib/moments"
+import { firstDayOf, localInputToInstant, occurrenceSpan } from "@/lib/date"
+import { occurrenceHref, parseSlotKey, slotFields, slotKeyOf } from "@/lib/moments"
 import { useIsDesktop } from "@/lib/viewport"
 
 /**
@@ -29,7 +29,7 @@ import { useIsDesktop } from "@/lib/viewport"
 export function CalendarSlotRoute() {
   const { ruleId } = useParams()
   const [sp] = useSearchParams()
-  const occ = asInstant(sp.get("occ"))
+  const occ = parseSlotKey(sp.get("occ"))
   const navigate = useNavigate()
   const qc = useQueryClient()
   const edit = useEditOccurrence()
@@ -48,28 +48,28 @@ export function CalendarSlotRoute() {
   // the grid, where the drag already says when. Turning all-day off needs an
   // hour, so it starts at 9:00 for an hour on that day, to be dragged after.
   const setAllDay = async (scope: RecurrenceScope) => {
-    if (!ruleId || !occ || allDayTo === null) return
-    const day0 = new Date(dayOf(occ) + "T09:00:00")
-    const changes = allDayTo
-      ? { all_day: true }
-      : {
-          all_day: false,
-          start_at: asInstant(day0.toISOString()) ?? undefined,
-          end_at: asInstant(new Date(day0.getTime() + 3600_000).toISOString()) ?? undefined,
-        }
+    if (!ruleId || !occ || !slot || allDayTo === null) return
+    const day = firstDayOf(occurrenceSpan(slot))
+    if (!day) return
+    const nine = localInputToInstant(`${day}T09:00`)
+    const ten = localInputToInstant(`${day}T10:00`)
+    const changes: OccurrenceChanges = allDayTo
+      ? { start_day: day }
+      : { start_at: nine ?? undefined, end_at: ten }
     setAllDayTo(null)
-    const result = await edit.mutateAsync({ scope, rule_id: ruleId, occurrence_at: occ, changes })
+    const result = await edit.mutateAsync({ scope, rule_id: ruleId, ...slotFields(occ), changes })
     void qc.invalidateQueries()
-    // Its slot has moved (an all-day occurrence starts at midnight), so follow
-    // it: to the row if this one became one, else to the slot as it now is.
+    // Its slot has changed kind — a day, or an hour — so follow it: to the row
+    // if this one became one, else to the slot as it now is.
     if (result.moment_id) navigate(`/calendar/${result.moment_id}`, { replace: true })
     else
       navigate(
-        `/calendar/slot/${result.rule_id ?? ruleId}?occ=${encodeURIComponent(result.occurrence_at)}`,
+        `/calendar/slot/${result.rule_id ?? ruleId}?occ=${encodeURIComponent(slotKeyOf(result) ?? "")}`,
         { replace: true },
       )
   }
 
+  const allDay = !!slot?.start_day
   const content =
     isLoading && !slot ? (
       <EmptyState>Loading…</EmptyState>
@@ -78,17 +78,15 @@ export function CalendarSlotRoute() {
     ) : (
       <OccasionSummary
         title={slot.title ?? null}
-        start={slot.start_at}
-        end={slot.end_at ?? null}
-        allDay={slot.all_day}
+        span={occurrenceSpan(slot)}
         ruleId={ruleId ?? null}
         momentId={null}
-        page={occurrenceHref({ rule_id: ruleId, occurrence_at: occ })}
+        page={occurrenceHref({ rule_id: ruleId, ...slotFields(occ) })}
         extra={
           <label className="ml-auto inline-flex items-center gap-2 text-sm text-slate-600">
             <input
               type="checkbox"
-              checked={slot.all_day}
+              checked={allDay}
               onChange={(e) => setAllDayTo(e.target.checked)}
             />
             All day

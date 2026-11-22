@@ -4,7 +4,7 @@ import { ExternalLink, NotebookPen } from "lucide-react"
 import { Series } from "@/components/calendar/Series"
 import { Button } from "@/components/ui/primitives"
 import { Settle } from "@/entities/moment/Occasion"
-import { spanLabel, type Instant } from "@/lib/date"
+import { opensAt, spanLabel, type Span } from "@/lib/date"
 import { firstLine } from "@/lib/moments"
 import { useCalendarRecord } from "@/services/api/hooks"
 import { useMeetingNotes } from "@/services/api/meetingNotes"
@@ -22,9 +22,7 @@ import { useMeetingNotes } from "@/services/api/meetingNotes"
  */
 export function OccasionSummary({
   title,
-  start,
-  end,
-  allDay,
+  span,
   ruleId,
   momentId,
   page,
@@ -32,9 +30,7 @@ export function OccasionSummary({
   extra,
 }: {
   title: string | null
-  start: string
-  end: string | null
-  allDay: boolean
+  span: Span
   ruleId: string | null
   /** Null for a projection: nothing has happened to it, so it has no row. */
   momentId: string | null
@@ -47,7 +43,8 @@ export function OccasionSummary({
 }) {
   const record = useCalendarRecord(momentId).data
   const { notes } = useMeetingNotes(momentId)
-  const begun = new Date(start) <= new Date()
+  const opens = opensAt(span)
+  const begun = !!opens && new Date(opens) <= new Date()
   const location = record?.location?.trim() ?? ""
   const url = /^https?:\/\/\S+$/.test(location) ? location : findUrl(description)
   const withNotes = `${page}${page.includes("?") ? "&" : "?"}notes`
@@ -57,7 +54,7 @@ export function OccasionSummary({
     <div className="space-y-3">
       <div>
         <h2 className="text-lg font-semibold text-slate-900">{title ?? "(untitled)"}</h2>
-        <p className="mt-0.5 text-sm text-slate-600">{spanLabel(start as Instant, end as Instant | null, allDay)}</p>
+        <p className="mt-0.5 text-sm text-slate-600">{spanLabel(span)}</p>
         {location && location !== url && (
           <p className="mt-0.5 text-sm text-slate-500">{location}</p>
         )}

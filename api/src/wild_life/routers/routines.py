@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wild_life.db.session import get_session
 from wild_life.record_moments import (
     forget_pauses_of,
-    instant,
     record_routine_instance,
 )
 from wild_life.models.protocols import Protocol
@@ -423,10 +422,12 @@ async def log_intake(
         )
     day = payload.scheduled_date or date.today()
     fills = await _open_slot(session, routine, day, payload.slot) if routine else None
-    # Now, for today. For a day already gone and no time given, that day's noon —
-    # the convention for anything dated by day alone (`record_moments.instant`).
+    # Now, for today. For a day already gone and no time given, no time at all:
+    # it was taken that day, which `scheduled_date` already says, and the dose
+    # is a moment on that day rather than at an hour nobody named (`days.py`).
+    # Stamped at that day's noon UTC, last night's walk read as 4am.
     taken_at = payload.completed_at or (
-        datetime.now(timezone.utc) if day >= date.today() else instant(day)
+        datetime.now(timezone.utc) if day >= date.today() else None
     )
     instance = (
         await _instance_for(session, routine.id, day, fills)

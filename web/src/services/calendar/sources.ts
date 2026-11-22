@@ -17,7 +17,7 @@ import {
   type Instant,
   type WallTime,
 } from "@/lib/date"
-import { whenOf } from "@/lib/moments"
+import { dayOfMoment } from "@/lib/moments"
 
 export interface SourceMeta {
   key: string
@@ -147,7 +147,7 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
       push("outcome", o.id, `🎯 ${o.statement}`, o.by_when, "by_when")
   if (enabled.has("reflection"))
     for (const m of reflectionQ.data ?? [])
-      push("reflection", m.id, m.title || m.body?.slice(0, 60) || "Reflection", whenOf(m), "started_at")
+      push("reflection", m.id, m.title || m.body?.slice(0, 60) || "Reflection", dayOfMoment(m), "start_day")
   if (enabled.has("birthday") && from) {
     const years = [Number(from.slice(0, 4)), Number(to!.slice(0, 4))]
     for (const person of peopleQ.data ?? []) {
@@ -175,14 +175,13 @@ export function useCalendarSources(range: Range, enabled: Set<string>) {
   ) => {
     const upd = UPD[item.sourceKey]
     if (!upd || !item.field) return
-    const body: Record<string, unknown> = { [item.field]: newDate }
+    let body: Record<string, unknown> = { [item.field]: newDate }
     // Tasks carry an optional time-of-day; a timed drag sets it, an all-day drag clears it.
     if (item.sourceKey === "task") body.scheduled_time = newTime ?? null
-    // A moment is placed by an instant, not a day. Noon, for the reason the
-    // backfill anchors there: midnight slides across the date line when rendered
-    // back in a local zone, and a reflection is day-precision anyway.
-    if (item.sourceKey === "reflection")
-      body.started_at = localInputToInstant(`${newDate}T${newTime ?? "12:00"}`)
+    // A reflection is on the day it is dropped on — or, dropped at an hour,
+    // at that hour; the server clears whichever pair it no longer has.
+    if (item.sourceKey === "reflection" && newTime)
+      body = { started_at: localInputToInstant(`${newDate}T${newTime}`) }
     upd.mutate({ id: item.rowId, body })
   }
 

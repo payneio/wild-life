@@ -41,18 +41,19 @@ import { AGENDA_VIEW, asView, VIEWS, type ViewType } from "@/services/calendar/v
 import { cn } from "@/lib/utils"
 import {
   addDays,
-  asInstant,
   compareDays,
   dayOfDate,
   dayOfDate as ymd,
+  daySpan,
   instantOfDate,
-  lastDayOf,
+  momentSpan,
   spanLabel,
   timeOfDate,
   today,
   type CalendarDay,
   type Instant,
 } from "@/lib/date"
+import { parseSlotKey, slotFields, slotKeyOf, type SlotKey } from "@/lib/moments"
 import type { Occurrence, RecurrenceScope } from "@/services/api/types"
 
 
@@ -76,12 +77,18 @@ function rsvpClass(o: Occurrence): string[] | undefined {
 }
 
 function occurrenceToInput(o: Occurrence): EventInput {
+  // A day goes to FullCalendar as the day — `YYYY-MM-DD`, which it never
+  // converts. Given the instant a day opens at, it converted it into the
+  // reader's zone and cut it to a day, and Julefest, Saturday the 5th by
+  // invitation, was drawn on the Friday (2026-11-22). Its end is exclusive,
+  // as FullCalendar's and iCalendar's are.
+  const when: Pick<EventInput, "start" | "end" | "allDay"> = o.start_day
+    ? { start: o.start_day, end: o.end_day ?? addDays(o.start_day, 1), allDay: true }
+    : { start: o.start_at ?? undefined, end: o.end_at ?? undefined, allDay: false }
   return {
     id: occurrenceKey(o),
     title: o.title ?? "(untitled)",
-    start: o.start_at,
-    end: o.end_at ?? undefined,
-    allDay: o.all_day,
+    ...when,
     editable: true,
     // How you answered someone else's invitation, drawn the way every calendar
     // draws it: hollow while they wait to hear, hatched for maybe, faded and
@@ -91,7 +98,7 @@ function occurrenceToInput(o: Occurrence): EventInput {
       kind: "occurrence",
       momentId: o.moment_id,
       ruleId: o.rule_id,
-      occurrenceAt: o.occurrence_at,
+      slot: slotKeyOf(o),
       recurring: !!o.rule_id,
     },
   }
@@ -118,7 +125,7 @@ const LAYERS_KEY = "wild_life_calendar_layers"
 interface PendingMove {
   ruleId: string
   momentId: string | null
-  occurrenceAt: Instant | null
+  slot: SlotKey | null
   changes: OccurrenceChanges
   revert: () => void
 }
@@ -148,17 +155,22 @@ function slotFor(date: Date, allDay: boolean) {
   return { start: date.toISOString(), end: end.toISOString(), allDay }
 }
 
+/**
+ * What a selection says, as the API stores it. An all-day selection is the days
+ * it covers — its bounds are local midnights, so `dayOfDate` reads each as the
+ * day it opens, and its end is the day after the last, as the API's is.
+ */
+function selectionSpan({ start, end, allDay }: { start: string; end: string; allDay: boolean }) {
+  if (allDay) {
+    const first = dayOfDate(new Date(start))
+    return daySpan(first, addDays(dayOfDate(new Date(end)), -1))
+  }
+  return { started_at: start as Instant, ended_at: end as Instant }
+}
+
 /** The range the drag selected, shown back as the dialog's title. */
-function rangeLabel({
-  start,
-  end,
-  allDay,
-}: {
-  start: string
-  end: string
-  allDay: boolean
-}): string {
-  return `New event · ${spanLabel(start as Instant, end as Instant, allDay, "short")}`
+function rangeLabel(sel: { start: string; end: string; allDay: boolean }): string {
+  return `New event · ${spanLabel(momentSpan(selectionSpan(sel)), "short")}`
 }
 
 export function CalendarPage() {
@@ -292,17 +304,18 @@ export function CalendarPage() {
     }
     const end = arg.event.end
     const props = arg.event.extendedProps
-    const changes = {
-      start_at: instantOfDate(start),
-      ...(end ? { end_at: instantOfDate(end) } : {}),
-    }
+    // Dropped on the all-day row it is on days now; on the grid, at an hour.
+    // Either way the server clears the other pair.
+    const changes: OccurrenceChanges = arg.event.allDay
+      ? { start_day: dayOfDate(start), end_day: end ? dayOfDate(end) : null }
+      : { start_at: instantOfDate(start), ...(end ? { end_at: instantOfDate(end) } : {}) }
     // A row belonging to a series has to say how far the change reaches; a
     // one-off has only itself, so there is nothing to ask.
     if (props.ruleId) {
       setPendingMove({
         ruleId: String(props.ruleId),
         momentId: props.momentId ? String(props.momentId) : null,
-        occurrenceAt: asInstant(String(props.occurrenceAt)),
+        slot: parseSlotKey(props.slot ? String(props.slot) : null),
         changes,
         revert: arg.revert,
       })
@@ -323,25 +336,24 @@ export function CalendarPage() {
     // pair that names it. It used to open the series instead, which is how a
     // Thursday meeting's notes came to be filed on the rule that generates
     // every Thursday; the reader had not chosen that, the routing had.
+    const occ = encodeURIComponent(String(props.slot ?? ""))
     if (props.momentId) {
-      navigate(`/calendar/${props.momentId}?occ=${encodeURIComponent(String(props.occurrenceAt))}`)
+      navigate(`/calendar/${props.momentId}?occ=${occ}`)
     } else if (props.ruleId) {
-      navigate(
-        `/calendar/slot/${props.ruleId}?occ=${encodeURIComponent(String(props.occurrenceAt))}`,
-      )
+      navigate(`/calendar/slot/${props.ruleId}?occ=${occ}`)
     }
   }
 
   const applyMove = async (scope: RecurrenceScope) => {
     if (!pendingMove) return
-    const { ruleId, momentId, occurrenceAt, changes } = pendingMove
+    const { ruleId, momentId, slot, changes } = pendingMove
     pendingMove.revert()
     setPendingMove(null)
     await editOcc.mutateAsync({
       scope,
       rule_id: ruleId,
       moment_id: momentId,
-      occurrence_at: occurrenceAt,
+      ...slotFields(slot),
       changes,
     })
     invalidate()
@@ -534,11 +546,15 @@ export function CalendarPage() {
                 createSeries.mutate({
                   kind: "occasion",
                   activity: title,
-                  timing: [
-                    `${String(start.getHours()).padStart(2, "0")}:${String(
-                      start.getMinutes(),
-                    ).padStart(2, "0")}`,
-                  ],
+                  // An all-day series has no time of day — not midnight, which
+                  // is a meeting at 00:00 (`rules.project`).
+                  timing: creating.allDay
+                    ? []
+                    : [
+                        `${String(start.getHours()).padStart(2, "0")}:${String(
+                          start.getMinutes(),
+                        ).padStart(2, "0")}`,
+                      ],
                   ...cadence,
                   start_date: dayOfDate(start),
                   end_date: repeat.until || null,
@@ -553,15 +569,9 @@ export function CalendarPage() {
                 create.mutate({
                   kind: "occasion",
                   title,
-                  started_at: creating.start,
-                  // An all-day span keeps its end only when it covers more
-                  // than one day; the end is the next midnight, iCalendar's
-                  // DTEND, so a drag over the 4th–11th ends on the 12th.
-                  ended_at:
-                    creating.allDay && lastDayOf(creating.start as Instant, creating.end as Instant) === dayOfDate(start)
-                      ? null
-                      : creating.end,
-                  all_day: creating.allDay,
+                  // A drag over the 4th–11th is those days: the 4th, and an
+                  // end on the 12th, as iCalendar's DTEND says it.
+                  ...selectionSpan(creating),
                 })
               }
               setRepeat(NO_REPEAT)

@@ -14,7 +14,7 @@ import { Sheet } from "@/components/Sheet"
 import { Button, Textarea } from "@/components/ui/primitives"
 import { Segmented } from "@/components/detail/kit"
 import { TaskRow } from "@/pages/TasksPage"
-import { dayLabel, daysBetween, today, type CalendarDay } from "@/lib/date"
+import { dayLabel, dayOf, daysBetween, today, type CalendarDay } from "@/lib/date"
 import { protocolState } from "@/lib/protocol"
 import { recipes, tasks, useEndCourse, useSaveRecipe } from "@/services/api/hooks"
 import { REGISTRY } from "@/services/api/registry"
@@ -103,7 +103,7 @@ function CourseActs({ course }: { course: Protocol }) {
           ended && (
             <Fact key="ended" tone={state === "completed" ? "accent" : "warn"}>
               {state === "completed" ? "Completed" : state === "stopped" ? "Stopped" : "Voided"}{" "}
-              {p.ended_at ? dayLabel(p.ended_at.slice(0, 10) as CalendarDay) : ""}
+              {p.ended_at ? dayLabel(dayOf(p.ended_at)) : ""}
             </Fact>
           ),
           state === "ran out" && (

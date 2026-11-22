@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import { apiClient } from "@/services/api/client"
 import { createCrud, type Body } from "@/services/api/crud"
 import { endOfDay, startOfDay, type CalendarDay, type Instant } from "@/lib/date"
+import { slotKeyOf } from "@/lib/moments"
 import { finalizePendingImages, type PendingImage } from "@/services/api/momentImages"
 import type {
   Affiliation,
@@ -970,12 +971,15 @@ export function useOccurrences(
 
 /** A projection has no id of its own; a slot does. */
 export const occurrenceKey = (o: Occurrence) =>
-  `${o.moment_id ?? o.rule_id}:${o.occurrence_at}`
+  `${o.moment_id ?? o.rule_id}:${slotKeyOf(o)}`
 
+/** At an instant or on days: a start of one kind makes the occurrence timed or
+ *  all-day, and the server clears the other pair. `end_day` is exclusive. */
 export interface OccurrenceChanges {
   start_at?: Instant
   end_at?: Instant | null
-  all_day?: boolean
+  start_day?: CalendarDay
+  end_day?: CalendarDay | null
   title?: string | null
   body?: string
 }
@@ -989,6 +993,7 @@ export function useEditOccurrence() {
       rule_id?: string | null
       moment_id?: string | null
       occurrence_at?: Instant | null
+      occurrence_day?: CalendarDay | null
       changes: OccurrenceChanges
     }) => apiClient.patch<Occurrence>("/occurrences", v),
     onSettled: () => {
@@ -1006,11 +1011,13 @@ export function useDeleteOccurrence() {
       rule_id?: string | null
       moment_id?: string | null
       occurrence_at?: Instant | null
+      occurrence_day?: CalendarDay | null
     }) => {
       const q = new URLSearchParams({ scope: v.scope })
       if (v.rule_id) q.set("rule_id", v.rule_id)
       if (v.moment_id) q.set("moment_id", v.moment_id)
       if (v.occurrence_at) q.set("occurrence_at", v.occurrence_at)
+      if (v.occurrence_day) q.set("occurrence_day", v.occurrence_day)
       return apiClient.delete<void>(`/occurrences?${q.toString()}`)
     },
     onSettled: () => {

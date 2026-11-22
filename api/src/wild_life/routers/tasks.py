@@ -14,6 +14,7 @@ from wild_life.authz import (
     scope_task_create,
 )
 from wild_life import docket
+from wild_life.days import local_midnight
 from wild_life.db.session import get_session
 from wild_life.record_moments import (
     end_task,
@@ -422,7 +423,10 @@ async def complete_task(
         act = await session.get(Moment, payload.by)
         if act is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Moment not found")
-        at = act.started_at
+        # Its instant, or the opening of its day (`models.moments.AT`).
+        at = act.started_at or (
+            local_midnight(act.start_day) if act.start_day else None
+        )
     if payload.by is not None and payload.resolution:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,

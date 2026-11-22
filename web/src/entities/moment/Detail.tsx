@@ -11,7 +11,7 @@ import { isProse, KIND_LABEL } from "@/lib/moments"
 import { REGISTRY } from "@/services/api/registry"
 import { useEntityResolver } from "@/services/api/mentions"
 import { OccasionDetail } from "@/entities/moment/Occasion"
-import { Body, Description, Provenance, When, WrittenBy } from "@/entities/moment/parts"
+import { Body, Description, Provenance, When, WhenEditor, WrittenBy } from "@/entities/moment/parts"
 import { Fold } from "@/components/record/Fold"
 import type { Entity, EntityType, Moment, MomentLink, MomentRole } from "@/services/api/types"
 
@@ -123,7 +123,7 @@ export function MomentDetail({
       entity={entity}
       onClose={onClose}
       onDelete={onDelete}
-      omit={["rule_id", "occurrence_at"]}
+      omit={["rule_id", "occurrence_at", "occurrence_day"]}
     >
       <RecordSection>
         <F.Title field="title" placeholder="Untitled" />
@@ -153,10 +153,8 @@ export function MomentDetail({
       <Description />
 
       <Fold label="Times">
-        <RecordSection title="What happened">
-          <F.DateTime field="started_at" label="Started" />
-          <F.DateTime field="ended_at" label="Ended" />
-          <F.Checkbox field="all_day" label="All day" />
+        <RecordSection title="What happened" columns={false}>
+          <WhenEditor />
         </RecordSection>
 
         {/* Deciding not to do something is an act and is recorded. Letting a
@@ -198,7 +196,7 @@ function ProseDetail({
       entity={entity}
       onClose={onClose}
       onDelete={onDelete}
-      omit={["rule_id", "occurrence_at"]}
+      omit={["rule_id", "occurrence_at", "occurrence_day"]}
     >
       <RecordSection>
         <F.Title field="title" placeholder="Title (optional)" />
@@ -220,10 +218,8 @@ function ProseDetail({
       </RecordSection>
 
       <Fold label="Times">
-        <RecordSection title="When it was written">
-          <F.DateTime field="started_at" label="At" />
-          <F.DateTime field="ended_at" label="Until" />
-          <F.Checkbox field="all_day" label="All day" />
+        <RecordSection title="When it was written" columns={false}>
+          <WhenEditor />
         </RecordSection>
         <RecordSection title="Withdrawn">
           <F.DateTime field="withdrawn_at" label="Withdrawn at" />

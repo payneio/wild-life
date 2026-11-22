@@ -9,6 +9,7 @@ rather than eight hand-written projections.
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 from uuid import UUID
 
 from fastapi import (
@@ -29,13 +30,17 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from wild_life.config import settings
 from wild_life.db.session import get_session
 from wild_life.identity import Identity, current_identity
+from wild_life.days import local_midnight
 from wild_life.models.moments import (
+    AT,
     CalendarRecord,
     Moment,
     MomentDose,
     MomentImage,
     MomentLink,
     MomentReading,
+    begins_by,
+    reaches,
 )
 from wild_life.models.intentions import IntentionMoment
 from wild_life.models.routines import Routine
@@ -58,10 +63,10 @@ from wild_life.schemas.moments import (
 
 router = APIRouter(prefix="/moments", tags=["moments"])
 
-# Where a moment sits in time. Named rather than spelled out at each of its five
-# uses, because it was a coalesce over an intention window until the windows left
-# — and a timeline is of what happened, so there is nothing to fall back to.
-_WHEN = Moment.started_at
+# Where a moment sits in time — its instant, or the opening of its day. Named
+# rather than spelled out at each of its uses; defined beside the model, where
+# every other reader of "when" takes it from (`models.moments.AT`).
+_WHEN = AT
 
 
 # The roles that put a moment on a thing's *timeline*, as opposed to in its
@@ -233,6 +238,23 @@ async def _links_for(
     return out
 
 
+def one_precision(data: dict[str, Any]) -> dict[str, Any]:
+    """An edit that gives a moment one precision takes the other away.
+
+    A moment is at an instant or on days, never both (`days.py`). Setting a
+    start of one kind is the edit "make this timed" or "make this all-day", so
+    the other pair is cleared rather than left for the CHECK to refuse.
+    """
+    out = dict(data)
+    if out.get("started_at") is not None:
+        out.setdefault("start_day", None)
+        out.setdefault("end_day", None)
+    if out.get("start_day") is not None:
+        out.setdefault("started_at", None)
+        out.setdefault("ended_at", None)
+    return out
+
+
 def _read(moment: Moment, links: list[MomentLinkRef]) -> MomentRead:
     read = MomentRead.model_validate(moment)
     read.links = links
@@ -294,9 +316,9 @@ async def list_moments(
     if linked_type is not None and linked_id is not None:
         stmt = stmt.where(Moment.id.in_(_linked(linked_type, linked_id, role, beneath)))
     if since is not None:
-        stmt = stmt.where(Moment.started_at >= since)
+        stmt = stmt.where(reaches(since))
     if until is not None:
-        stmt = stmt.where(Moment.started_at <= until)
+        stmt = stmt.where(begins_by(until))
     stmt = stmt.order_by(_WHEN.desc().nullslast(), Moment.created_at.desc())
     stmt, limit, offset = apply_query(stmt, Moment, request.query_params)
     if offset is not None:
@@ -466,7 +488,9 @@ async def update_calendar_record(
         # removed with the intention windows (`models/moments.py`) and this
         # fallback survived the removal, so any call reaching here with an
         # undated moment raised `AttributeError` rather than skipping the rule.
-        anchor = moment.started_at
+        anchor = moment.started_at or (
+            local_midnight(moment.start_day) if moment.start_day else None
+        )
         if rule is not None and anchor is not None:
             record.recurrence = to_rrule(
                 Cadence(
@@ -514,7 +538,7 @@ async def update_moment(
         ]
     _assert_kind_fits_links(payload.kind or moment.kind, resulting)
     data = payload.model_dump(exclude_unset=True, exclude={"links"})
-    for field, value in data.items():
+    for field, value in one_precision(data).items():
         setattr(moment, field, value)
     if "links" in payload.model_fields_set:
         await _reconcile_links(session, moment.id, payload.links or [])

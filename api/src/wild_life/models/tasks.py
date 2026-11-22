@@ -26,7 +26,7 @@ from wild_life.config import settings
 from wild_life.db.base import Base
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
-from wild_life.models.moments import Moment
+from wild_life.models.moments import AT, Moment
 from wild_life.models.owners import never_empty, owner_fk
 
 
@@ -191,7 +191,9 @@ Task.ended_by = column_property(
     select(_end.moment_id).where(*_ending_edge).limit(1).scalar_subquery()
 )
 Task.ended_at = column_property(
-    select(Moment.started_at)
+    # An ending act's time — its instant, or the opening of its day.
+    select(AT)
+    .select_from(Moment)
     .join(_end, _end.moment_id == Moment.id)
     .where(*_ending_edge)
     .limit(1)

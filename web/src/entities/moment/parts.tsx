@@ -4,7 +4,20 @@ import { MomentProse } from "@/components/MomentProse"
 import { Wrap } from "@/components/record/fields"
 import { RecordSection } from "@/components/record/Record"
 import { useField, useFields } from "@/components/record/context"
-import { spanLabel } from "@/lib/date"
+import {
+  addDays,
+  dayOf,
+  daySpan,
+  daysBetween,
+  firstDayOf,
+  instantToLocalInput,
+  lastDay,
+  localInputToInstant,
+  momentSpan,
+  spanLabel,
+  type CalendarDay,
+  type Instant,
+} from "@/lib/date"
 import type { Moment } from "@/services/api/types"
 
 /**
@@ -32,8 +45,9 @@ import type { Moment } from "@/services/api/types"
 export function When() {
   const { row } = useFields([])
   const m = row as unknown as Moment
-  if (!m.started_at) return null
-  const [day, ...rest] = spanLabel(m.started_at, m.ended_at, m.all_day).split(" · ")
+  const label = spanLabel(momentSpan(m))
+  if (!label) return null
+  const [day, ...rest] = label.split(" · ")
   return (
     <p className="text-sm text-slate-600">
       <span className="font-medium text-slate-800">{day}</span>
@@ -151,5 +165,144 @@ export function Provenance({ label }: { label: string }) {
     <p className="text-[11px] text-slate-400">
       {label} · {m.source}
     </p>
+  )
+}
+
+/**
+ * When it is, edited — at an instant, or on days, and the switch between them.
+ *
+ * Shared by every moment layout, because every moment has the two precisions
+ * and a raw field per column let a day be given a timestamp. Read and written as
+ * the API stores it (`api/src/wild_life/days.py`): a span of days is first and
+ * last day, inclusive here and exclusive on the wire, and a day is never turned
+ * into an instant to be shown. Setting a start of one kind clears the other
+ * pair on the server.
+ *
+ * Moving the start carries the end with it, as dragging on the calendar does.
+ */
+export function WhenEditor() {
+  const { row, save } = useFields(["started_at", "ended_at", "start_day", "end_day"])
+  const m = row as unknown as Moment
+  const span = momentSpan(m)
+  const first = firstDayOf(span)
+  if (!first) return null
+
+  const toggle = (
+    <label className="flex items-center gap-1.5 text-xs text-slate-500">
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5"
+        checked={!!span.startDay}
+        onChange={(e) => {
+          if (e.target.checked) {
+            const last = span.end ? dayOf(span.end) : first
+            save(daySpan(first, last))
+          } else {
+            save({
+              started_at: localInputToInstant(`${first}T09:00`),
+              ended_at: localInputToInstant(`${first}T10:00`),
+            })
+          }
+        }}
+      />
+      all day
+    </label>
+  )
+
+  if (span.startDay) {
+    const last = lastDay(span.startDay, span.endDay)
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <input
+          type="date"
+          aria-label="First day"
+          value={first}
+          onChange={(e) => {
+            if (!e.target.value) return
+            const f = e.target.value as CalendarDay
+            save(daySpan(f, addDays(f, daysBetween(first, last))))
+          }}
+          className={WHEN_INPUT}
+        />
+        <span className="text-slate-400">through</span>
+        <input
+          type="date"
+          aria-label="Last day"
+          value={last}
+          min={first}
+          onChange={(e) => {
+            if (!e.target.value) return
+            save(daySpan(first, e.target.value as CalendarDay))
+          }}
+          className={WHEN_INPUT}
+        />
+        {toggle}
+      </div>
+    )
+  }
+
+  const start = span.start as Instant
+  const end = span.end
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <LocalDateTime
+        key={`s:${start}`}
+        label="Starts"
+        value={start}
+        onCommit={(next) => {
+          // Keep the length: moving a meeting does not change how long it is.
+          const shift = end ? new Date(end).getTime() - new Date(start).getTime() : null
+          save({
+            started_at: next,
+            ...(shift !== null
+              ? { ended_at: new Date(new Date(next).getTime() + shift).toISOString() }
+              : {}),
+          })
+        }}
+      />
+      <span className="text-slate-400">–</span>
+      <LocalDateTime
+        key={`e:${end}`}
+        label="Ends"
+        value={end}
+        min={instantToLocalInput(start)}
+        onCommit={(next) => save({ ended_at: next })}
+      />
+      {toggle}
+    </div>
+  )
+}
+
+const WHEN_INPUT =
+  "rounded-lg border border-slate-200 bg-surface px-2 py-0.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+
+/** A datetime-local input written when you leave it, not per segment typed. */
+function LocalDateTime({
+  label,
+  value,
+  min,
+  onCommit,
+}: {
+  label: string
+  value: Instant | null
+  min?: string
+  onCommit: (next: Instant) => void
+}) {
+  const [draft, setDraft] = useState(instantToLocalInput(value))
+  const commit = () => {
+    const next = localInputToInstant(draft)
+    if (next && draft !== instantToLocalInput(value)) onCommit(next)
+  }
+  return (
+    <input
+      type="datetime-local"
+      aria-label={label}
+      value={draft}
+      min={min}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && commit()}
+      className={WHEN_INPUT}
+    />
   )
 }

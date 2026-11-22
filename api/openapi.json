@@ -5133,15 +5133,22 @@
       },
       "MomentCreate": {
         "properties": {
-          "all_day": {
-            "default": false,
-            "title": "All Day",
-            "type": "boolean"
-          },
           "body": {
             "default": "",
             "title": "Body",
             "type": "string"
+          },
+          "end_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Day"
           },
           "ended_at": {
             "anyOf": [
@@ -5192,6 +5199,18 @@
             ],
             "title": "Occurrence At"
           },
+          "occurrence_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence Day"
+          },
           "rule_id": {
             "anyOf": [
               {
@@ -5213,6 +5232,18 @@
             ],
             "title": "Source",
             "type": "string"
+          },
+          "start_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Day"
           },
           "started_at": {
             "anyOf": [
@@ -5461,10 +5492,6 @@
             ],
             "title": "Actor Token Id"
           },
-          "all_day": {
-            "title": "All Day",
-            "type": "boolean"
-          },
           "body": {
             "title": "Body",
             "type": "string"
@@ -5473,6 +5500,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "end_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Day"
           },
           "ended_at": {
             "anyOf": [
@@ -5528,6 +5567,18 @@
             ],
             "title": "Occurrence At"
           },
+          "occurrence_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence Day"
+          },
           "rule_id": {
             "anyOf": [
               {
@@ -5559,6 +5610,18 @@
               }
             ],
             "title": "Source Ref"
+          },
+          "start_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Day"
           },
           "started_at": {
             "anyOf": [
@@ -5619,7 +5682,8 @@
           "kind",
           "started_at",
           "ended_at",
-          "all_day",
+          "start_day",
+          "end_day",
           "title",
           "body",
           "source",
@@ -5628,24 +5692,14 @@
           "source_ref",
           "actor_token_id",
           "rule_id",
-          "occurrence_at"
+          "occurrence_at",
+          "occurrence_day"
         ],
         "title": "MomentRead",
         "type": "object"
       },
       "MomentUpdate": {
         "properties": {
-          "all_day": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "All Day"
-          },
           "body": {
             "anyOf": [
               {
@@ -5656,6 +5710,18 @@
               }
             ],
             "title": "Body"
+          },
+          "end_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Day"
           },
           "ended_at": {
             "anyOf": [
@@ -5719,6 +5785,18 @@
             ],
             "title": "Occurrence At"
           },
+          "occurrence_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence Day"
+          },
           "rule_id": {
             "anyOf": [
               {
@@ -5746,6 +5824,18 @@
               }
             ],
             "title": "Source"
+          },
+          "start_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Day"
           },
           "started_at": {
             "anyOf": [
@@ -5953,11 +6043,6 @@
       "Occurrence": {
         "description": "One thing on the calendar, however it came to be there.\n\nThree sources reach this one shape, which is the whole point of the read\npath: a plain moment, a wire rule we could not translate and so expand as we\nwere given it, and a rule of our own projected forward. A client should not\nhave to know which \u2014 and before this it did, because it expanded RRULEs\nitself.",
         "properties": {
-          "all_day": {
-            "default": false,
-            "title": "All Day",
-            "type": "boolean"
-          },
           "body": {
             "default": "",
             "title": "Body",
@@ -5984,6 +6069,18 @@
               }
             ],
             "title": "End At"
+          },
+          "end_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Day"
           },
           "kind": {
             "default": "occasion",
@@ -6024,9 +6121,28 @@
             "title": "Moment Id"
           },
           "occurrence_at": {
-            "format": "date-time",
-            "title": "Occurrence At",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence At"
+          },
+          "occurrence_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence Day"
           },
           "rsvp_pending": {
             "default": false,
@@ -6046,9 +6162,28 @@
             "title": "Rule Id"
           },
           "start_at": {
-            "format": "date-time",
-            "title": "Start At",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start At"
+          },
+          "start_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Day"
           },
           "title": {
             "anyOf": [
@@ -6074,27 +6209,12 @@
             "title": "Withdrawn At"
           }
         },
-        "required": [
-          "occurrence_at",
-          "start_at"
-        ],
         "title": "Occurrence",
         "type": "object"
       },
       "OccurrenceChanges": {
         "description": "What an edit may set. Absent fields are left alone.",
         "properties": {
-          "all_day": {
-            "anyOf": [
-              {
-                "type": "boolean"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "All Day"
-          },
           "body": {
             "anyOf": [
               {
@@ -6117,6 +6237,18 @@
               }
             ],
             "title": "End At"
+          },
+          "end_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Day"
           },
           "links": {
             "anyOf": [
@@ -6143,6 +6275,18 @@
               }
             ],
             "title": "Start At"
+          },
+          "start_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Day"
           },
           "title": {
             "anyOf": [
@@ -6188,6 +6332,18 @@
               }
             ],
             "title": "Occurrence At"
+          },
+          "occurrence_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occurrence Day"
           },
           "rule_id": {
             "anyOf": [
@@ -18793,6 +18949,23 @@
                 }
               ],
               "title": "Occurrence At"
+            }
+          },
+          {
+            "in": "query",
+            "name": "occurrence_day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Occurrence Day"
             }
           }
         ],
