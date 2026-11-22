@@ -4,21 +4,18 @@ import { RoutineDetail as RoutineConsistency } from "@/components/detail/plannin
 import { recordFields } from "@/components/record/typed"
 import { Pauses } from "@/components/Pauses"
 import { RuleTiming } from "@/components/RuleTiming"
+import { SeriesCadence } from "@/components/SeriesCadence"
 import { Facts } from "@/components/acts"
 import { ChangeSheet, Lineage } from "@/components/PracticeChange"
 import { Button } from "@/components/ui/primitives"
 import { Repeat } from "lucide-react"
-import { SLOTS, WEEKDAYS } from "@/lib/slots"
+import { SLOTS } from "@/lib/slots"
 import { summarizeCadence } from "@/lib/moments"
 import { ROUTINE_STATUS } from "@/services/api/enums"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Routine } from "@/services/api/types"
 
 const F = recordFields<Routine>()
-
-/** Months as the column stores them. Numbers, because that is what a cadence
- *  holds; the series heading says it in words. */
-const MONTH_NUMBERS = ["1","2","3","4","5","6","7","8","9","10","11","12"] as const
 
 /**
  * A recurring occasion: the series behind everything the calendar draws for it.
@@ -73,14 +70,7 @@ function SeriesDetail({ entity, onClose }: { entity: Entity; onClose: () => void
       </p>
 
       <RecordSection title="Cadence">
-        <F.MultiSelect field="days_of_week" label="Days" options={WEEKDAYS} />
-        <F.Number field="interval_days" label="Every N days" />
-        {/* The calendar family: a position rather than a stride. Empty months
-            means every month; `week_of_month` with a weekday is "the nth such",
-            and −1 is the last. A birthday is months=[6], day 17. */}
-        <F.MultiSelect field="months" label="Months" options={MONTH_NUMBERS} />
-        <F.Number field="day_of_month" label="Day of the month" />
-        <F.Number field="week_of_month" label="Which week (−1 = last)" />
+        <SeriesCadence />
         <F.MultiSelect field="timing" label="Times of day" options={SLOTS} />
         <F.Number field="expected_minutes" label="Runs for (minutes)" />
       </RecordSection>

@@ -387,7 +387,7 @@ export function summarizeCadence(rule: {
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
   ]
-  const ORDINALS = ["", "first", "second", "third", "fourth", "fifth"]
+  const ORDINALS: Record<number, string> = { 1: "first", 2: "second", 3: "third", 4: "fourth", 5: "fifth", [-1]: "last" }
   const days = (rule.days_of_week ?? []).map((d) => DAY_NAMES[d] ?? d)
   const every = rule.interval_days > 1 ? rule.interval_days : 1
   const months = (rule.months ?? []).map((m) => MONTH_NAMES[m - 1]).filter(Boolean)
