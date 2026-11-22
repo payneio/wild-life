@@ -41,7 +41,11 @@ export const DERIVED_FROM: Record<string, readonly string[]> = {
   // `routine_instances` row. Nothing invalidated this at all: a protocol edited
   // on the phone left the laptop's Today saying the old thing until the tab was
   // hidden for a minute.
-  routines: ["regimen"],
+  //
+  // The calendar is the same case: a series' occurrences are projected from its
+  // rule but cached under `["moments", "occurrences", …]`, so renaming a series
+  // left the old title on the grid and in its glance until a reload.
+  routines: ["regimen", "moments"],
   // A course's ending moves what it expects and how the outcomes it serves
   // read their history (what was tried, S16).
   protocols: ["regimen", "outcomes"],
@@ -87,6 +91,9 @@ export function useLiveUpdates(token: string | null): void {
     const ctrl = new AbortController()
     let debounce: ReturnType<typeof setTimeout> | null = null
     let opened = false
+    // How long to wait before reconnecting; doubles while the server keeps
+    // refusing or dropping us, and resets once a stream opens.
+    let retryMs = 1000
     // Resources changed since the last flush; coalesced over the debounce window.
     const pending = new Set<string>()
 
@@ -115,6 +122,7 @@ export function useLiveUpdates(token: string | null): void {
         // On any *re*connect, catch up on anything missed while disconnected.
         if (opened) void qc.invalidateQueries()
         opened = true
+        retryMs = 1000
       },
       onmessage(ev) {
         if (!ev.data) return
@@ -134,9 +142,19 @@ export function useLiveUpdates(token: string | null): void {
         } else if (env.kind === "connected") return
         else appEventHandlers[env.kind]?.(env)
       },
+      // A stream the server ends is a stream to reopen. Left alone, the library
+      // treats the end as a normal finish and never reconnects, so a tab the
+      // server refused (`too_many_streams`) or a restart dropped went without
+      // live updates until it was reloaded (2026-10-28). Throwing routes the
+      // end through `onerror`, which is where retrying lives.
+      onclose() {
+        throw new Error("stream closed")
+      },
       onerror(err) {
         if (ctrl.signal.aborted) throw err // unmount → stop, don't retry
-        // otherwise return (undefined) → fetch-event-source auto-reconnects
+        const wait = retryMs
+        retryMs = Math.min(retryMs * 2, 30_000)
+        return wait
       },
     })
 

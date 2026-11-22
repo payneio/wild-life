@@ -141,4 +141,11 @@ describe("a derived key is reachable by what actually changes it", () => {
     expect(DERIVED_FROM["protocols"]).toContain("regimen")
     await refetchesWhenChanges(() => useRegimen(TODAY), "regimen")
   })
+
+  it("refreshes the calendar when a series changes", async () => {
+    // Occurrences are projected from rules and cached under `moments`, so a
+    // renamed series kept its old title on the grid until a reload.
+    const { DERIVED_FROM } = await import("@/services/api/live")
+    expect(DERIVED_FROM["routines"]).toContain("moments")
+  })
 })

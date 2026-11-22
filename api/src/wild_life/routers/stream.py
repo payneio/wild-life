@@ -64,17 +64,23 @@ async def stream(request: Request) -> EventSourceResponse:
                 "data": '{"kind":"error","reason":"too_many_streams"}',
             }
             return
+        # Counted from here, and released by the one `finally` below. Every
+        # await before the loop sits inside the `try`: a client that went away
+        # while the listener was connecting, or at the first yield, used to
+        # skip the release, so the count crept to the cap and every tab was
+        # refused the stream until the service restarted (2026-10-28).
         _active_streams += 1
-        conn = await asyncpg.connect(_raw_dsn())
+        conn: asyncpg.Connection | None = None
         queue: asyncio.Queue[str] = asyncio.Queue()
 
         def on_notify(_c: Any, _pid: int, _chan: str, payload: str) -> None:
             queue.put_nowait(payload)
 
-        await conn.add_listener(CHANNEL, on_notify)
-        # Tell the client we're live so it can do an initial sync.
-        yield {"data": '{"kind":"connected"}'}
         try:
+            conn = await asyncpg.connect(_raw_dsn())
+            await conn.add_listener(CHANNEL, on_notify)
+            # Tell the client we're live so it can do an initial sync.
+            yield {"data": '{"kind":"connected"}'}
             while True:
                 if await request.is_disconnected():
                     break
@@ -84,11 +90,12 @@ async def stream(request: Request) -> EventSourceResponse:
                     continue  # loop; sse-starlette emits its own keepalive ping
                 yield {"data": payload}
         finally:
-            try:
-                await conn.remove_listener(CHANNEL, on_notify)
-                await conn.close()
-            except Exception:  # noqa: BLE001 — best-effort cleanup
-                log.debug("stream cleanup failed", exc_info=True)
             _active_streams -= 1
+            if conn is not None:
+                try:
+                    await conn.remove_listener(CHANNEL, on_notify)
+                    await conn.close()
+                except Exception:  # noqa: BLE001 — best-effort cleanup
+                    log.debug("stream cleanup failed", exc_info=True)
 
     return EventSourceResponse(gen())
