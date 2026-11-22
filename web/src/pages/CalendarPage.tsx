@@ -46,6 +46,8 @@ import {
   dayOfDate,
   dayOfDate as ymd,
   instantOfDate,
+  lastDayOf,
+  spanLabel,
   timeOfDate,
   today,
   type CalendarDay,
@@ -156,11 +158,7 @@ function rangeLabel({
   end: string
   allDay: boolean
 }): string {
-  const s = new Date(start)
-  const day = s.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })
-  if (allDay) return `New event · ${day}`
-  const time = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  return `New event · ${day} ${time(s)}–${time(new Date(end))}`
+  return `New event · ${spanLabel(start as Instant, end as Instant, allDay, "short")}`
 }
 
 export function CalendarPage() {
@@ -556,7 +554,13 @@ export function CalendarPage() {
                   kind: "occasion",
                   title,
                   started_at: creating.start,
-                  ended_at: creating.allDay ? null : creating.end,
+                  // An all-day span keeps its end only when it covers more
+                  // than one day; the end is the next midnight, iCalendar's
+                  // DTEND, so a drag over the 4th–11th ends on the 12th.
+                  ended_at:
+                    creating.allDay && lastDayOf(creating.start as Instant, creating.end as Instant) === dayOfDate(start)
+                      ? null
+                      : creating.end,
                   all_day: creating.allDay,
                 })
               }

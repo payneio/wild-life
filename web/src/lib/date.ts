@@ -237,6 +237,49 @@ export const agoLabel = (d: CalendarDay | Instant | null | undefined): string | 
   return `${Math.round(past / 30)}mo`
 }
 
+// --- spans ------------------------------------------------------------------
+/** The last local day an all-day span covers. Its stored end is the *next*
+ *  midnight, as iCalendar's DTEND is and as FullCalendar reads it, so a span
+ *  dragged over the 4th to the 11th ends at the 12th's first instant. */
+export const lastDayOf = (start: Instant, end: Instant | null): CalendarDay =>
+  end
+    ? dayOf(asInstantBrand(Temporal.Instant.from(end).subtract({ milliseconds: 1 }).toString()))
+    : dayOf(start)
+
+/** When an occasion runs, as one line: a day, a range of days, or a day and
+ *  its times. One formatter, because three each said "the start day" and a
+ *  week-long all-day span read as its first day everywhere it was shown. */
+export const spanLabel = (
+  start: Instant,
+  end: Instant | null,
+  allDay: boolean,
+  style: "long" | "short" = "long",
+): string => {
+  const from = new Date(start)
+  const day = (d: Date) =>
+    d.toLocaleDateString(
+      undefined,
+      style === "short"
+        ? { weekday: "short", month: "short", day: "numeric" }
+        : {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+          },
+    )
+  if (allDay) {
+    const last = lastDayOf(start, end)
+    return last === dayOf(start) ? day(from) : `${day(from)} – ${day(new Date(`${last}T12:00:00`))}`
+  }
+  const clock = (d: Date) => d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+  if (!end) return `${day(from)} · ${clock(from)}`
+  const to = new Date(end)
+  return dayOf(start) === dayOf(end)
+    ? `${day(from)} · ${clock(from)}–${clock(to)}`
+    : `${day(from)} ${clock(from)} – ${day(to)} ${clock(to)}`
+}
+
 // --- form round-trip --------------------------------------------------------
 /** Instant → "YYYY-MM-DDTHH:MM" for a <input type=datetime-local> (in local tz). */
 export const instantToLocalInput = (i: Instant | null | undefined): string => {

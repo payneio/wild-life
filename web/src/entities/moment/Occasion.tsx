@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom"
 import { MeetingNotes } from "@/components/MeetingNotes"
 import { useMeetingNotes } from "@/services/api/meetingNotes"
 import { CalendarClock, MapPin, MapPinPlus, Send, UserPlus, X } from "lucide-react"
-import { Record, RecordLog, RecordSection } from "@/components/record/Record"
+import { InHeader, Record, RecordLog, RecordSection } from "@/components/record/Record"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { GuestsPanel } from "@/components/calendar/GuestsPanel"
 import { Series } from "@/components/calendar/Series"
@@ -24,8 +24,21 @@ import {
 import { useEntityResolver, type MentionResult } from "@/services/api/mentions"
 import { REGISTRY } from "@/services/api/registry"
 import { showActionToast } from "@/lib/toast"
-import { Description, Provenance, When, WrittenBy } from "@/entities/moment/parts"
-import { Fold } from "@/components/record/Fold"
+import {
+  addDays,
+  compareDays,
+  dayOf,
+  daysBetween,
+  instantToLocalInput,
+  lastDayOf,
+  localInputToInstant,
+  startOfDay,
+  type CalendarDay,
+  type Instant,
+} from "@/lib/date"
+import { Description, Provenance, WrittenBy } from "@/entities/moment/parts"
+import { MoreActs } from "@/components/acts"
+import { Sheet } from "@/components/Sheet"
 import type { CalendarRecord, Entity, Moment, MomentLink } from "@/services/api/types"
 
 const F = recordFields<Moment>()
@@ -70,7 +83,8 @@ export function OccasionDetail({
   // "Take notes" from the calendar lands here with the cursor in them.
   const [params] = useSearchParams()
   const focusNotes = params.has("notes")
-  const described = !!m.body?.trim()
+  const [open, setOpen] = useState<"cancel" | "guests" | null>(null)
+  const close = () => setOpen(null)
 
   return (
     <Record
@@ -97,10 +111,11 @@ export function OccasionDetail({
           offered. */}
       {!begun && <Settle momentId={m.id} />}
 
-      {/* The invitation's own text. Open before it starts, because the wall of
-          Teams boilerplate that is noise on a meeting three weeks gone holds
-          the join link on one starting in ten minutes. */}
-      {!begun && described && <Description defaultOpen />}
+      {/* The invitation's own text — what one you send carries. Before it
+          starts it sits above the notes: the wall of Teams boilerplate that is
+          noise on a meeting three weeks gone holds the join link on one
+          starting in ten minutes. */}
+      {!begun && <Description defaultOpen />}
 
       {/* The notes: one document per meeting, saved as you type (S33). After
           it has begun they lead — this is the job; before, they are where an
@@ -110,7 +125,7 @@ export function OccasionDetail({
       {begun && (
         <>
           <WhatCameOfThis momentId={m.id} />
-          {described && <Description />}
+          <Description />
         </>
       )}
 
@@ -118,28 +133,26 @@ export function OccasionDetail({
           above, so not again here. */}
       <RecordLog type="moment" id={m.id} exclude={notes?.id} />
 
-      <Fold label="Change or cancel this">
-        <RecordSection title="When">
-          <F.DateTime field="started_at" label="Started" />
-          <F.DateTime field="ended_at" label="Ended" />
-          <F.Checkbox field="all_day" label="All day" />
-        </RecordSection>
+      <Provenance label="Occasion" />
 
-        {/* Deciding not to go is an act and is recorded. Letting a date pass is
-            a silence, and *that* is derived — S27. */}
+      <InHeader>
+        <MoreActs
+          items={[
+            [m.withdrawn_at ? "Cancelled…" : "Call this off…", () => setOpen("cancel")],
+            // Once it has happened, who replied is machinery rather than news:
+            // the brief already says who was there. Before, it is in `Settle`.
+            ...(begun ? ([["Guests", () => setOpen("guests")]] as [string, () => void][]) : []),
+          ]}
+        />
+      </InHeader>
+      {/* Deciding not to go is an act and is recorded. Letting a date pass is
+          a silence, and *that* is derived — S27. */}
+      <Sheet open={open === "cancel"} title="Call this off" onClose={close}>
         <Cancel />
-
-        {/* An empty description is not a second place to write notes — the
-            notes are above. It is the text an invitation you send carries, so
-            it waits here until there is one (2026-10-09). */}
-        {!described && <Description />}
-
-        {/* Once it has happened, who replied is machinery rather than news: the
-            brief above already says who was there. */}
-        {begun && <GuestsPanel momentId={m.id} />}
-
-        <Provenance label="Occasion" />
-      </Fold>
+      </Sheet>
+      <Sheet open={open === "guests"} title="Guests" onClose={close}>
+        <GuestsPanel momentId={m.id} />
+      </Sheet>
     </Record>
   )
 }
@@ -163,12 +176,159 @@ function Brief({ momentId }: { momentId: string }) {
     <div className="space-y-1.5">
       <F.Title field="title" placeholder="Untitled" />
       <Cancelled />
-      <When />
+      <WhenEditor />
       <Where momentId={momentId} record={record ?? null} />
       <Who attendeeCount={(record?.attendees ?? []).length} />
       {m.rule_id && <Series ruleId={m.rule_id} />}
       <WrittenBy />
     </div>
+  )
+}
+
+/**
+ * When it runs — the fact the page leads with, so it is edited where it is
+ * read rather than inside a fold at the bottom.
+ *
+ * All-day spans are edited as the days they cover. The stored end is the next
+ * midnight (iCalendar's DTEND, which FullCalendar draws from), so a picker
+ * bound to the column would ask you for the 12th to mean "through the 11th".
+ * Moving the start carries the end with it, as dragging on the calendar does.
+ */
+function WhenEditor() {
+  const { row, save } = useFields(["started_at", "ended_at", "all_day"])
+  const m = row as unknown as Moment
+  if (!m.started_at) return null
+  const start = m.started_at as Instant
+  const end = (m.ended_at ?? null) as Instant | null
+
+  const toggle = (
+    <label className="flex items-center gap-1.5 text-xs text-slate-500">
+      <input
+        type="checkbox"
+        className="h-3.5 w-3.5"
+        checked={m.all_day}
+        onChange={(e) => {
+          const first = dayOf(start)
+          if (e.target.checked) {
+            const last = end ? dayOf(end) : first
+            save({ all_day: true, ...daySpan(first, compareDays(last, first) < 0 ? first : last) })
+          } else {
+            save({
+              all_day: false,
+              started_at: localInputToInstant(`${first}T09:00`),
+              ended_at: localInputToInstant(`${first}T10:00`),
+            })
+          }
+        }}
+      />
+      all day
+    </label>
+  )
+
+  if (m.all_day) {
+    const first = dayOf(start)
+    const last = lastDayOf(start, end)
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <input
+          type="date"
+          aria-label="First day"
+          value={first}
+          onChange={(e) => {
+            if (!e.target.value) return
+            const f = e.target.value as CalendarDay
+            save(daySpan(f, addDays(f, daysBetween(first, last))))
+          }}
+          className={WHEN_INPUT}
+        />
+        <span className="text-slate-400">through</span>
+        <input
+          type="date"
+          aria-label="Last day"
+          value={last}
+          min={first}
+          onChange={(e) => {
+            if (!e.target.value) return
+            const l = e.target.value as CalendarDay
+            save(daySpan(first, compareDays(l, first) < 0 ? first : l))
+          }}
+          className={WHEN_INPUT}
+        />
+        {toggle}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <LocalDateTime
+        key={`s:${start}`}
+        label="Starts"
+        value={start}
+        onCommit={(next) => {
+          // Keep the length: moving a meeting does not change how long it is.
+          const shift = end ? new Date(end).getTime() - new Date(start).getTime() : null
+          save({
+            started_at: next,
+            ...(shift !== null
+              ? { ended_at: new Date(new Date(next).getTime() + shift).toISOString() }
+              : {}),
+          })
+        }}
+      />
+      <span className="text-slate-400">–</span>
+      <LocalDateTime
+        key={`e:${end}`}
+        label="Ends"
+        value={end}
+        min={instantToLocalInput(start)}
+        onCommit={(next) => save({ ended_at: next })}
+      />
+      {toggle}
+    </div>
+  )
+}
+
+const WHEN_INPUT =
+  "rounded-lg border border-slate-200 bg-surface px-2 py-0.5 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
+
+/** The columns for an all-day span over these days, inclusive. One day has no
+ *  end, as a single all-day drag has always been written. */
+function daySpan(first: CalendarDay, last: CalendarDay) {
+  return {
+    started_at: startOfDay(first),
+    ended_at: last === first ? null : startOfDay(addDays(last, 1)),
+  }
+}
+
+/** A datetime-local input written when you leave it, not per segment typed. */
+function LocalDateTime({
+  label,
+  value,
+  min,
+  onCommit,
+}: {
+  label: string
+  value: Instant | null
+  min?: string
+  onCommit: (next: Instant) => void
+}) {
+  const [draft, setDraft] = useState(instantToLocalInput(value))
+  const commit = () => {
+    const next = localInputToInstant(draft)
+    if (next && draft !== instantToLocalInput(value)) onCommit(next)
+  }
+  return (
+    <input
+      type="datetime-local"
+      aria-label={label}
+      value={draft}
+      min={min}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={commit}
+      onKeyDown={(e) => e.key === "Enter" && commit()}
+      className={WHEN_INPUT}
+    />
   )
 }
 
@@ -461,7 +621,7 @@ function Cancel() {
   const { row, save } = useFields([])
   const m = row as unknown as Moment
   return (
-    <RecordSection title="Cancelled">
+    <RecordSection>
       <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
         <Button
           size="sm"

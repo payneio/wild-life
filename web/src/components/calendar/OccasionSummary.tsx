@@ -4,6 +4,7 @@ import { ExternalLink, NotebookPen } from "lucide-react"
 import { Series } from "@/components/calendar/Series"
 import { Button } from "@/components/ui/primitives"
 import { Settle } from "@/entities/moment/Occasion"
+import { spanLabel, type Instant } from "@/lib/date"
 import { firstLine } from "@/lib/moments"
 import { useCalendarRecord } from "@/services/api/hooks"
 import { useMeetingNotes } from "@/services/api/meetingNotes"
@@ -56,7 +57,7 @@ export function OccasionSummary({
     <div className="space-y-3">
       <div>
         <h2 className="text-lg font-semibold text-slate-900">{title ?? "(untitled)"}</h2>
-        <p className="mt-0.5 text-sm text-slate-600">{when(start, end, allDay)}</p>
+        <p className="mt-0.5 text-sm text-slate-600">{spanLabel(start as Instant, end as Instant | null, allDay)}</p>
         {location && location !== url && (
           <p className="mt-0.5 text-sm text-slate-500">{location}</p>
         )}
@@ -97,17 +98,4 @@ export function OccasionSummary({
 /** The first link in an invitation's text — where a Teams or Zoom join URL is. */
 function findUrl(text: string | null | undefined): string | null {
   return /https?:\/\/[^\s<>)"]+/.exec(text ?? "")?.[0] ?? null
-}
-
-function when(start: string, end: string | null, allDay: boolean): string {
-  const from = new Date(start)
-  const day = from.toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  })
-  if (allDay) return day
-  const clock = (d: Date) =>
-    d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  return `${day} · ${clock(from)}${end ? `–${clock(new Date(end))}` : ""}`
 }

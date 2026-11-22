@@ -4,6 +4,7 @@ import { MomentProse } from "@/components/MomentProse"
 import { Wrap } from "@/components/record/fields"
 import { RecordSection } from "@/components/record/Record"
 import { useField, useFields } from "@/components/record/context"
+import { spanLabel } from "@/lib/date"
 import type { Moment } from "@/services/api/types"
 
 /**
@@ -31,29 +32,12 @@ import type { Moment } from "@/services/api/types"
 export function When() {
   const { row } = useFields([])
   const m = row as unknown as Moment
-  const start = m.started_at
-  if (!start) return null
-  const from = new Date(start)
-  const to = m.ended_at ? new Date(m.ended_at) : null
-  const day = from.toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: from.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
-  })
-  const clock = (d: Date) =>
-    d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-  const sameDay = to && to.toDateString() === from.toDateString()
+  if (!m.started_at) return null
+  const [day, ...rest] = spanLabel(m.started_at, m.ended_at, m.all_day).split(" · ")
   return (
     <p className="text-sm text-slate-600">
       <span className="font-medium text-slate-800">{day}</span>
-      {!m.all_day && (
-        <span className="text-slate-500">
-          {" · "}
-          {clock(from)}
-          {to && (sameDay ? `–${clock(to)}` : ` – ${to.toLocaleDateString()} ${clock(to)}`)}
-        </span>
-      )}
+      {rest.length > 0 && <span className="text-slate-500">{` · ${rest.join(" · ")}`}</span>}
     </p>
   )
 }
