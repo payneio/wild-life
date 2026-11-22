@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter, Route, Routes } from "react-router-dom"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -20,6 +21,7 @@ const OCC_OFFSET = "2026-07-30T08:30:00-07:00"
 const OCC_Z = "2026-07-30T15:30:00Z"
 
 const materialised: unknown[] = []
+const removed: unknown[] = []
 
 vi.mock("@/services/api/hooks", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/api/hooks")>()),
@@ -31,7 +33,6 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
         occurrence_at: OCC_OFFSET,
         start_at: OCC_OFFSET,
         end_at: "2026-07-30T13:00:00-07:00",
-        all_day: false,
         title: "MADE: Explore team meeting",
       },
     ],
@@ -44,6 +45,11 @@ vi.mock("@/services/api/hooks", async (importOriginal) => ({
     }),
     useList: () => ({ data: [] }),
   },
+  useDeleteOccurrence: () => ({
+    mutateAsync: async (v: unknown) => {
+      removed.push(v)
+    },
+  }),
   useEditOccurrence: () => ({
     mutateAsync: async (v: unknown) => {
       materialised.push(v)
@@ -72,6 +78,7 @@ function mount() {
 
 beforeEach(() => {
   materialised.length = 0
+  removed.length = 0
 })
 
 describe("a projected slot", () => {
@@ -106,5 +113,15 @@ describe("a projected slot", () => {
     expect(take?.getAttribute("href")).toBe(
       `/moments/slot/${RULE}?occ=${encodeURIComponent(OCC_Z)}&notes`,
     )
+  })
+
+  // Only the stored meeting's glance had Delete, so a work meeting on
+  // Thanksgiving that nothing had happened to could not be removed (2026-11-22).
+  it("can be deleted, asking how far the deletion reaches", async () => {
+    const user = userEvent.setup()
+    mount()
+    await user.click(screen.getAllByRole("button", { name: "Delete" })[0])
+    await user.click(screen.getAllByRole("button", { name: "Delete" }).at(-1)!)
+    expect(removed).toEqual([{ scope: "this", rule_id: RULE, occurrence_at: OCC_Z }])
   })
 })

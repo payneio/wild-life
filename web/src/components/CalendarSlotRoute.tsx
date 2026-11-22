@@ -5,7 +5,11 @@ import { DetailDrawer } from "@/components/DetailDrawer"
 import { OccasionSummary } from "@/components/calendar/OccasionSummary"
 import { RecurrenceScopeDialog } from "@/components/RecurrenceScopeDialog"
 import { EmptyState, Modal } from "@/components/ui/primitives"
-import { useEditOccurrence, type OccurrenceChanges } from "@/services/api/hooks"
+import {
+  useDeleteOccurrence,
+  useEditOccurrence,
+  type OccurrenceChanges,
+} from "@/services/api/hooks"
 import { useOccurrenceSlot } from "@/services/api/slots"
 import type { RecurrenceScope } from "@/services/api/types"
 import { firstDayOf, localInputToInstant, occurrenceSpan } from "@/lib/date"
@@ -33,8 +37,11 @@ export function CalendarSlotRoute() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const edit = useEditOccurrence()
+  const remove = useDeleteOccurrence()
   // The all-day switch asks which occurrences it means before it changes any.
   const [allDayTo, setAllDayTo] = useState<boolean | null>(null)
+  // So does deleting: this one, this and following, or the series.
+  const [deleting, setDeleting] = useState(false)
   const { slot, isLoading } = useOccurrenceSlot(ruleId, occ)
 
   const close = () => {
@@ -69,6 +76,19 @@ export function CalendarSlotRoute() {
       )
   }
 
+  // A projected occurrence has no row to delete, and could not be deleted at
+  // all — the stored meeting's glance had the button and this one did not, so a
+  // work meeting on Thanksgiving stayed on the calendar (2026-11-22). Removing
+  // one is a withdrawal of that slot, which the server records; following and
+  // all end or delete the series.
+  const applyDelete = async (scope: RecurrenceScope) => {
+    if (!ruleId || !occ) return
+    setDeleting(false)
+    await remove.mutateAsync({ scope, rule_id: ruleId, ...slotFields(occ) })
+    void qc.invalidateQueries()
+    close()
+  }
+
   const allDay = !!slot?.start_day
   const content =
     isLoading && !slot ? (
@@ -83,14 +103,23 @@ export function CalendarSlotRoute() {
         momentId={null}
         page={occurrenceHref({ rule_id: ruleId, ...slotFields(occ) })}
         extra={
-          <label className="ml-auto inline-flex items-center gap-2 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={allDay}
-              onChange={(e) => setAllDayTo(e.target.checked)}
-            />
-            All day
-          </label>
+          <>
+            <label className="ml-auto inline-flex items-center gap-2 text-sm text-slate-600">
+              <input
+                type="checkbox"
+                checked={allDay}
+                onChange={(e) => setAllDayTo(e.target.checked)}
+              />
+              All day
+            </label>
+            <button
+              type="button"
+              onClick={() => setDeleting(true)}
+              className="text-sm text-slate-400 hover:text-red-600"
+            >
+              Delete
+            </button>
+          </>
         }
       />
     )
@@ -107,6 +136,15 @@ export function CalendarSlotRoute() {
           confirmLabel="Change"
           onChoose={setAllDay}
           onCancel={() => setAllDayTo(null)}
+        />
+      )}
+      {deleting && (
+        <RecurrenceScopeDialog
+          title="Delete recurring occurrence"
+          confirmLabel="Delete"
+          danger
+          onChoose={applyDelete}
+          onCancel={() => setDeleting(false)}
         />
       )}
     </>
