@@ -45,8 +45,12 @@ function SlippedRow({ task, today }: { task: Task; today: string }) {
     update.mutate({ id: task.id, body: { scheduled_date } })
 
   return (
-    <div className="flex items-center gap-2 border-b border-slate-50 pr-3 last:border-0">
-      <div className="min-w-0 flex-1">
+    // The buttons wrap below the row rather than take the title's width: the
+    // row's own chips and dates are already `shrink-0`, so beside two more
+    // fixed controls the title — `min-w-0 break-words` — was left a few pixels
+    // and broke one character per line.
+    <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 border-b border-slate-50 pr-3 last:border-0">
+      <div className="min-w-[min(20rem,100%)] flex-1">
         <TaskRow task={task} />
       </div>
       <button
