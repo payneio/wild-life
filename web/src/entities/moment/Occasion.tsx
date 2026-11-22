@@ -5,6 +5,7 @@ import { useMeetingNotes } from "@/services/api/meetingNotes"
 import { CalendarClock, MapPin, MapPinPlus, Send, UserPlus, X } from "lucide-react"
 import { InHeader, Record, RecordLog, RecordSection } from "@/components/record/Record"
 import { EntityCombobox } from "@/components/EntityCombobox"
+import { GuestInput } from "@/components/calendar/GuestInput"
 import { GuestsPanel } from "@/components/calendar/GuestsPanel"
 import { Series } from "@/components/calendar/Series"
 import { MentionChip } from "@/components/MentionChip"
@@ -501,7 +502,6 @@ export function Settle({ momentId }: { momentId: string }) {
   const setRsvp = useSetRsvp()
   const send = useSendInvites()
   const share = useShareMoment()
-  const [adding, setAdding] = useState("")
 
   const attendees = record?.attendees ?? []
   // Someone else convened it, so the question is what *I* am replying. The
@@ -512,12 +512,8 @@ export function Settle({ momentId }: { momentId: string }) {
   const replied = record?.rsvp_status && record.rsvp_status !== "needs-action"
   const pending = guests.filter((g) => !g.invited)
 
-  const addGuest = () => {
-    const email = adding.trim().toLowerCase()
-    if (!email.includes("@")) return
-    share.mutate({ id: momentId, attendees: [...attendees, email] })
-    setAdding("")
-  }
+  const addGuest = (email: string) =>
+    share.mutate({ id: momentId, attendees: [...attendees, email.toLowerCase()] })
 
   const doSend = () =>
     send.mutate(momentId, {
@@ -585,14 +581,7 @@ export function Settle({ momentId }: { momentId: string }) {
           {attendees.length} guest{attendees.length === 1 ? "" : "s"} invited
         </p>
       )}
-      <input
-        value={adding}
-        onChange={(e) => setAdding(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && addGuest()}
-        onBlur={addGuest}
-        placeholder="Invite by email…"
-        className="w-full rounded-lg border border-slate-200 bg-surface px-3 py-1.5 text-sm outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-      />
+      <GuestInput invited={attendees} onAdd={addGuest} />
       {attendees.length > 0 && <GuestsPanel momentId={momentId} />}
     </div>
   )

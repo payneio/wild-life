@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { EntityRefField } from "@/components/graph/EntityRefField"
 import { RootField } from "@/components/graph/RootField"
-import { AttendeeEditor } from "@/components/calendar/AttendeeEditor"
 import { ProseEditor } from "@/components/ProseEditor"
 import { GHOST } from "@/components/record/styles"
 import { useField, useFields, useRecordRow } from "@/components/record/context"
@@ -541,15 +540,3 @@ export function RecordMultiSelect({
   )
 }
 
-/** Invite list — a chip editor over the raw attendee emails. */
-export function RecordAttendees({ field, label }: { field: string; label?: string }) {
-  const { value, save } = useField(field)
-  return (
-    <Wrap label={label} full>
-      <AttendeeEditor
-        value={Array.isArray(value) ? (value as string[]) : []}
-        onChange={(next) => save(next)}
-      />
-    </Wrap>
-  )
-}

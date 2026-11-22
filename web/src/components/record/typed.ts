@@ -9,7 +9,6 @@ import {
   RecordRef,
   RecordHome,
   RecordRoot,
-  RecordAttendees,
   RecordMultiSelect,
   RecordSelect,
   RecordText,
@@ -73,7 +72,6 @@ export function recordFields<T>() {
       label?: string
       options: readonly string[]
     }) => ReactNode,
-    Attendees: RecordAttendees as (p: { field: K; label?: string }) => ReactNode,
     /** Owns the entity_type/entity_id pair, so it takes no `field`. */
     Root: RecordRoot,
     /** One home across exclusive FK columns (`area_id` / `parent_id`). */
