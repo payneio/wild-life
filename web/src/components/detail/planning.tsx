@@ -148,16 +148,19 @@ export function EffortBoard({ entity }: { entity: Entity }) {
           rows={byScope.get(effort.id) ?? []}
           nextId={effort.next_action_task_id}
         />
-        <ChildGroups parentId={effort.id} byScope={byScope} children={children} />
         {/* An effort inside this one is made here, beside the others, rather
             than in a panel further down that listed the same children a second
-            time in a different order (S51). */}
+            time in a different order (S51). At the head of them, not the foot:
+            below every child's tasks it sat a few thousand pixels down on a
+            busy effort and could not be found (2026-10-28) — and a new child,
+            ranked 0, appears directly beneath it, where you typed (S10). */}
         <QuickCreate
           placeholder={`New effort inside ${effort.name}…`}
           onCreate={(name) => {
             createEffort.mutate({ name, parent_id: effort.id })
           }}
         />
+        <ChildGroups parentId={effort.id} byScope={byScope} children={children} />
       </Section>
     </div>
   )
