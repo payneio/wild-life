@@ -203,8 +203,10 @@ function Where({ momentId, record }: { momentId: string; record: CalendarRecord 
   const [draft, setDraft] = useState<string | null>(null)
 
   const location = record?.location ?? ""
-  // Theirs to say, not ours — see the docstring.
-  const theirs = !!record?.organizer
+  // Theirs to say, not ours — see the docstring. Whose it is is the server's
+  // to decide (`received`): an organizer alone does not say, since sending
+  // invites puts your own address there.
+  const theirs = !!record?.received
 
   const addPlace = (r: MentionResult) => {
     setPicking(false)
@@ -502,8 +504,11 @@ export function Settle({ momentId }: { momentId: string }) {
   const [adding, setAdding] = useState("")
 
   const attendees = record?.attendees ?? []
-  // Someone else convened it, so the question is what *I* am replying.
-  const theirs = !!record?.organizer
+  // Someone else convened it, so the question is what *I* am replying. The
+  // server decides (`received`): your own invites carry your address as
+  // organizer, and reading that as someone else's asked you to RSVP to
+  // yourself (2026-11-22).
+  const theirs = !!record?.received
   const replied = record?.rsvp_status && record.rsvp_status !== "needs-action"
   const pending = guests.filter((g) => !g.invited)
 

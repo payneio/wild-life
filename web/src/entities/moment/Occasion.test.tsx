@@ -24,6 +24,8 @@ const CALENDAR = {
   moment_id: MOMENT.id,
   attendees: ["ann@example.com", "dov@example.com"],
   organizer: "mailto:convener@example.com",
+  // The server's answer to whose it is (`occasions.received`).
+  received: true,
   rsvp_status: null,
   rsvp_sent_status: null,
   invites_enabled: false,
@@ -37,7 +39,15 @@ const CALENDAR = {
 }
 
 /** The same occasion, convened by me: nobody else's software owns the fields. */
-const MINE = { ...CALENDAR, organizer: null, attendees: [], location: null }
+const MINE = { ...CALENDAR, organizer: null, received: false, attendees: [], location: null }
+
+/** Mine, after I invited someone: sending stamps my own address as organizer. */
+const MINE_INVITED = {
+  ...CALENDAR,
+  organizer: "mailto:paul@payne.io",
+  received: false,
+  invites_enabled: true,
+}
 
 /** Somebody else's, carrying no location — which is most of them: every
  *  imported appointment in the live data has an organizer and a null LOCATION. */
@@ -95,6 +105,15 @@ describe("an occasion still to come", () => {
     mount(TO_COME)
     expect(screen.getByText("You haven't replied.")).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Accept" })).toBeInTheDocument()
+  })
+
+  it("does not ask you to reply to an event you invited people to", () => {
+    // Read off the organizer, which sending invites sets to your own address,
+    // an event you made asked you to RSVP to it (2026-11-22).
+    calendar = MINE_INVITED
+    mount(TO_COME)
+    expect(screen.queryByText("You haven't replied.")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Accept" })).not.toBeInTheDocument()
   })
 
   it("does not ask what it finished — it hasn't happened", () => {

@@ -1104,6 +1104,10 @@
             ],
             "title": "Organizer"
           },
+          "received": {
+            "title": "Received",
+            "type": "boolean"
+          },
           "recurrence": {
             "anyOf": [
               {
@@ -1168,6 +1172,9 @@
             "title": "Timezone"
           }
         },
+        "required": [
+          "received"
+        ],
         "title": "CalendarRecordRead",
         "type": "object"
       },

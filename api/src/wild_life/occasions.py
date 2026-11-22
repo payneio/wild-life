@@ -26,7 +26,54 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wild_life.config import settings
 from wild_life.models.moments import CalendarRecord, Moment
+from wild_life.schemas.moments import CalendarRecordRead
+
+
+# --- whose it is ------------------------------------------------------------ #
+#
+# One definition of "someone else convened this", because three readers each had
+# their own and two were wrong: the calendar and the occasion page took *any*
+# organizer to mean someone else's, and sending invites stamps your own address
+# as organizer — so an event you created asked you to RSVP to it once you had
+# invited anyone (2026-11-22).
+
+
+def address(value: str | None) -> str:
+    """A CAL-ADDRESS (``mailto:x@y``) as a bare, comparable email."""
+    return (value or "").replace("mailto:", "").replace("MAILTO:", "").strip().lower()
+
+
+async def my_addresses(session: AsyncSession) -> frozenset[str]:
+    """Every address an invitation of yours goes out from: the mail identity,
+    and the organizer address the calendar preferences may name instead."""
+    from wild_life.routers.preferences import load_calendar_prefs
+
+    prefs = await load_calendar_prefs(session)
+    return frozenset(
+        a for a in (settings.self_address, address(prefs.organizer_from)) if a
+    )
+
+
+def received(organizer: str | None, mine: frozenset[str]) -> bool:
+    """Someone else convened it: there is an organizer, and it is not you.
+
+    No organizer is yours too — a moment you made has none until you invite
+    someone, and then it has your address.
+    """
+    org = address(organizer)
+    return bool(org) and org not in mine
+
+
+def record_read(record: CalendarRecord, mine: frozenset[str]) -> CalendarRecordRead:
+    """A calendar record as the client reads it, with whose it is decided here."""
+    fields = {
+        name: getattr(record, name)
+        for name in CalendarRecordRead.model_fields
+        if name != "received"
+    }
+    return CalendarRecordRead(**fields, received=received(record.organizer, mine))
 
 
 @dataclass(frozen=True)

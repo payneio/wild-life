@@ -31,6 +31,7 @@ from wild_life.config import settings
 from wild_life.db.session import get_session
 from wild_life.identity import Identity, current_identity
 from wild_life.days import local_midnight
+from wild_life.occasions import my_addresses, record_read
 from wild_life.models.moments import (
     AT,
     CalendarRecord,
@@ -419,7 +420,7 @@ async def list_calendar_records(
     external_ref: str | None = None,
     limit: int = 500,
     offset: int = 0,
-) -> list[CalendarRecord]:
+) -> list[CalendarRecordRead]:
     """Everything shared, by wire UID — the importer's dedup index.
 
     Listing *projections* rather than moments is the point: a sync knows things
@@ -429,7 +430,8 @@ async def list_calendar_records(
     if external_ref is not None:
         stmt = stmt.where(CalendarRecord.external_ref == external_ref)
     stmt = stmt.limit(min(limit, 1000)).offset(offset)
-    return list((await session.execute(stmt)).scalars().all())
+    mine = await my_addresses(session)
+    return [record_read(r, mine) for r in (await session.execute(stmt)).scalars()]
 
 
 # --- the shared projection --------------------------------------------------- #
@@ -446,9 +448,10 @@ async def list_calendar_records(
 )
 async def get_calendar_record(
     item_id: UUID, session: AsyncSession = Depends(get_session)
-) -> CalendarRecord | None:
+) -> CalendarRecordRead | None:
     """What has been shared about this moment, or null — which is the default."""
-    return await session.get(CalendarRecord, item_id)
+    record = await session.get(CalendarRecord, item_id)
+    return record_read(record, await my_addresses(session)) if record else None
 
 
 @router.patch(
@@ -460,7 +463,7 @@ async def update_calendar_record(
     item_id: UUID,
     payload: CalendarRecordUpdate,
     session: AsyncSession = Depends(get_session),
-) -> CalendarRecord:
+) -> CalendarRecordRead:
     """Share a moment, or change what has been shared.
 
     Creates the projection on first call, because giving a moment a guest list is
@@ -502,7 +505,7 @@ async def update_calendar_record(
             )
     await session.flush()
     await session.refresh(record)
-    return record
+    return record_read(record, await my_addresses(session))
 
 
 @router.get("/{item_id}", response_model=MomentRead, operation_id="moments_get")

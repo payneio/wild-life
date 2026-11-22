@@ -3511,6 +3511,8 @@ export interface components {
             moment_id?: string | null;
             /** Organizer */
             organizer?: string | null;
+            /** Received */
+            received: boolean;
             /** Recurrence */
             recurrence?: string | null;
             /**

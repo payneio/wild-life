@@ -69,8 +69,9 @@ import type { Occurrence, RecurrenceScope } from "@/services/api/types"
  */
 function rsvpClass(o: Occurrence): string[] | undefined {
   if (o.rsvp_pending) return ["wl-rsvp-pending"]
-  // Only an invitation from someone else has an answer of yours to show.
-  if (!o.calendar?.organizer) return undefined
+  // Only an invitation from someone else has an answer of yours to show —
+  // and whose it is is the server's call (`received`), not the organizer's.
+  if (!o.calendar?.received) return undefined
   if (o.calendar.rsvp_status === "declined") return ["wl-rsvp-declined"]
   if (o.calendar.rsvp_status === "tentative") return ["wl-rsvp-tentative"]
   return undefined

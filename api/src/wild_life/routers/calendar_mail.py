@@ -79,10 +79,14 @@ def _addr(value: str | None) -> str:
     return (value or "").replace("mailto:", "").replace("MAILTO:", "").strip()
 
 
-def _is_hosted(occ: Occasion) -> bool:
-    """True when I'm the organizer (or none is set) — I invite others."""
-    org = _norm(_addr(occ.organizer))
-    return not org or org == settings.self_address
+def _is_hosted(occ: Occasion, mine: frozenset[str]) -> bool:
+    """True when I'm the organizer (or none is set) — I invite others.
+
+    `occasions.received` decides, so the tick, the RSVP endpoint and the
+    client agree — including about an `organizer_from` other than the mail
+    identity, which this used to call someone else's.
+    """
+    return not occasions.received(occ.organizer, mine)
 
 
 def _valid_attendees(occ: Occasion) -> list[str]:
@@ -543,6 +547,7 @@ async def run_mail_tick(
         return MailTickResult(disabled=True)
 
     prefs = await load_calendar_prefs(session)
+    mine = await occasions.my_addresses(session)
     result = MailTickResult()
     changed_ids: set[str] = set()
 
@@ -551,7 +556,7 @@ async def run_mail_tick(
     # moment nobody was told about has nothing to send.
     for occ in await occasions.outbound(session):
         try:
-            if _is_hosted(occ):
+            if _is_hosted(occ, mine):
                 if occ.invites_enabled or occ.cancelled_at is not None:
                     req, can = await process_hosted_event(
                         session, transport, occ, prefs
@@ -677,7 +682,7 @@ async def send_invites(
         session.add(record)
         await session.flush()
     occ = Occasion(moment, record)
-    if not _is_hosted(occ):
+    if not _is_hosted(occ, await occasions.my_addresses(session)):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="Not a hosted occasion")
 
     if occ.cancelled_at is None:
@@ -710,7 +715,7 @@ async def set_rsvp(
     occ = await occasions.load(session, moment_id)
     if occ is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
-    if not occ.organizer or _is_hosted(occ):
+    if _is_hosted(occ, await occasions.my_addresses(session)):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, detail="Not a received invitation"
         )

@@ -52,7 +52,8 @@ from wild_life.rules import dormancy, project
 from wild_life.routers.moments import _reconcile_links as reconcile_links
 from wild_life.routers.moments import one_precision
 from wild_life.schemas.common import MomentKind
-from wild_life.schemas.moments import CalendarRecordRead, MomentLinkRef, Occurrence
+from wild_life.occasions import my_addresses, received, record_read
+from wild_life.schemas.moments import MomentLinkRef, Occurrence
 
 router = APIRouter(tags=["calendar"])
 
@@ -85,6 +86,7 @@ def _from_moment(
     links: list[MomentLinkRef],
     *,
     at: datetime | date | None = None,
+    mine: frozenset[str] = frozenset(),
 ) -> Occurrence:
     """A stored moment as an occurrence — itself, or one slot of its wire rule.
 
@@ -99,13 +101,13 @@ def _from_moment(
             start_day + (moment.end_day - moment.start_day) if moment.end_day else None
         )
         return Occurrence(
-            **_common(moment, record, links),
+            **_common(moment, record, links, mine),
             occurrence_day=start_day
             if expanded
             else moment.occurrence_day or start_day,
             start_day=start_day,
             end_day=end_day,
-            rsvp_pending=_rsvp_pending(record, _closes(start_day, end_day)),
+            rsvp_pending=_rsvp_pending(record, _closes(start_day, end_day), mine),
         )
     begins = at if isinstance(at, datetime) else moment.started_at
     ends = moment.ended_at
@@ -113,16 +115,19 @@ def _from_moment(
         # An expanded occurrence keeps the series' duration, not the master's end.
         ends = at + (moment.ended_at - moment.started_at)
     return Occurrence(
-        **_common(moment, record, links),
+        **_common(moment, record, links, mine),
         occurrence_at=at if at is not None else moment.occurrence_at or begins,
         start_at=begins,
         end_at=ends,
-        rsvp_pending=_rsvp_pending(record, ends or begins),
+        rsvp_pending=_rsvp_pending(record, ends or begins, mine),
     )
 
 
 def _common(
-    moment: Moment, record: CalendarRecord | None, links: list[MomentLinkRef]
+    moment: Moment,
+    record: CalendarRecord | None,
+    links: list[MomentLinkRef],
+    mine: frozenset[str],
 ) -> dict[str, Any]:
     return {
         "moment_id": moment.id,
@@ -132,7 +137,7 @@ def _common(
         "kind": moment.kind,
         "withdrawn_at": moment.withdrawn_at,
         "links": links,
-        "calendar": CalendarRecordRead.model_validate(record) if record else None,
+        "calendar": record_read(record, mine) if record else None,
     }
 
 
@@ -154,14 +159,18 @@ def _overlaps(start_day: date, end_day: date | None, since: date, until: date) -
     return start_day <= until and last_day(start_day, end_day) >= since
 
 
-def _rsvp_pending(record: CalendarRecord | None, ends: datetime | None) -> bool:
+def _rsvp_pending(
+    record: CalendarRecord | None, ends: datetime | None, mine: frozenset[str]
+) -> bool:
     """Someone else invited you, you have not answered, and it is still ahead.
 
-    An organizer on the record means it was convened elsewhere — our own
-    occasions carry none — and `needs-action` (or nothing yet) is iTIP's "not
-    answered". Past ones are not pending: there is nothing left to answer.
+    Whose it is is `occasions.received`'s to say. An organizer alone does not:
+    sending invites stamps your own address there, and reading any organizer as
+    someone else's put an RSVP on events you made (2026-11-22). `needs-action`
+    (or nothing yet) is iTIP's "not answered". Past ones are not pending: there
+    is nothing left to answer.
     """
-    if record is None or not record.organizer:
+    if record is None or not received(record.organizer, mine):
         return False
     if record.rsvp_status not in (None, "needs-action"):
         return False
@@ -205,6 +214,8 @@ async def collect(
     kinds = list(kind) if kind else ["occasion"]
     # The window's days, in the box's zone, for everything that is on days.
     first, last = local_day(since), local_day(until)
+    # Your addresses, so every occurrence can say whose it is.
+    mine = await my_addresses(session)
 
     def here(moment: Moment) -> bool:
         if moment.start_day is not None:
@@ -265,7 +276,7 @@ async def collect(
                 else since <= slot <= until
             )
             if moment.withdrawn_at is None and (here(moment) or by_slot):
-                out.append(_from_moment(moment, record, links[moment.id]))
+                out.append(_from_moment(moment, record, links[moment.id], mine=mine))
             continue
         if moment.rule_id is not None:
             if record is not None:
@@ -276,10 +287,12 @@ async def collect(
             continue
         if record is not None and record.recurrence:
             # The wire rule we could not translate: expand it as we were given it.
-            out.extend(_expand_wire(moment, record, links[moment.id], since, until))
+            out.extend(
+                _expand_wire(moment, record, links[moment.id], since, until, mine)
+            )
             continue
         if here(moment):
-            out.append(_from_moment(moment, record, links[moment.id]))
+            out.append(_from_moment(moment, record, links[moment.id], mine=mine))
 
     # --- 3: rules of our own, projected ------------------------------------ #
     rule_rows = (
@@ -335,14 +348,13 @@ async def collect(
                     title=rule.name,
                     kind=rule.kind,
                     links=rule_links[rule.id],
-                    calendar=(
-                        CalendarRecordRead.model_validate(anchor) if anchor else None
-                    ),
+                    calendar=(record_read(anchor, mine) if anchor else None),
                     rsvp_pending=_rsvp_pending(
                         anchor,
                         _closes(occ.day, None)
                         if occ.day is not None
                         else occ.end or occ.start,
+                        mine,
                     ),
                 )
             )
@@ -357,6 +369,7 @@ def _expand_wire(
     links: list[MomentLinkRef],
     since: datetime,
     until: datetime,
+    mine: frozenset[str],
 ) -> list[Occurrence]:
     """A wire rule we could not translate, expanded as we were given it.
 
@@ -372,7 +385,7 @@ def _expand_wire(
         anchor = datetime.combine(moment.start_day, time.min, tzinfo=UTC)
         horizon = datetime.combine(last, time.max, tzinfo=UTC)
         return [
-            _from_moment(moment, record, links, at=day)
+            _from_moment(moment, record, links, at=day, mine=mine)
             for day in (
                 occ.date()
                 for occ in expand(
@@ -384,7 +397,7 @@ def _expand_wire(
     if moment.started_at is None:
         return []
     return [
-        _from_moment(moment, record, links, at=occ)
+        _from_moment(moment, record, links, at=occ, mine=mine)
         for occ in expand(
             record.recurrence, moment.started_at, until=until, exdates=exdates
         )

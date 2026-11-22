@@ -471,12 +471,33 @@ class TestAnInvitationAwaitingAnAnswer:
         def rec(organizer: str | None, status: str | None) -> SimpleNamespace:
             return SimpleNamespace(organizer=organizer, rsvp_status=status)
 
+        mine = frozenset({"paul@payne.io", "calendar@payne.io"})
         theirs = "mailto:someone@example.com"
-        assert _rsvp_pending(rec(theirs, "needs-action"), ahead)
-        assert _rsvp_pending(rec(theirs, None), ahead)
-        assert not _rsvp_pending(rec(theirs, "accepted"), ahead)
-        assert not _rsvp_pending(rec(theirs, "needs-action"), past), (
+        assert _rsvp_pending(rec(theirs, "needs-action"), ahead, mine)
+        assert _rsvp_pending(rec(theirs, None), ahead, mine)
+        assert not _rsvp_pending(rec(theirs, "accepted"), ahead, mine)
+        assert not _rsvp_pending(rec(theirs, "needs-action"), past, mine), (
             "past: nothing to answer"
         )
-        assert not _rsvp_pending(rec(None, None), ahead), "our own occasion"
-        assert not _rsvp_pending(None, ahead)
+        assert not _rsvp_pending(rec(None, None), ahead, mine), "our own occasion"
+        assert not _rsvp_pending(None, ahead, mine)
+
+    def test_an_event_you_invited_people_to_is_not_an_invitation_to_you(
+        self,
+    ) -> None:
+        """Sending invites stamps your address as organizer, and reading any
+        organizer as someone else's put an RSVP on events you made
+        (2026-11-22) — from either address you send as."""
+        from types import SimpleNamespace
+
+        from wild_life.occasions import received
+        from wild_life.routers.occurrences import _rsvp_pending
+
+        ahead = datetime.now(UTC) + timedelta(days=1)
+        mine = frozenset({"paul@payne.io", "calendar@payne.io"})
+        for yours in ("mailto:paul@payne.io", "MAILTO:Calendar@Payne.io"):
+            assert not received(yours, mine)
+            assert not _rsvp_pending(
+                SimpleNamespace(organizer=yours, rsvp_status=None), ahead, mine
+            )
+        assert received("mailto:someone@example.com", mine)

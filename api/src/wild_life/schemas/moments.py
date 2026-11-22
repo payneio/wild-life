@@ -127,6 +127,11 @@ class CalendarRecordRead(BaseModel):
     external_ref: str | None = None
     attendees: list[str] = []
     organizer: str | None = None
+    # Read-only: someone else convened it, so the RSVP is yours to give. Decided
+    # once, on the server (`occasions.received`), because an organizer alone does
+    # not say whose it is — sending invites stamps your own address there.
+    # Required, so no reader can be built without the answer.
+    received: bool
     sequence: int | None = None
     rsvp_status: str | None = None
     rsvp_sent_status: str | None = None
