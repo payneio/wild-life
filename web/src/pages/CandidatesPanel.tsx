@@ -170,7 +170,7 @@ export function CandidatesPanel() {
       {candidates.length === 0 ? (
         <p className="text-sm text-stone-500 dark:text-stone-400">
           Nothing to propose yet. Somewhere you stop repeatedly — three separate
-          visits, or four hours in total — shows up here to be named, and naming it
+          visits, or two adding up to four hours — shows up here to be named, and naming it
           fills in the history you already have there. Recalculated overnight.
         </p>
       ) : (

@@ -18,6 +18,10 @@ class TrackPoint(BaseModel):
     latitude: float
     longitude: float
     accuracy_m: float | None
+    # Why the tracker reported and how fast it was going — the evidence that
+    # tells an arrival from a reading taken on the way somewhere.
+    velocity_kmh: float | None
+    trigger: str | None
 
 
 class IngestStatus(BaseModel):

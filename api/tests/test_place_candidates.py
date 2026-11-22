@@ -43,7 +43,9 @@ def _basic() -> dict[str, str]:
     return {"Authorization": f"Basic {encoded}", "X-Limit-D": MARK}
 
 
-def _publish(client: TestClient, when: datetime, lat: float, lon: float) -> None:
+def _publish(
+    client: TestClient, when: datetime, lat: float, lon: float, acc: float = 10
+) -> None:
     r = client.post(
         "/ingest/owntracks",
         headers=_basic(),
@@ -52,7 +54,7 @@ def _publish(client: TestClient, when: datetime, lat: float, lon: float) -> None
             "lat": lat,
             "lon": lon,
             "tst": int(when.timestamp()),
-            "acc": 10,
+            "acc": acc,
             "tid": "zz",
         },
     )
@@ -228,5 +230,74 @@ def test_promoting_twice_is_refused(
             f"/place-candidates/{candidate['id']}/promote", headers=auth_headers
         )
         assert again.status_code == 409
+    finally:
+        _cleanup(client, auth_headers, made)
+
+
+def _queued(client: TestClient, headers: dict) -> list[dict]:
+    queue = client.get("/place-candidates", headers=headers).json()
+    return [c for c in queue if 44.0 < c["centroid_lat"] < 44.1]
+
+
+def test_readings_a_named_place_can_explain_are_not_a_new_place(
+    client: TestClient, auth_headers: dict, discovery: None, require_db: None
+) -> None:
+    """A 50 m fence and ±60 m readings 90 m from its centre: still that place.
+
+    Visits credit such a reading to the fence; discovery used to test only the
+    stop's centroid against the bare radius, and proposed the edge of home as
+    somewhere new on 57 separate stops.
+    """
+    made: list[str] = []
+    try:
+        r = client.post(
+            "/locations",
+            headers=auth_headers,
+            json={
+                "name": f"{MARK} home",
+                "latitude": SPOT[0],
+                "longitude": SPOT[1],
+                "radius_m": 50,
+            },
+        )
+        assert r.status_code in (200, 201), r.text
+        made.append(r.json()["id"])
+
+        edge = (SPOT[0] + 90 / 111_320.0, SPOT[1])
+        base = datetime(2021, 8, 1, 9, 0, tzinfo=UTC)
+        for day in range(4):
+            for i in range(0, 41, 5):
+                _publish(
+                    client,
+                    base + timedelta(days=day, minutes=i),
+                    *edge,
+                    acc=60,
+                )
+        client.post("/locations/tick?full=true", headers=auth_headers)
+
+        assert _mine(client, auth_headers) == []
+    finally:
+        _cleanup(client, auth_headers, made)
+
+
+def test_one_long_stay_is_not_a_place_you_keep_going(
+    client: TestClient, auth_headers: dict, discovery: None, require_db: None
+) -> None:
+    """Hours count toward the queue only across more than one visit."""
+    made: list[str] = []
+    try:
+        base = datetime(2021, 9, 1, 9, 0, tzinfo=UTC)
+        _sit(client, base, minutes=5 * 60)
+        client.post("/locations/tick?full=true", headers=auth_headers)
+
+        (candidate,) = _mine(client, auth_headers)
+        assert candidate["stop_count"] == 1
+        assert candidate["total_seconds"] >= settings.candidate_min_seconds
+        assert _queued(client, auth_headers) == []
+
+        _sit(client, base + timedelta(days=1), minutes=30)
+        client.post("/locations/tick?full=true", headers=auth_headers)
+
+        assert len(_queued(client, auth_headers)) == 1
     finally:
         _cleanup(client, auth_headers, made)

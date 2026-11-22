@@ -16,13 +16,16 @@ CAFE = (47.6205, -122.3493)
 T0 = datetime(2026, 7, 1, 8, 0, tzinfo=UTC)
 
 
-def _fix(minutes: float, lat: float, lon: float, acc: float = 10) -> Fix:
+def _fix(
+    minutes: float, lat: float, lon: float, acc: float = 10, kmh: float | None = None
+) -> Fix:
     return Fix(
         id=int(minutes * 60),
         recorded_at=T0 + timedelta(minutes=minutes),
         latitude=lat,
         longitude=lon,
         accuracy_m=acc,
+        velocity_kmh=kmh,
     )
 
 
@@ -127,3 +130,85 @@ def test_a_sparse_tracker_still_finds_the_night_you_stayed_home() -> None:
 
     assert len(stops) == 1
     assert stops[0].seconds >= 7 * 3600
+
+
+def test_one_reading_then_silence_is_a_stop() -> None:
+    """How a movement-triggered tracker records an evening somewhere.
+
+    One reading on arrival; the next only once you have left and gone a few
+    hundred metres. On 2026-11-12 the real log held six evenings at one place in
+    this shape, and stop detection found none of them.
+    """
+    arrive = _fix(0, *CAFE)
+    left = _fix(150, *_north(*CAFE, 470))
+
+    stops = detect_stops([arrive, left])
+
+    assert len(stops) == 1
+    assert stops[0].started_at == arrive.recorded_at
+    assert stops[0].ended_at == left.recorded_at
+
+
+def test_silence_is_believed_only_so_far() -> None:
+    """A tracker that died is not a day spent at the café."""
+    arrive = _fix(0, *CAFE)
+    next_day = _fix(60 * 30, *_north(*CAFE, 5_000))
+
+    stops = detect_stops([arrive, next_day])
+
+    assert len(stops) == 1
+    assert stops[0].seconds == settings.stop_max_gap_seconds
+
+
+def test_a_silence_still_running_claims_nothing() -> None:
+    """The last reading in the log has no departure yet; it is not a stop yet."""
+    assert detect_stops([_fix(0, *CAFE)]) == []
+
+
+def test_imprecise_fixes_from_one_room_are_one_stop() -> None:
+    """Two ±100 m readings of one place land well over the stop radius apart."""
+    here = _fix(0, *CAFE, acc=100)
+    there = _fix(240, *_north(*CAFE, settings.stop_radius_m + 60), acc=100)
+
+    stops = detect_stops([here, there])
+
+    assert len(stops) == 1
+    assert stops[0].started_at == here.recorded_at
+
+
+def test_a_reading_at_speed_earns_no_silence() -> None:
+    """The tracker sleeps mid-drive too; an on-ramp is not a six-hour stay.
+
+    2026-11-12: a reading at 39 km/h, then eight silent hours, proposed a
+    place on the road.
+    """
+    on_ramp = _fix(0, *CAFE, kmh=39)
+    hours_later = _fix(8 * 60, *_north(*CAFE, 20_000))
+
+    assert detect_stops([on_ramp, hours_later]) == []
+
+
+def test_driving_off_ends_the_stop_it_left() -> None:
+    """The first reading at speed is the departure, and bounds the stay."""
+    arrive = _fix(0, *CAFE, kmh=2)
+    away = _fix(90, *_north(*CAFE, 600), kmh=45)
+
+    stops = detect_stops([arrive, away])
+
+    assert len(stops) == 1
+    assert stops[0].ended_at == away.recorded_at
+
+
+def test_arriving_slowly_is_still_an_arrival() -> None:
+    """Walking pace, or the creep into a parking space, is not driving."""
+    arrive = _fix(0, *CAFE, kmh=6)
+    left = _fix(120, *_north(*CAFE, 500))
+
+    assert len(detect_stops([arrive, left])) == 1
+
+
+def test_a_stop_keeps_the_readings_it_came_from() -> None:
+    """Pass 2 tests a known place against each reading at its own accuracy."""
+    run = _sitting(0, 40, CAFE)
+    (stop,) = detect_stops(run)
+    assert stop.fixes == tuple(run)

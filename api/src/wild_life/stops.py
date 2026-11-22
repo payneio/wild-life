@@ -26,12 +26,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.config import settings
 from wild_life.geo import haversine_m
-from wild_life.geofence import Fix, load_fences
+from wild_life.geofence import Fix, load_fences, near_a_known_place
 from wild_life.models.locations import LocationPing, PlaceCandidate
 
 # A reading this imprecise cannot tell a building from its car park, and stop
 # detection is a question about metres.
 MAX_STOP_ACCURACY_M = 100
+
+# Faster than this, the tracker is reporting from a vehicle. Above walking and
+# below driving: arrivals in the log read 1–6 km/h, motorway readings 40–127.
+MAX_STOP_SPEED_KMH = 20
 
 
 @dataclass
@@ -42,6 +46,9 @@ class Stop:
     longitude: float
     started_at: datetime
     ended_at: datetime
+    # The readings it was inferred from, so a known place can be tested against
+    # each one at its own accuracy rather than against a bare centroid.
+    fixes: tuple[Fix, ...] = ()
 
     @property
     def seconds(self) -> float:
@@ -62,18 +69,47 @@ class Cluster:
 
 
 def detect_stops(fixes: Sequence[Fix]) -> list[Stop]:
-    """Pass 1: readings → stops."""
+    """Pass 1: readings → stops.
+
+    **The silence after a reading is presence**, up to `stop_max_gap_seconds`.
+    The tracker reports movement, not time: arriving somewhere sends one reading,
+    and the next comes only once you have left and gone a few hundred metres. So
+    a visit leaves one reading and a silence, and a stop that ended at its last
+    reading lasted no time at all. Measured against the real log on 2026-11-12,
+    a week of evenings at one place downtown — readings on six days — produced
+    one stop, and the place never reached the review queue. The stop therefore
+    ends when the tracker next speaks from somewhere else, or when the silence
+    outlasts what we are willing to assume.
+
+    **A reading's own uncertainty widens the radius.** Two fixes from one room,
+    each ±100 m, routinely land more than `stop_radius_m` apart; judging them by
+    the radius alone split one evening into readings that were each too short to
+    count.
+
+    **A reading taken at speed is not an arrival.** It ends whatever stop came
+    before it and starts none, so the silence after it is never believed. The
+    tracker sleeps mid-drive as readily as anywhere, and crediting that silence
+    turned motorway on-ramps into six-hour stays (2026-11-12: a reading at
+    39 km/h, eight silent hours, and a proposal on the road).
+    """
     stops: list[Stop] = []
     run: list[Fix] = []
+    max_gap = timedelta(seconds=settings.stop_max_gap_seconds)
 
-    def flush() -> None:
+    def flush(next_fix: Fix | None) -> None:
         if not run:
             return
+        last = run[-1].recorded_at
+        # With no later reading the silence is still running; claim none of it.
+        ended_at = (
+            last if next_fix is None else min(next_fix.recorded_at, last + max_gap)
+        )
         stop = Stop(
             latitude=sum(f.latitude for f in run) / len(run),
             longitude=sum(f.longitude for f in run) / len(run),
             started_at=run[0].recorded_at,
-            ended_at=run[-1].recorded_at,
+            ended_at=ended_at,
+            fixes=tuple(run),
         )
         if stop.seconds >= settings.stop_min_dwell_seconds:
             stops.append(stop)
@@ -81,16 +117,20 @@ def detect_stops(fixes: Sequence[Fix]) -> list[Stop]:
     for fix in fixes:
         if fix.accuracy_m is None or fix.accuracy_m > MAX_STOP_ACCURACY_M:
             continue
+        if fix.velocity_kmh is not None and fix.velocity_kmh > MAX_STOP_SPEED_KMH:
+            flush(fix)
+            run = []
+            continue
         if run:
             centre_lat = sum(f.latitude for f in run) / len(run)
             centre_lon = sum(f.longitude for f in run) / len(run)
             moved = haversine_m(fix.latitude, fix.longitude, centre_lat, centre_lon)
-            gap = (fix.recorded_at - run[-1].recorded_at).total_seconds()
-            if moved > settings.stop_radius_m or gap > settings.stop_max_gap_seconds:
-                flush()
+            gap = fix.recorded_at - run[-1].recorded_at
+            if moved > settings.stop_radius_m + fix.accuracy_m or gap > max_gap:
+                flush(fix)
                 run = []
         run.append(fix)
-    flush()
+    flush(None)
     return stops
 
 
@@ -165,6 +205,7 @@ async def recompute_candidates(
             LocationPing.latitude,
             LocationPing.longitude,
             LocationPing.accuracy_m,
+            LocationPing.velocity_kmh,
         )
         .where(LocationPing.recorded_at >= window)
         .where(LocationPing.message_type == "location")
@@ -177,21 +218,20 @@ async def recompute_candidates(
             latitude=r.latitude,
             longitude=r.longitude,
             accuracy_m=r.accuracy_m,
+            velocity_kmh=r.velocity_kmh,
         )
         for r in rows
     ]
 
     stops = detect_stops(fixes)
 
-    # Pass 2: a stop inside a fence is a visit, not a discovery.
+    # Pass 2: a stop a known place can explain is a visit, not a discovery —
+    # judged per reading at the reading's own accuracy, the way visits are. A
+    # bare centroid-inside-radius test proposed the readings that fell just
+    # outside a 50 m fence as somewhere new, dozens of times over.
     fences = await load_fences(session, fresh=True)
     stops = [
-        s
-        for s in stops
-        if not any(
-            haversine_m(s.latitude, s.longitude, f.latitude, f.longitude) <= f.radius_m
-            for f in fences
-        )
+        s for s in stops if not any(near_a_known_place(f, fences) for f in s.fixes)
     ]
 
     clusters = cluster_stops(stops)
@@ -217,18 +257,26 @@ async def recompute_candidates(
         ):
             continue
 
+        # The *nearest* candidate in reach, not the first: two clusters 50 m
+        # apart both reach both rows, and taking the first made them trade rows
+        # on every run — a rewrite and a broadcast nightly for nothing. After
+        # one pass each row sits on its cluster's centroid, so nearest is stable.
         target = None
+        best = float("inf")
         for candidate in undecided.values():
             if candidate.id in matched:
                 continue
-            if haversine_m(
+            distance = haversine_m(
                 cluster.latitude,
                 cluster.longitude,
                 candidate.centroid_lat,
                 candidate.centroid_lon,
-            ) <= max(cluster.radius_m, candidate.radius_m):
-                target = candidate
-                break
+            )
+            if (
+                distance <= max(cluster.radius_m, candidate.radius_m)
+                and distance < best
+            ):
+                target, best = candidate, distance
 
         values = {
             "centroid_lat": round(cluster.latitude, 6),

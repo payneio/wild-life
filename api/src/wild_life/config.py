@@ -89,7 +89,11 @@ class Settings(BaseSettings):
     # Below this a candidate exists but stays out of the review queue, so a place
     # you passed once does not demand a decision.
     candidate_min_stops: int = 3
+    # Or this much time in total — across more than one visit. A single stay is
+    # mostly a guess about a silence, and one guess is not "a place you keep
+    # going"; on its own it proposed every overnight the tracker slept through.
     candidate_min_seconds: int = 4 * 60 * 60
+    candidate_min_stops_for_seconds: int = 2
 
     # Reverse geocoding, used only when you promote a candidate — never in the
     # ingest path and never as a background enrichment pass. This is the one

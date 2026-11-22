@@ -58,6 +58,8 @@ class Fix:
     latitude: float
     longitude: float
     accuracy_m: float | None
+    # Read only by stop detection; the visit state machine ignores it.
+    velocity_kmh: float | None = None
 
 
 #: Namespace for :attr:`DerivedVisit.id`. Arbitrary but fixed — changing it
@@ -183,6 +185,20 @@ def _fit(fix: Fix, fence: Fence, accuracy: float) -> tuple[float, float]:
         max_slack_m=settings.snap_max_slack_m,
     )
     return score, distance
+
+
+def near_a_known_place(fix: Fix, fences: Sequence[Fence]) -> bool:
+    """Whether any fence could explain this fix, given its own error.
+
+    Deliberately weaker than :func:`places_for`, which credits a fix only to the
+    fence that wins a rivalry. Two named places 100 m apart leave a band between
+    them that neither wins, and a reading there is still one of them — not
+    somewhere new. Place discovery asks this question; visits ask the other.
+    """
+    accuracy = fix.accuracy_m
+    if accuracy is None:
+        return False
+    return any(_fit(fix, fence, accuracy)[0] > 0 for fence in fences)
 
 
 def places_for(

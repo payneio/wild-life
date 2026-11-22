@@ -13577,6 +13577,28 @@
             "format": "date-time",
             "title": "Recorded At",
             "type": "string"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "velocity_kmh": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Velocity Kmh"
           }
         },
         "required": [
@@ -13584,7 +13606,9 @@
           "recorded_at",
           "latitude",
           "longitude",
-          "accuracy_m"
+          "accuracy_m",
+          "velocity_kmh",
+          "trigger"
         ],
         "title": "TrackPoint",
         "type": "object"

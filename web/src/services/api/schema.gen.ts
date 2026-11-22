@@ -7071,6 +7071,10 @@ export interface components {
              * Format: date-time
              */
             recorded_at: Instant;
+            /** Trigger */
+            trigger: string | null;
+            /** Velocity Kmh */
+            velocity_kmh: number | null;
         };
         /** UnreadCount */
         UnreadCount: {

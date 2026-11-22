@@ -56,7 +56,13 @@ async def list_candidates(
             .where(PlaceCandidate.promoted_location_id.is_(None))
             .where(
                 (PlaceCandidate.stop_count >= settings.candidate_min_stops)
-                | (PlaceCandidate.total_seconds >= settings.candidate_min_seconds)
+                | (
+                    (PlaceCandidate.total_seconds >= settings.candidate_min_seconds)
+                    & (
+                        PlaceCandidate.stop_count
+                        >= settings.candidate_min_stops_for_seconds
+                    )
+                )
             )
         )
     rows = await session.execute(
