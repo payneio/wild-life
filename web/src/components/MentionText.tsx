@@ -2,6 +2,7 @@ import { memo } from "react"
 import Markdown, { type Components } from "react-markdown"
 import remarkBreaks from "remark-breaks"
 import remarkGfm from "remark-gfm"
+import { cn } from "@/lib/utils"
 import { AuthImage } from "@/components/AuthImage"
 import { MentionChip } from "@/components/MentionChip"
 import { remarkSplitLists } from "@/components/remarkSplitLists"
@@ -31,25 +32,30 @@ function safeUrl(url: string): string {
   return /^[a-z][a-z0-9+.-]*:/i.test(url) ? "" : url // bare scheme → drop; relative → keep
 }
 
-// Minimal markdown styling (no @tailwindcss/typography in this app). A list
-// after a list is spaced like a blank line, which is what split them
-// (remarkSplitLists) — at my-1.5 alone the two read as one.
+// Minimal markdown styling (no @tailwindcss/typography in this app).
+//
+// Blocks carry no margins of their own; the space between them is set once, by
+// FLOW on whatever holds them. A blank line is what separates two blocks in
+// markdown, so that space is a line — at a few pixels, a blank line you typed
+// did not show (2026-12-01). A heading stays close to what it heads.
+const FLOW = "[&>*+*]:mt-[1lh] [&>:is(h1,h2,h3)+*]:mt-1"
+
 const COMPONENTS: Components = {
-  h1: ({ children }) => <h1 className="mt-3 mb-1 text-lg font-semibold text-slate-900">{children}</h1>,
-  h2: ({ children }) => <h2 className="mt-3 mb-1 text-base font-semibold text-slate-900">{children}</h2>,
-  h3: ({ children }) => <h3 className="mt-2 mb-1 text-sm font-semibold text-slate-800">{children}</h3>,
-  p: ({ children }) => <p className="my-1.5 leading-relaxed">{children}</p>,
-  ul: ({ children }) => <ul className="my-1.5 list-disc space-y-0.5 pl-5 [ol+&]:mt-3 [ul+&]:mt-3">{children}</ul>,
+  h1: ({ children }) => <h1 className="text-lg font-semibold text-slate-900">{children}</h1>,
+  h2: ({ children }) => <h2 className="text-base font-semibold text-slate-900">{children}</h2>,
+  h3: ({ children }) => <h3 className="text-sm font-semibold text-slate-800">{children}</h3>,
+  p: ({ children }) => <p className="leading-relaxed">{children}</p>,
+  ul: ({ children }) => <ul className="list-disc space-y-0.5 pl-5">{children}</ul>,
   ol: ({ children, start }) => (
-    <ol start={start} className="my-1.5 list-decimal space-y-0.5 pl-5 [ol+&]:mt-3 [ul+&]:mt-3">
+    <ol start={start} className="list-decimal space-y-0.5 pl-5">
       {children}
     </ol>
   ),
-  li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+  li: ({ children }) => <li className={cn("leading-relaxed", FLOW)}>{children}</li>,
   strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
   blockquote: ({ children }) => (
-    <blockquote className="my-2 border-l-2 border-slate-200 pl-3 text-slate-500 italic">{children}</blockquote>
+    <blockquote className={cn("border-l-2 border-slate-200 pl-3 text-slate-500 italic", FLOW)}>{children}</blockquote>
   ),
   // Block code (fenced) lives inside <pre> and scrolls horizontally — never wraps,
   // so formatting/long tokens stay intact. Inline code keeps its pill and *may*
@@ -65,16 +71,16 @@ const COMPONENTS: Components = {
     )
   },
   pre: ({ children }) => (
-    <pre className="my-2 max-w-full overflow-x-auto whitespace-pre rounded-lg border border-slate-200 bg-slate-50 p-3">
+    <pre className="max-w-full overflow-x-auto whitespace-pre rounded-lg border border-slate-200 bg-slate-50 p-3">
       {children}
     </pre>
   ),
-  hr: () => <hr className="my-3 border-slate-100" />,
+  hr: () => <hr className="border-slate-100" />,
   // Invite bodies carry real schedules (a Derby Days day-by-day, a rental-car
   // confirmation), so the grid has to survive. Scrolls rather than squeezing —
   // these arrive with columns sized for an email client, not a side pane.
   table: ({ children }) => (
-    <div className="my-2 max-w-full overflow-x-auto">
+    <div className="max-w-full overflow-x-auto">
       <table className="w-full border-collapse text-left text-[0.9em]">{children}</table>
     </div>
   ),
@@ -138,7 +144,7 @@ export const MentionText = memo(function MentionText({
   keepBreaks?: boolean
 }) {
   return (
-    <div className="text-sm text-slate-700 [overflow-wrap:anywhere]">
+    <div className={cn("text-sm text-slate-700 [overflow-wrap:anywhere]", FLOW)}>
       <Markdown
         remarkPlugins={keepBreaks ? WITH_BREAKS : PLUGINS}
         components={COMPONENTS}
