@@ -58,6 +58,13 @@ describe("TaskDetail", () => {
     const facts = screen.queryByTestId("task-facts")
     expect(facts?.textContent ?? "").not.toMatch(/Repeats|~\d+ min/)
   })
+  // The board's rows could copy a task's id and its page could not (2026-12-01).
+  it("copies the task's id from its page", async () => {
+    const user = userEvent.setup()
+    mount(<TaskDetail entity={TASK} onClose={() => {}} />)
+    await user.click(await screen.findByRole("button", { name: "Copy id" }))
+    expect(await navigator.clipboard.readText()).toBe(TASK.id)
+  })
 })
 
 describe("coverage detector", () => {

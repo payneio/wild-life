@@ -21,12 +21,12 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable"
 import { CSS } from "@dnd-kit/utilities"
-import { Check, ChevronDown, Copy, GripVertical, Pause, Play } from "lucide-react"
+import { ChevronDown, GripVertical, Pause, Play } from "lucide-react"
+import { CopyId } from "@/components/CopyId"
 import { EmptyState } from "@/components/ui/primitives"
 import { TaskRow } from "@/pages/TasksPage"
 import { cn } from "@/lib/utils"
 import { usePersistentState } from "@/lib/persistentState"
-import { showActionToast } from "@/lib/toast"
 import { useMoveTask } from "@/services/api/hooks"
 import type { Task, TaskStatus } from "@/services/api/types"
 
@@ -153,7 +153,7 @@ function SortableTaskRow({
           Next
         </span>
       )}
-      <CopyId id={task.id} />
+      <CopyId id={task.id} className={cn(ROW_TOOL, "mr-1 hover:text-slate-600")} />
       {onStart && (
         <button
           type="button"
@@ -177,32 +177,6 @@ function SortableTaskRow({
         </button>
       )}
     </div>
-  )
-}
-
-/**
- * The task's id, onto the clipboard — for naming it to an agent, a CLI or a
- * URL without opening it (2026-10-09).
- */
-function CopyId({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <button
-      type="button"
-      title="Copy the task's id"
-      aria-label="Copy id"
-      onClick={() => {
-        void navigator.clipboard?.writeText(id).then(
-          () => showActionToast("Copied the task's id"),
-          () => showActionToast("Couldn't copy — the browser refused", undefined, "error"),
-        )
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1200)
-      }}
-      className={cn(ROW_TOOL, "mr-1 shrink-0 hover:text-slate-600")}
-    >
-      {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-    </button>
   )
 }
 

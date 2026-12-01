@@ -10,6 +10,7 @@ import {
 } from "lucide-react"
 import { AssignmentBar } from "@/components/AssignmentBar"
 import { InHeader } from "@/components/record/Record"
+import { CopyId } from "@/components/CopyId"
 import { Fact, Facts, MoreActs } from "@/components/acts"
 import { RefName } from "@/components/cells"
 import { ScheduleChips, Segmented } from "@/components/detail/kit"
@@ -218,6 +219,10 @@ export function TaskWork({ task }: { task: Task }) {
           </>
         )}
         <InHeader>
+          <CopyId
+            id={task.id}
+            className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+          />
           <MoreActs
             items={MORE.filter(([a]) => !(ended && a === "drop")).map(
               ([a, label]) => [label, go(a)] as [string, () => void],
