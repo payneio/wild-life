@@ -31,15 +31,17 @@ function safeUrl(url: string): string {
   return /^[a-z][a-z0-9+.-]*:/i.test(url) ? "" : url // bare scheme → drop; relative → keep
 }
 
-// Minimal markdown styling (no @tailwindcss/typography in this app).
+// Minimal markdown styling (no @tailwindcss/typography in this app). A list
+// after a list is spaced like a blank line, which is what split them
+// (remarkSplitLists) — at my-1.5 alone the two read as one.
 const COMPONENTS: Components = {
   h1: ({ children }) => <h1 className="mt-3 mb-1 text-lg font-semibold text-slate-900">{children}</h1>,
   h2: ({ children }) => <h2 className="mt-3 mb-1 text-base font-semibold text-slate-900">{children}</h2>,
   h3: ({ children }) => <h3 className="mt-2 mb-1 text-sm font-semibold text-slate-800">{children}</h3>,
   p: ({ children }) => <p className="my-1.5 leading-relaxed">{children}</p>,
-  ul: ({ children }) => <ul className="my-1.5 list-disc space-y-0.5 pl-5">{children}</ul>,
+  ul: ({ children }) => <ul className="my-1.5 list-disc space-y-0.5 pl-5 [ol+&]:mt-3 [ul+&]:mt-3">{children}</ul>,
   ol: ({ children, start }) => (
-    <ol start={start} className="my-1.5 list-decimal space-y-0.5 pl-5">
+    <ol start={start} className="my-1.5 list-decimal space-y-0.5 pl-5 [ol+&]:mt-3 [ul+&]:mt-3">
       {children}
     </ol>
   ),
