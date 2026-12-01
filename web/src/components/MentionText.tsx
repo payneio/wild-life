@@ -4,6 +4,7 @@ import remarkBreaks from "remark-breaks"
 import remarkGfm from "remark-gfm"
 import { AuthImage } from "@/components/AuthImage"
 import { MentionChip } from "@/components/MentionChip"
+import { remarkSplitLists } from "@/components/remarkSplitLists"
 import type { EntityType } from "@/services/api/types"
 
 const MENTION_HREF = /^(\w+):([0-9a-fA-F-]{36})$/
@@ -37,7 +38,11 @@ const COMPONENTS: Components = {
   h3: ({ children }) => <h3 className="mt-2 mb-1 text-sm font-semibold text-slate-800">{children}</h3>,
   p: ({ children }) => <p className="my-1.5 leading-relaxed">{children}</p>,
   ul: ({ children }) => <ul className="my-1.5 list-disc space-y-0.5 pl-5">{children}</ul>,
-  ol: ({ children }) => <ol className="my-1.5 list-decimal space-y-0.5 pl-5">{children}</ol>,
+  ol: ({ children, start }) => (
+    <ol start={start} className="my-1.5 list-decimal space-y-0.5 pl-5">
+      {children}
+    </ol>
+  ),
   li: ({ children }) => <li className="leading-relaxed">{children}</li>,
   strong: ({ children }) => <strong className="font-semibold text-slate-900">{children}</strong>,
   em: ({ children }) => <em className="italic">{children}</em>,
@@ -107,7 +112,7 @@ const COMPONENTS: Components = {
 }
 
 const PLUGINS = [remarkGfm]
-const WITH_BREAKS = [remarkGfm, remarkBreaks]
+const WITH_BREAKS = [remarkGfm, remarkBreaks, remarkSplitLists]
 
 /**
  * Render a note body as markdown with clickable @-mention chips.
@@ -121,6 +126,7 @@ const WITH_BREAKS = [remarkGfm, remarkBreaks]
  * means one by Enter; a moment body does not get it, because a third of the
  * reflections were imported from journal files wrapped at a fixed width, where a
  * newline is the wrapping and standard markdown's joining is the right reading.
+ * For the same reason it also ends a list at a blank line (`remarkSplitLists`).
  */
 export const MentionText = memo(function MentionText({
   children,
