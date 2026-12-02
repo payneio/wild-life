@@ -3,13 +3,8 @@ import { CircleCheck, CircleX } from "lucide-react"
 import { useFields } from "@/components/record/context"
 import { formatDay, type Instant } from "@/lib/date"
 import { routeFor } from "@/services/api/routes"
+import { ENDING_SAID } from "@/entities/task/status"
 import type { EndingCause } from "@/services/api/types"
-
-const SAID: Record<EndingCause, string> = {
-  discharged: "Completed",
-  abandoned: "Dropped — not doing it",
-  voided: "Dropped — no longer applies",
-}
 
 /**
  * The ending, said once, under the name — and a way to the act that ended it,
@@ -26,7 +21,7 @@ export function TaskEndingLine() {
   const Icon = ending === "discharged" ? CircleCheck : CircleX
   const label = (
     <>
-      {SAID[ending]}
+      {ENDING_SAID[ending]}
       {at && <> · {formatDay(at)}</>}
     </>
   )

@@ -3,6 +3,7 @@ import { recordFields } from "@/components/record/typed"
 import { TaskEndingLine } from "@/components/TaskEnding"
 import { TaskPlan, TaskResult } from "@/components/TaskPlan"
 import { Serves } from "@/components/Serves"
+import { TaskHistory } from "@/entities/task/History"
 import { TaskWork } from "@/entities/task/Work"
 import { REGISTRY } from "@/services/api/registry"
 import type { Entity, Task } from "@/services/api/types"
@@ -61,6 +62,7 @@ export function TaskDetail({ entity, onClose }: { entity: Entity; onClose: () =>
       </RecordSection>
       <TaskPlan taskId={entity.id} />
       <TaskResult />
+      <TaskHistory task={task} />
     </Record>
   )
 }
