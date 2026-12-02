@@ -4,13 +4,14 @@ import asyncio
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from importlib.resources import files
 
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 import httpx
 from fastmcp import FastMCP
 from fastmcp.server.dependencies import get_http_headers
@@ -236,6 +237,23 @@ async def health() -> JSONResponse:
     )
 
 
+#: How an agent should use this API: what the concepts mean, how to behave, and
+#: what each mode may write. One text, read at import, served two ways — here
+#: for an agent with a shell, and as both MCP servers' instructions — so no copy
+#: of it can drift from the code it describes.
+AGENT_GUIDE = files("wild_life").joinpath("agent_guide.md").read_text()
+
+
+@app.get("/agent-guide", include_in_schema=False)
+async def agent_guide() -> PlainTextResponse:
+    """The agent guide, as markdown (unauthenticated, like the schema it explains).
+
+    Out of the schema so it is not also generated as a tool: an MCP client
+    already receives it as the server's instructions.
+    """
+    return PlainTextResponse(AGENT_GUIDE, media_type="text/markdown; charset=utf-8")
+
+
 app.include_router(admin.router)
 app.include_router(docket_router.router)
 app.include_router(export.router)
@@ -298,15 +316,32 @@ _MCP_EXCLUDE = [
     RouteMap(pattern=r"^/ingest/.*", mcp_type=MCPType.EXCLUDE),
 ]
 
-# from_fastapi calls the app in-process (httpx + ASGITransport), so its calls
-# also pass through BearerAuthMiddleware — hand it the token so tools succeed.
-# The /mcp endpoint itself is NOT in OPEN_PATHS, so BearerAuthMiddleware also
-# protects it: MCP clients must present the same WILD_LIFE_TOKEN.
+
+async def _forward_auth(request: httpx.Request) -> None:
+    """Forward the caller's bearer token to the internal API call.
+
+    from_fastapi calls the app in-process (httpx + ASGITransport), so each tool
+    call passes through BearerAuthMiddleware again. FastMCP strips
+    ``authorization`` from forwarded headers by default; we re-add it (via the
+    ``include`` override) so the caller's identity — a worker's scope limits, or
+    which owner credential acted — applies to the internal request. Nothing is
+    baked in, so a missing token fails closed rather than escalating.
+    """
+    auth = get_http_headers(include={"authorization"}).get("authorization")
+    if auth:
+        request.headers["authorization"] = auth
+
+
+# The principal's MCP, for an assistant working *as* them in a session they are
+# in. Both mounts sit behind BearerAuthMiddleware, which keeps a worker token out
+# of this one (its POSTs are not on the worker allow-list), and both forward the
+# caller's own token, so every write is recorded as whoever presented it.
 mcp = FastMCP.from_fastapi(
     app=app,
     name="wild-life",
+    instructions=AGENT_GUIDE,
     route_maps=_MCP_EXCLUDE,
-    httpx_client_kwargs={"headers": {"Authorization": f"Bearer {settings.token}"}},
+    httpx_client_kwargs={"event_hooks": {"request": [_forward_auth]}},
 )
 mcp_app = mcp.http_app(path="/")
 
@@ -345,22 +380,10 @@ _WORKER_ROUTES = [
 ]
 
 
-async def _forward_auth(request: httpx.Request) -> None:
-    """Forward the caller's bearer token to the internal API call.
-
-    FastMCP strips ``authorization`` from forwarded headers by default; we
-    re-add it (via the ``include`` override) so the worker's identity — and its
-    scope limits — apply to the internal request. Nothing is baked in, so a
-    missing token fails closed rather than escalating to owner access.
-    """
-    auth = get_http_headers(include={"authorization"}).get("authorization")
-    if auth:
-        request.headers["authorization"] = auth
-
-
 worker_mcp = FastMCP.from_fastapi(
     app=app,
     name="wild-life-worker",
+    instructions=AGENT_GUIDE,
     route_maps=_WORKER_ROUTES,
     httpx_client_kwargs={"event_hooks": {"request": [_forward_auth]}},
 )

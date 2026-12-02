@@ -3,8 +3,8 @@
 Implemented at the ASGI layer (not ``BaseHTTPMiddleware``) so it adds no extra
 task/event-loop hop around the app — which keeps it clear of the async-SQLAlchemy
 "attached to a different loop" pitfall. It runs before routing, so unauthenticated
-requests get a clean 401 without touching the database. ``/health`` and the docs
-stay open, and CORS preflight (``OPTIONS``) is never challenged.
+requests get a clean 401 without touching the database. ``/health``, the docs and
+the agent guide stay open, and CORS preflight (``OPTIONS``) is never challenged.
 
 Each accepted token resolves to an :class:`~wild_life.identity.Identity` via the
 in-memory :data:`~wild_life.identity.registry`; the identity is attached to
@@ -26,7 +26,7 @@ from wild_life.identity import (
     worker_write_allowed,
 )
 
-OPEN_PATHS = {"/health", "/docs", "/redoc", "/openapi.json"}
+OPEN_PATHS = {"/health", "/docs", "/redoc", "/openapi.json", "/agent-guide"}
 # Device ingest. The only place HTTP Basic is honoured — see _ingest_identity.
 INGEST_PREFIX = "/ingest/"
 
