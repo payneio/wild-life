@@ -21,6 +21,7 @@ import re
 
 import pytest
 
+from wild_life.authz import WORKER_TASK_FIELDS
 from wild_life.identity import _WORKER_WRITE_ALLOW, worker_write_allowed
 from wild_life.main import _MCP_EXCLUDE, _WORKER_ROUTES, app
 
@@ -137,3 +138,12 @@ def test_permitted_writes_and_offered_tools_agree():
             assert worker_write_allowed(method, path), (
                 f"{method} {path} is offered as a worker tool but the write policy refuses it"
             )
+
+
+def test_every_worker_task_field_is_a_task_field():
+    """The same staleness one level down: `context` stayed on this list long
+    after tasks stopped having one, permitting a write to nothing."""
+    from wild_life.schemas.tasks import TaskUpdate
+
+    stale = WORKER_TASK_FIELDS - set(TaskUpdate.model_fields)
+    assert not stale, f"a worker may set {sorted(stale)}, which tasks do not have"

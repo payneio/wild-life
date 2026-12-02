@@ -29,7 +29,6 @@ WORKER_TASK_FIELDS = frozenset(
         "estimated_minutes",
         "scheduled_date",
         "scheduled_time",
-        "context",
     }
 )
 
