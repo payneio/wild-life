@@ -11,7 +11,10 @@ same way is how a service outage comes to look like a quiet week.
 
 import uuid
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import docket
@@ -57,9 +60,34 @@ async def outbox() -> dict:
     return await _listing(as_delegate=False)
 
 
+class MoveIn(BaseModel):
+    """One move. Typed, not a bare dict: the MCP tool is generated from this
+    schema, and an object with no properties gave agents nothing to fill in --
+    every move reached docket as ``move: ''``."""
+
+    move: Literal[
+        "offer",
+        "counter",
+        "accept",
+        "decline",
+        "withdraw",
+        "deliver",
+        "settle",
+        "return",
+        "redirect",
+        "update",
+    ]
+    note: str | None = None
+    to: str | None = Field(None, description="only for `redirect`: who it goes to")
+    on_behalf_of: str | None = Field(
+        None,
+        description="record this as another party's move (they have no account here)",
+    )
+
+
 @router.post("/entries/{entry_id}/moves", operation_id="docket_move")
 async def make_move(
-    entry_id: str, payload: dict, session: AsyncSession = Depends(get_session)
+    entry_id: str, payload: MoveIn, session: AsyncSession = Depends(get_session)
 ) -> dict:
     """Answer. Refusals come back as-is: docket decides what may be moved from
     where, and restating that rule here would let the two disagree.
@@ -76,12 +104,12 @@ async def make_move(
     try:
         entry = await docket.move(
             entry_id,
-            payload.get("move", ""),
-            note=payload.get("note"),
-            to=payload.get("to"),
+            payload.move,
+            note=payload.note,
+            to=payload.to,
             # You answer for people who have no account here. Docket keeps whose
             # move it was apart from who typed it, and marks it unattested.
-            on_behalf_of=payload.get("on_behalf_of"),
+            on_behalf_of=payload.on_behalf_of,
         )
     except docket.DocketError as exc:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(exc)) from None

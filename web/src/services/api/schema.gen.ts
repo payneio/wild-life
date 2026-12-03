@@ -4951,6 +4951,31 @@ export interface components {
             /** Withdrawn At */
             withdrawn_at?: Instant | null;
         };
+        /**
+         * MoveIn
+         * @description One move. Typed, not a bare dict: the MCP tool is generated from this
+         *     schema, and an object with no properties gave agents nothing to fill in --
+         *     every move reached docket as ``move: ''``.
+         */
+        MoveIn: {
+            /**
+             * Move
+             * @enum {string}
+             */
+            move: "offer" | "counter" | "accept" | "decline" | "withdraw" | "deliver" | "settle" | "return" | "redirect" | "update";
+            /** Note */
+            note?: string | null;
+            /**
+             * On Behalf Of
+             * @description record this as another party's move (they have no account here)
+             */
+            on_behalf_of?: string | null;
+            /**
+             * To
+             * @description only for `redirect`: who it goes to
+             */
+            to?: string | null;
+        };
         /** NotDuplicates */
         NotDuplicates: {
             /** Ids */
@@ -7811,9 +7836,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": {
-                    [key: string]: unknown;
-                };
+                "application/json": components["schemas"]["MoveIn"];
             };
         };
         responses: {

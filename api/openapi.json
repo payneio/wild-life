@@ -5894,6 +5894,67 @@
         "title": "MomentUpdate",
         "type": "object"
       },
+      "MoveIn": {
+        "description": "One move. Typed, not a bare dict: the MCP tool is generated from this\nschema, and an object with no properties gave agents nothing to fill in --\nevery move reached docket as ``move: ''``.",
+        "properties": {
+          "move": {
+            "enum": [
+              "offer",
+              "counter",
+              "accept",
+              "decline",
+              "withdraw",
+              "deliver",
+              "settle",
+              "return",
+              "redirect",
+              "update"
+            ],
+            "title": "Move",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "on_behalf_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "record this as another party's move (they have no account here)",
+            "title": "On Behalf Of"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "only for `redirect`: who it goes to",
+            "title": "To"
+          }
+        },
+        "required": [
+          "move"
+        ],
+        "title": "MoveIn",
+        "type": "object"
+      },
       "NotDuplicates": {
         "properties": {
           "ids": {
@@ -14805,9 +14866,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": true,
-                "title": "Payload",
-                "type": "object"
+                "$ref": "#/components/schemas/MoveIn"
               }
             }
           },
