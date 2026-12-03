@@ -215,10 +215,17 @@ def owner_party() -> str:
 
 
 async def entries_for(party: str, *, as_delegate: bool | None = None) -> list[dict]:
-    """Open entries this party is in. `as_delegate` filters direction:
-    True is what you are being asked, False is what you are waiting on."""
+    """Open entries this party is in or answers for. `as_delegate` filters
+    direction: True is what you are being asked, False is what you are waiting
+    on -- as requester, or as accountable for something asked on your behalf."""
     rows = await _call("GET", "/entries", params={"party": party})
     if as_delegate is None:
         return rows
-    key = "delegate" if as_delegate else "requester"
-    return [r for r in rows if r.get(key) == party]
+    if as_delegate:
+        return [r for r in rows if r.get("delegate") == party]
+    # What you are waiting on includes what cos asked for on your behalf: cos is
+    # the requester and you are accountable, which `party` does not match.
+    asked = [r for r in rows if r.get("requester") == party]
+    seen = {r["id"] for r in asked}
+    answered_for = await _call("GET", "/entries", params={"accountable": party})
+    return asked + [r for r in answered_for if r["id"] not in seen]
