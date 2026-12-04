@@ -24,6 +24,7 @@ from sqlalchemy.orm import Mapped, aliased, column_property, mapped_column
 
 from wild_life.config import settings
 from wild_life.db.base import Base
+from wild_life.models.auth import ApiToken
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
 from wild_life.models.moments import AT, Moment, MomentLink, MomentMove
@@ -195,6 +196,19 @@ Task.ended_at = column_property(
     select(AT)
     .select_from(Moment)
     .join(_end, _end.moment_id == Moment.id)
+    .where(*_ending_edge)
+    .limit(1)
+    .scalar_subquery()
+)
+# Whose credential made the ending act: the person an agent's credential names,
+# so what a deputy closed on your behalf reads apart from what you closed
+# yourself (S59). Null when nothing ended it, or when it was ended with no
+# credential row behind it — the principal's configured token.
+Task.ended_by_person_id = column_property(
+    select(ApiToken.person_id)
+    .select_from(Moment)
+    .join(_end, _end.moment_id == Moment.id)
+    .join(ApiToken, ApiToken.id == Moment.actor_token_id)
     .where(*_ending_edge)
     .limit(1)
     .scalar_subquery()

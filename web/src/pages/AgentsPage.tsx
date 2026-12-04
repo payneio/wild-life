@@ -1,12 +1,13 @@
-import { useMemo } from "react"
+import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
-import { Bot } from "lucide-react"
+import { Bot, RotateCcw } from "lucide-react"
 import { Card } from "@/components/ui/primitives"
 import { RefName, StatusBadge } from "@/components/cells"
 import { conversationOf, type Conversation } from "@/lib/assignment"
 import { apiClient } from "@/services/api/client"
-import { tasks } from "@/services/api/hooks"
+import { useAdminTokens, useDeputy } from "@/services/api/deputy"
+import { tasks, useTaskAct } from "@/services/api/hooks"
 import type { Task } from "@/services/api/types"
 
 type DocketEntry = {
@@ -18,14 +19,6 @@ type DocketEntry = {
 }
 
 type Inbox = { configured: boolean; reachable: boolean; entries: DocketEntry[] }
-
-interface AdminToken {
-  id: string
-  person_id: string | null
-  role: string
-  label: string
-  revoked_at: string | null
-}
 
 type Row = { task: Task; conv: Conversation | null }
 
@@ -41,12 +34,16 @@ type Row = { task: Task; conv: Conversation | null }
  *
  * The one docket-only read is what an agent has asked *you* about something
  * that is not a task here — that conversation has no home but the register.
+ *
+ * Your deputy's card also says what it closed on your behalf (S59). That
+ * readout lives here rather than on Today or in the deputy's own app: it is a
+ * review of one actor's acts, made from the record those acts wrote — each
+ * completion stamped with the credential that made it — and the reopen it
+ * offers is an act on your task, which only this system can take.
  */
 export function AgentsPage() {
-  const { data: tokens } = useQuery<AdminToken[]>({
-    queryKey: ["admin-tokens"],
-    queryFn: () => apiClient.get<AdminToken[]>("/admin/tokens"),
-  })
+  const { data: tokens } = useAdminTokens()
+  const deputy = useDeputy()
   const { data: open } = tasks.useList({ status_filter: "open" })
   const { data: inbox } = useQuery<Inbox>({
     queryKey: ["docket-inbox"],
@@ -122,6 +119,8 @@ export function AgentsPage() {
             </span>
           </div>
 
+          {pid === deputy && <ClosedForYou deputy={pid} />}
+
           {holding.length + asked.length === 0 ? (
             <p className="text-xs text-slate-400">Holding nothing; nothing offered.</p>
           ) : (
@@ -156,6 +155,62 @@ export function AgentsPage() {
           )}
         </Card>
       ))}
+    </div>
+  )
+}
+
+/** Most recent first; a week is what a morning's review looks back over. */
+const CLOSED_WINDOW_MS = 7 * 86_400_000
+
+/**
+ * What the deputy finished on your behalf, apart from what you finished: each
+ * beside the *done when* it was checked against, and reopenable in one act
+ * (S59). Reopening takes the completion back, its resolution with it.
+ */
+function ClosedForYou({ deputy }: { deputy: string }) {
+  // Read once on mount: "this week" does not need to tick while you look.
+  const [now] = useState(Date.now)
+  const { data } = tasks.useList({ status_filter: "closed", ended_by_person_id: deputy })
+  const act = useTaskAct()
+  const recent = (data ?? [])
+    .filter((t) => t.ended_at && now - Date.parse(t.ended_at) < CLOSED_WINDOW_MS)
+    .sort((a, b) => Date.parse(b.ended_at ?? "") - Date.parse(a.ended_at ?? ""))
+  if (recent.length === 0) return null
+  return (
+    <div className="rounded-md bg-emerald-50/60 p-2">
+      <div className="mb-1 text-xs font-medium text-emerald-800">
+        Closed for you this week — {recent.length}
+      </div>
+      <ul className="divide-y divide-emerald-100">
+        {recent.map((t) => (
+          <li key={t.id} className="flex items-start gap-2 py-1.5 text-sm">
+            <div className="min-w-0 flex-1">
+              <Link
+                to={`/tasks/${t.id}`}
+                className="block truncate text-slate-700 hover:text-indigo-600"
+              >
+                {t.title}
+              </Link>
+              <p className="line-clamp-2 whitespace-pre-line text-xs text-slate-500">
+                <span className="text-slate-400">done when: </span>
+                {t.done_when}
+              </p>
+            </div>
+            <span className="shrink-0 pt-0.5 text-xs text-slate-400">
+              {ago(t.ended_at ? (now - Date.parse(t.ended_at)) / 1000 : null)}
+            </span>
+            <button
+              type="button"
+              disabled={act.isPending}
+              onClick={() => act.mutate({ act: "reopen", id: t.id })}
+              className="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs text-slate-500 ring-1 ring-slate-200 hover:bg-white disabled:opacity-40"
+            >
+              <RotateCcw size={11} />
+              Reopen
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

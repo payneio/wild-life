@@ -58,6 +58,7 @@ export const TASK: Task = {
   ending: null,
   ended_at: null,
   ended_by: null,
+  ended_by_person_id: null,
   // Delivered by whoever holds it, and awaiting your check (S57).
   last_move: "deliver",
   last_move_at: "2026-07-20T15:00:00Z" as Instant,

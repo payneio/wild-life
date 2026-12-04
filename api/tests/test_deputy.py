@@ -95,6 +95,14 @@ def test_a_deputy_acts_for_you_and_is_recorded_as_itself(
         assert done["ending"] == "discharged"
         act = client.get(f"/moments/{done['ended_by']}", headers=owner).json()
         assert act["actor_token_id"] == tok["id"]
+        # ...and it reads apart from what you closed, from the task and the list.
+        assert done["ended_by_person_id"] == cos["id"]
+        closed = client.get(
+            "/tasks",
+            headers=owner,
+            params={"status_filter": "closed", "ended_by_person_id": cos["id"]},
+        ).json()
+        assert [t["id"] for t in closed] == [task["id"]]
 
         # Nothing to check against: deliver it to the principal instead.
         vague = _post(client, dh, "/tasks", title=f"{MARK} vague")
@@ -114,7 +122,8 @@ def test_a_deputy_acts_for_you_and_is_recorded_as_itself(
         assert r.status_code == 403, r.text
 
         # Your own acts carry no actor.
-        _post(client, owner, f"/tasks/{vague['id']}/complete")
+        mine_done = _post(client, owner, f"/tasks/{vague['id']}/complete")
+        assert mine_done["ended_by_person_id"] is None
         rows = client.get(
             "/history",
             headers=owner,

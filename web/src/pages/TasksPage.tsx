@@ -1,6 +1,7 @@
 import { useMemo } from "react"
 import { useNavigate } from "react-router-dom"
 import { Check, X } from "lucide-react"
+import { GiveToDeputy, HeldBy } from "@/components/Holder"
 import { QuickCreate } from "@/components/QuickCreate"
 import { PRIORITIES, TASK_STATUS } from "@/services/api/enums"
 import { ListToolbar } from "@/components/ListToolbar"
@@ -60,7 +61,7 @@ export function TaskRow({
       onClick={() => open(task)}
       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && open(task)}
       className={cn(
-        "flex cursor-pointer items-center gap-3 border-b border-slate-50 px-4 py-2 last:border-0 hover:bg-slate-50/60 focus:bg-slate-50 focus:outline-none",
+        "group flex cursor-pointer items-center gap-3 border-b border-slate-50 px-4 py-2 last:border-0 hover:bg-slate-50/60 focus:bg-slate-50 focus:outline-none",
         selected && "bg-indigo-50 hover:bg-indigo-50",
       )}
     >
@@ -89,6 +90,9 @@ export function TaskRow({
       >
         <span className="min-w-0 break-words">{task.title}</span>
       </span>
+      {/* Who answers to you for it, when that is not you (S58). */}
+      {!done && <HeldBy task={task} className="max-w-[10rem] shrink-0 truncate" />}
+      <GiveToDeputy task={task} compact />
       {task.scope_id && task.scope_type && !hideProject && (
         <span className="hidden max-w-[9rem] shrink-0 truncate text-xs text-slate-400 sm:block">
           <RefName kind={task.scope_type as LookupKey} id={task.scope_id} />

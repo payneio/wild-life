@@ -200,8 +200,12 @@ async def list_tasks(
     effort_id: UUID | None = None,
     include_closed: bool = True,
     available: bool | None = None,
+    ended_by_person_id: UUID | None = None,
 ) -> list[Task]:
     """List tasks.
+
+    `ended_by_person_id` keeps the tasks whose ending act that person's
+    credential made — what an agent closed on your behalf (S59).
 
     `status_filter` accepts a comma-separated set of open statuses
     (`planned`, `in_progress`), endings (`discharged`, `abandoned`, `voided`)
@@ -223,6 +227,8 @@ async def list_tasks(
         stmt = stmt.where(_resolve_statuses(status_filter))
     if priority is not None:
         stmt = stmt.where(Task.priority == priority)
+    if ended_by_person_id is not None:
+        stmt = stmt.where(Task.ended_by_person_id == ended_by_person_id)
     # Rooted, not exact: a task hangs off one scope, so "tasks in this area" has
     # to reach through every effort beneath it. Matching the column alone would
     # answer with the handful filed directly at that level.

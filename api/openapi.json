@@ -13374,6 +13374,18 @@
             ],
             "title": "Ended By"
           },
+          "ended_by_person_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended By Person Id"
+          },
           "ending": {
             "anyOf": [
               {
@@ -23700,7 +23712,7 @@
     },
     "/tasks": {
       "get": {
-        "description": "List tasks.\n\n`status_filter` accepts a comma-separated set of open statuses\n(`planned`, `in_progress`), endings (`discharged`, `abandoned`, `voided`)\nand/or the convenience tokens `open` (not ended) and `closed`.\n`status_filter=open` is the intended way to list live work; an\nunrecognised token is rejected rather than silently ignored.",
+        "description": "List tasks.\n\n`ended_by_person_id` keeps the tasks whose ending act that person's\ncredential made \u2014 what an agent closed on your behalf (S59).\n\n`status_filter` accepts a comma-separated set of open statuses\n(`planned`, `in_progress`), endings (`discharged`, `abandoned`, `voided`)\nand/or the convenience tokens `open` (not ended) and `closed`.\n`status_filter=open` is the intended way to list live work; an\nunrecognised token is rejected rather than silently ignored.",
         "operationId": "tasks_list",
         "parameters": [
           {
@@ -23814,6 +23826,23 @@
                 }
               ],
               "title": "Available"
+            }
+          },
+          {
+            "in": "query",
+            "name": "ended_by_person_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Ended By Person Id"
             }
           }
         ],

@@ -144,6 +144,9 @@ class TaskRead(Entity):
     ending: EndingCause | None
     ended_at: datetime | None
     ended_by: uuid.UUID | None
+    # Read-only: who made that ending act, when an agent's credential made it —
+    # what a deputy closed on your behalf, apart from what you closed (S59).
+    ended_by_person_id: uuid.UUID | None = None
     # Read-only: where the conversation about who is doing it stands — the
     # latest move recorded on it and when, and who an open question waits on.
     # `last_move == 'deliver'` on an open task is "delivered, awaiting your

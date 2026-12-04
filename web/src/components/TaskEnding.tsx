@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom"
 import { CircleCheck, CircleX } from "lucide-react"
+import { RefName } from "@/components/cells"
 import { useFields } from "@/components/record/context"
 import { formatDay, type Instant } from "@/lib/date"
 import { routeFor } from "@/services/api/routes"
@@ -12,11 +13,13 @@ import type { EndingCause } from "@/services/api/types"
  * a moment about the intention, recorded later). Nothing while the task is open.
  */
 export function TaskEndingLine() {
-  const { row } = useFields(["ending", "ended_at", "ended_by"])
+  const { row } = useFields(["ending", "ended_at", "ended_by", "ended_by_person_id"])
   const ending = row.ending as EndingCause | null
   if (!ending) return null
   const at = row.ended_at as Instant | null
   const by = row.ended_by as string | null
+  // Who ended it, when that was not you: an agent acting on your behalf (S59).
+  const actor = row.ended_by_person_id as string | null
   const to = by ? routeFor("moment", by) : undefined
   const Icon = ending === "discharged" ? CircleCheck : CircleX
   const label = (
@@ -39,6 +42,11 @@ export function TaskEndingLine() {
         </Link>
       ) : (
         label
+      )}
+      {actor && (
+        <span className="text-slate-500">
+          · by <RefName kind="people" id={actor} />, for you
+        </span>
       )}
     </p>
     </div>

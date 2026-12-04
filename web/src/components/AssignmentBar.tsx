@@ -3,9 +3,11 @@ import { useQueryClient } from "@tanstack/react-query"
 import { Check, Hand, HelpCircle, PackageCheck, Undo2, UserPlus } from "lucide-react"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { RefName } from "@/components/cells"
+import { GiveToDeputy, HeldBy } from "@/components/Holder"
 import { useFields } from "@/components/record/context"
 import { conversationOf, type Move } from "@/lib/assignment"
 import { apiClient } from "@/services/api/client"
+import { useVia } from "@/services/api/deputy"
 import { useSelfPersonId } from "@/services/api/identity"
 import type { MentionResult } from "@/services/api/mentions"
 import type { Task } from "@/services/api/types"
@@ -79,8 +81,15 @@ export function AssignmentBar({ task }: { task: Task }) {
   const [offering, setOffering] = useState(false)
   const [busy, setBusy] = useState(false)
   const [mirrorError, setMirrorError] = useState<string | null>(null)
-  const { row } = useFields(["last_move", "last_move_at", "asked_of", "responsible_id"])
+  const { row } = useFields([
+    "last_move",
+    "last_move_at",
+    "asked_of",
+    "responsible_id",
+    "ending",
+  ])
   const conv = conversationOf(row as Task)
+  const via = useVia()({ id: task.id, responsible_id: (row as Task).responsible_id })
 
   // Held means someone *else* is responsible. Responsible is never empty — it
   // is you unless someone took it on — so the test is against you, and until
@@ -109,6 +118,16 @@ export function AssignmentBar({ task }: { task: Task }) {
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {conv?.open && <OpenState state={conv.state} who={conv.with} />}
+      {/* Who is doing it, when the holder handed it on (S58). Read from docket;
+          absent without it. */}
+      {held && conv?.open && via && (
+        <span className="text-xs text-slate-500">
+          via <RefName kind="people" id={via} />
+        </span>
+      )}
+      {held && !conv?.open && (
+        <HeldBy task={{ id: task.id, responsible_id: held }} />
+      )}
       {offering ? (
         <EntityCombobox
           intent="reference"
@@ -128,6 +147,7 @@ export function AssignmentBar({ task }: { task: Task }) {
             <UserPlus size={12} />
             {held || conv?.open ? "Offer to someone else" : "Offer"}
           </button>
+          <GiveToDeputy task={{ ...(row as Task), id: task.id }} />
           {moves.map(([label, move, Icon, tone]) => (
             <button
               key={move}

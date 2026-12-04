@@ -2748,6 +2748,9 @@ export interface paths {
          * List Tasks
          * @description List tasks.
          *
+         *     `ended_by_person_id` keeps the tasks whose ending act that person's
+         *     credential made — what an agent closed on your behalf (S59).
+         *
          *     `status_filter` accepts a comma-separated set of open statuses
          *     (`planned`, `in_progress`), endings (`discharged`, `abandoned`, `voided`)
          *     and/or the convenience tokens `open` (not ended) and `closed`.
@@ -7007,6 +7010,8 @@ export interface components {
             ended_at: Instant | null;
             /** Ended By */
             ended_by: string | null;
+            /** Ended By Person Id */
+            ended_by_person_id?: string | null;
             /** Ending */
             ending: ("discharged" | "abandoned" | "voided") | null;
             /** Estimated Minutes */
@@ -13775,6 +13780,7 @@ export interface operations {
                 effort_id?: string | null;
                 include_closed?: boolean;
                 available?: boolean | null;
+                ended_by_person_id?: string | null;
             };
             header?: never;
             path?: never;
