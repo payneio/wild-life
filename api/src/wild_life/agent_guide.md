@@ -29,6 +29,10 @@ There are two ways to act here, and the credential you hold decides which.
   - `PATCH /tasks/{id}` — on your own tasks, only `status` (`planned` /
     `in_progress`), `description`, `done_when`, `estimated_minutes`,
     `scheduled_date`, `scheduled_time`
+  - `POST /tasks/{id}/assignment` — answer what you were offered (`accept`,
+    `decline`, `counter`), or, on a task you hold, `deliver` it or `redirect`
+    it to someone else. If you work through docket, make the move there
+    instead; it reaches the task either way.
 
   Everything else answers **403**: completing or dropping a task, editing a
   `title` or `plan`, touching anyone else's task, efforts, areas, outcomes, the

@@ -55,16 +55,11 @@ def _standing(row: ScheduledJob, now: datetime) -> JobStanding:
     )
 
 
-@router.post("/jobs/{job}", response_model=JobStanding, operation_id="ops_report_job")
-async def report_job(
-    job: str, payload: JobReport, session: AsyncSession = Depends(get_session)
-) -> JobStanding:
-    """Record how a scheduled job's latest run went.
-
-    Upserted on the job name: one row per job, not one per run. `change_log` is
-    48 MB of a 71 MB database on the other bargain, and a five-minute tick would
-    outgrow it inside a year to answer a question that is about *now*.
-    """
+async def record_job(
+    session: AsyncSession, job: str, payload: JobReport
+) -> ScheduledJob:
+    """Upsert one job's standing. The reporter calls this — `POST /ops/jobs`
+    for an external tick, directly for a loop running inside the API."""
     now = datetime.now(UTC)
     values = {
         "job": job,
@@ -100,7 +95,21 @@ async def report_job(
         )
     ).scalar_one()
     await session.flush()
-    return _standing(row, now)
+    return row
+
+
+@router.post("/jobs/{job}", response_model=JobStanding, operation_id="ops_report_job")
+async def report_job(
+    job: str, payload: JobReport, session: AsyncSession = Depends(get_session)
+) -> JobStanding:
+    """Record how a scheduled job's latest run went.
+
+    Upserted on the job name: one row per job, not one per run. `change_log` is
+    48 MB of a 71 MB database on the other bargain, and a five-minute tick would
+    outgrow it inside a year to answer a question that is about *now*.
+    """
+    row = await record_job(session, job, payload)
+    return _standing(row, row.last_run_at)
 
 
 @router.get("/jobs", response_model=list[JobStanding], operation_id="ops_list_jobs")

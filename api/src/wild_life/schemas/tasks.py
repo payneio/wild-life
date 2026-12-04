@@ -99,6 +99,21 @@ class TaskUpdate(BaseModel):
     position: float | None = None
 
 
+#: Kept equal to `models.moments.ASSIGNMENT_MOVES`, the CHECK on `moment_moves`
+#: (tests/test_assignment_core.py).
+AssignmentMove = Literal[
+    "offer",
+    "counter",
+    "accept",
+    "decline",
+    "withdraw",
+    "deliver",
+    "settle",
+    "return",
+    "redirect",
+]
+
+
 class TaskRead(Entity):
     title: str
     description: str | None
@@ -129,6 +144,13 @@ class TaskRead(Entity):
     ending: EndingCause | None
     ended_at: datetime | None
     ended_by: uuid.UUID | None
+    # Read-only: where the conversation about who is doing it stands — the
+    # latest move recorded on it and when, and who an open question waits on.
+    # `last_move == 'deliver'` on an open task is "delivered, awaiting your
+    # check" (S57). Written only by the moves (`wild_life.assignment`).
+    last_move: AssignmentMove | None
+    last_move_at: datetime | None
+    asked_of: uuid.UUID | None
 
 
 class TaskComplete(BaseModel):
@@ -152,19 +174,6 @@ class TaskDrop(BaseModel):
     cause: DropCause
     why: str | None = None
     at: datetime | None = None
-
-
-AssignmentMove = Literal[
-    "offer",
-    "counter",
-    "accept",
-    "decline",
-    "withdraw",
-    "deliver",
-    "settle",
-    "return",
-    "redirect",
-]
 
 
 class AssignmentEvent(BaseModel):

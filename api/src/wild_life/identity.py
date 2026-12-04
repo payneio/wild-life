@@ -103,11 +103,14 @@ registry = TokenRegistry()
 # include-list, which is the one shape that goes stale silently: it drifted twice,
 # in opposite directions, and ended up permitting /requests, /delegations and
 # /tasks/{id}/claim — none of which existed — while not exposing the write it was
-# built for. Neither file mentions /tasks/{id}/assignment, deliberately: the
-# assignment lifecycle is on its way out of wild-life and into docket, and
-# enshrining it here would only have to be undone.
+# built for.
+#
+# /tasks/{id}/assignment is here because docket is optional: without it, a
+# worker offered a task had no way to answer. Which moves it may make on which
+# task is checked in the router (`_assert_worker_may_move`).
 _WORKER_WRITE_ALLOW: list[tuple[str | None, re.Pattern[str]]] = [
     ("POST", re.compile(r"^/tasks$")),
+    ("POST", re.compile(r"^/tasks/[^/]+/assignment$")),
     ("PATCH", re.compile(r"^/tasks/[^/]+$")),
     # The successor to `POST /notes`, which was still allow-listed months after
     # the endpoint stopped existing — so a worker could write to nothing and

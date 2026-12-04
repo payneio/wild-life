@@ -26,7 +26,7 @@ from wild_life.config import settings
 from wild_life.db.base import Base
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.mixins import TimestampMixin, UUIDPrimaryKey
-from wild_life.models.moments import AT, Moment
+from wild_life.models.moments import AT, Moment, MomentLink, MomentMove
 from wild_life.models.owners import never_empty, owner_fk
 
 
@@ -259,4 +259,49 @@ Task.unavailable_because = column_property(
         (_held, "held"),
         else_=None,
     )
+)
+
+
+# `Task.last_move`, `Task.last_move_at`, `Task.asked_of` — read-only, computed,
+# never stored.
+#
+# Where the conversation about this task stands, read off the moves recorded on
+# it (`wild_life.assignment`). "Delivered, awaiting your check" (S57) is
+# `last_move == 'deliver'` on an open task: the delegate says it is done, and
+# completing the task — the declaration of satisfaction — is still to come.
+# `last_move_at` is how long the conversation has been quiet (S21). Neither is a
+# status, because assignment and intention must not share a state machine.
+#
+# `asked_of` is the person an open question waits on — the edge an offer writes
+# and an answer removes — so "offered to whom" is read, not set.
+_mv_link = aliased(MomentLink)
+_mv_moment = aliased(Moment)
+_latest_move = (
+    select(MomentMove.move, _mv_moment.started_at)
+    .join(_mv_link, _mv_link.id == MomentMove.link_id)
+    .join(_mv_moment, _mv_moment.id == _mv_link.moment_id)
+    .where(
+        _mv_link.entity_type == "task",
+        _mv_link.entity_id == Task.id,
+        _mv_moment.withdrawn_at.is_(None),
+    )
+    .order_by(_mv_moment.started_at.desc())
+    .limit(1)
+)
+Task.last_move = column_property(
+    _latest_move.with_only_columns(MomentMove.move).scalar_subquery()
+)
+Task.last_move_at = column_property(
+    _latest_move.with_only_columns(_mv_moment.started_at).scalar_subquery()
+)
+_asked = aliased(Dependency)
+Task.asked_of = column_property(
+    select(_asked.blocker_id)
+    .where(
+        _asked.dependent_type == "task",
+        _asked.dependent_id == Task.id,
+        _asked.blocker_type == "person",
+    )
+    .limit(1)
+    .scalar_subquery()
 )

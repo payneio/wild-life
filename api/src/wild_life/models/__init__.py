@@ -29,6 +29,7 @@ from wild_life.models.moments import (
     MomentDose,
     MomentImage,
     MomentLink,
+    MomentMove,
     MomentReading,
 )
 from wild_life.models.ops import MailboxCursor, ScheduledJob
@@ -99,6 +100,7 @@ __all__ = [
     "MomentImage",
     "MomentReading",
     "MomentDose",
+    "MomentMove",
     "CalendarRecord",
     "Dependency",
     "ChangeLog",

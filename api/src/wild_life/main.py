@@ -20,6 +20,7 @@ from fastmcp.utilities.lifespan import combine_lifespans
 from sqlalchemy import text as sa_text
 from sqlalchemy.exc import IntegrityError
 
+from wild_life import docket_follow
 from wild_life.auth import BearerAuthMiddleware
 from wild_life.config import settings
 from wild_life.db.session import AsyncSessionLocal
@@ -122,10 +123,16 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         if settings.mail_poll_seconds > 0
         else None
     )
+    # Moves made in docket reach your tasks. Does nothing without docket.
+    docket_task = (
+        asyncio.create_task(docket_follow.follow_loop())
+        if settings.docket_follow
+        else None
+    )
     try:
         yield
     finally:
-        for task in (mail_task, token_task):
+        for task in (mail_task, token_task, docket_task):
             if task is not None:
                 task.cancel()
                 try:
@@ -362,6 +369,7 @@ _WORKER_ROUTES = [
     # for weeks after both were retired, and did not expose POST /moments at all,
     # so a worker could not write the one thing S41 says it writes.
     RouteMap(methods=["POST"], pattern=r"^/tasks$", mcp_type=_TOOL),
+    RouteMap(methods=["POST"], pattern=r"^/tasks/[^/]+/assignment$", mcp_type=_TOOL),
     RouteMap(methods=["PATCH"], pattern=r"^/tasks/[^/]+$", mcp_type=_TOOL),
     RouteMap(methods=["POST"], pattern=r"^/moments$", mcp_type=_TOOL),
     # infra / admin never exposed to workers

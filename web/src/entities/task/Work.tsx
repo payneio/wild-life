@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react"
-import { useQuery } from "@tanstack/react-query"
 import {
   Check,
   Clock,
@@ -19,10 +18,10 @@ import { TaskBlockers } from "@/components/TaskBlockers"
 import { useField, useFields } from "@/components/record/context"
 import { recordFields } from "@/components/record/typed"
 import { Button, Textarea } from "@/components/ui/primitives"
-import { apiClient } from "@/services/api/client"
 import { useTaskAct } from "@/services/api/hooks"
 import { STATUS_MOVE } from "@/entities/task/status"
 import { useSelfPersonId } from "@/services/api/identity"
+import { conversationOf } from "@/lib/assignment"
 import { dayLabel, formatTime, isOverdue, type CalendarDay, type WallTime } from "@/lib/date"
 import type { DropCause, Priority, Task } from "@/services/api/types"
 
@@ -70,8 +69,6 @@ const MORE: [Act, string][] = [
   ["drop", "Drop"],
 ]
 
-type Entry = { is_open: boolean; state: string }
-
 /**
  * Work on a task: what is true of it, and the acts that change it.
  *
@@ -97,12 +94,12 @@ export function TaskWork({ task }: { task: Task }) {
     "priority",
     "responsible_id",
     "accountable_owner_id",
+    "last_move",
+    "last_move_at",
+    "asked_of",
   ])
-  // The offer, if one is open — the same read the hand-off sheet makes.
-  const { data: assignment } = useQuery({
-    queryKey: ["assignment", task.id],
-    queryFn: () => apiClient.get<{ entry: Entry | null }>(`/tasks/${task.id}/assignment`),
-  })
+  // Where handing it off stands — the same read the hand-off sheet makes.
+  const conv = conversationOf(row as Task)
 
   const ended = task.ending != null
   const status = row.status as Task["status"]
@@ -112,7 +109,6 @@ export function TaskWork({ task }: { task: Task }) {
   const due = row.due_date as CalendarDay | null
   const responsible = row.responsible_id as string
   const accountable = row.accountable_owner_id as string
-  const entry = assignment?.entry ?? null
 
   const go = (a: Act) => () => setOpen(a)
   const facts: ReactNode[] = [
@@ -142,9 +138,9 @@ export function TaskWork({ task }: { task: Task }) {
         Waiting
       </Fact>
     ),
-    entry?.is_open && (
+    !ended && conv?.open && conv.state !== "accepted" && (
       <Fact key="offer" tone="warn" onOpen={go("handoff")}>
-        Offer {entry.state}
+        {conv.state === "delivered" ? "Delivered — check it" : `Offer ${conv.state}`}
       </Fact>
     ),
     self && responsible && responsible !== self && (

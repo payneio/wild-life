@@ -237,6 +237,54 @@ class MomentDose(Base):
     unit: Mapped[str | None] = mapped_column(Text)
 
 
+#: The moves of the conversation for action (`docket/docs/assignment.md`).
+#: `update` is absent on purpose: it is somebody speaking without the
+#: conversation moving, which is an observation, not a move.
+ASSIGNMENT_MOVES = (
+    "offer",
+    "counter",
+    "accept",
+    "decline",
+    "withdraw",
+    "deliver",
+    "settle",
+    "return",
+    "redirect",
+)
+
+
+class MomentMove(Base):
+    """Which move an `exchange` moment made in the conversation about a task.
+
+    Keyed on the subject link for the reason a dose is: the move belongs to the
+    pairing of the act and the task it is about. Without it the move lived only
+    in the title ("Accept — …"), so nothing could read where a conversation
+    stood — "delivered, awaiting your check" (S57) was unanswerable from the
+    task, and S46 asks that it be answerable without opening docket.
+
+    `docket_move_id` is set when the same move exists in docket, whichever side
+    wrote first. It is what keeps a move made here and echoed back on docket's
+    stream from being recorded twice.
+    """
+
+    __tablename__ = "moment_moves"
+    __table_args__ = (
+        Index("uq_moment_moves_docket_move", "docket_move_id", unique=True),
+        CheckConstraint(
+            "move IN (" + ", ".join(f"'{m}'" for m in ASSIGNMENT_MOVES) + ")",
+            name="ck_moment_moves_move",
+        ),
+    )
+
+    link_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("moment_links.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    move: Mapped[str] = mapped_column(Text, nullable=False)
+    docket_move_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+
+
 class MomentImage(UUIDPrimaryKey, TimestampMixin, Base):
     """An image attached to a moment.
 

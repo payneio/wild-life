@@ -11,6 +11,10 @@ from sqlalchemy import create_engine, text
 from wild_life.config import settings
 from wild_life.main import app
 
+# The running service follows docket; a test client following it too would apply
+# the live register's moves from inside the suite.
+settings.docket_follow = False
+
 # Set this to acknowledge that you are running without Postgres and want the
 # database-backed tests skipped. Without it, skipping them fails the run — see
 # `pytest_sessionfinish`.

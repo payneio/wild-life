@@ -223,10 +223,10 @@ export interface paths {
          * @description Answer. Refusals come back as-is: docket decides what may be moved from
          *     where, and restating that rule here would let the two disagree.
          *
-         *     One thing happens on this side, because it is about a task and tasks are
-         *     ours: **answering releases the work that was waiting for it** (S22). A task
-         *     waiting on somebody's answer (a `person` dependency, written by the offer)
-         *     is not waiting any more once they have given it.
+         *     When the conversation is about one of your tasks, the move is applied to
+         *     the task here as well: an answer releases the work that was waiting for it
+         *     (S22), an accept moves who holds it, and the move is recorded as a moment
+         *     on it (S46).
          */
         post: operations["docket_move"];
         delete?: never;
@@ -6982,6 +6982,8 @@ export interface components {
              * Format: uuid
              */
             accountable_owner_id: string;
+            /** Asked Of */
+            asked_of: string | null;
             /**
              * Created At
              * Format: date-time
@@ -7006,6 +7008,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Last Move */
+            last_move: ("offer" | "counter" | "accept" | "decline" | "withdraw" | "deliver" | "settle" | "return" | "redirect") | null;
+            /** Last Move At */
+            last_move_at: Instant | null;
             /** Not Before */
             not_before: CalendarDay | null;
             /** Plan */

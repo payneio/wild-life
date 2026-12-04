@@ -1,32 +1,23 @@
 import { useState } from "react"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQueryClient } from "@tanstack/react-query"
 import { Check, Hand, HelpCircle, PackageCheck, Undo2, UserPlus } from "lucide-react"
 import { EntityCombobox } from "@/components/EntityCombobox"
 import { RefName } from "@/components/cells"
+import { useFields } from "@/components/record/context"
+import { conversationOf, type Move } from "@/lib/assignment"
 import { apiClient } from "@/services/api/client"
 import { useSelfPersonId } from "@/services/api/identity"
 import type { MentionResult } from "@/services/api/mentions"
 import type { Task } from "@/services/api/types"
 
-type Move =
-  | "offer" | "counter" | "accept" | "decline"
-  | "withdraw" | "deliver" | "settle" | "return" | "redirect"
-
-type Entry = {
-  id: string
-  state: string
-  delegate: string | null
-  is_open: boolean
-  quiet_for_seconds: number | null
-}
-type Assignment = { configured: boolean; reachable: boolean; entry: Entry | null }
-
 /**
  * Who is holding this, and the moves that change it — S21.
  *
- * The commitment lives here; the conversation about discharging it lives in
- * docket, and this reads one and writes both through `/tasks/{id}/assignment`.
- * The browser never calls docket directly — one token, no CORS.
+ * Read off the task itself — the latest move, who was asked, who holds it —
+ * which every move writes whether it was made here or in docket, so the bar
+ * reads the same with docket or without it (`lib/assignment.ts`). Moves go
+ * through `/tasks/{id}/assignment`, which records them here and mirrors them
+ * to docket when there is one.
  *
  * **Delegation moves Responsible and never Accountable**, so no move here ends
  * the commitment. A decline returns responsibility and leaves the task owed,
@@ -76,8 +67,6 @@ const OPEN: Record<string, readonly [string, string]> = {
   delivered: ["", "delivered"],
 }
 
-const PERSON = "wild-life:person:"
-
 const ENDED: Record<string, string> = {
   settled: "settled",
   declined: "they declined — still yours",
@@ -89,13 +78,10 @@ export function AssignmentBar({ task }: { task: Task }) {
   const qc = useQueryClient()
   const [offering, setOffering] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [mirrorError, setMirrorError] = useState<string | null>(null)
+  const { row } = useFields(["last_move", "last_move_at", "asked_of", "responsible_id"])
+  const conv = conversationOf(row as Task)
 
-  const { data, isLoading } = useQuery<Assignment>({
-    queryKey: ["assignment", task.id],
-    queryFn: () => apiClient.get<Assignment>(`/tasks/${task.id}/assignment`),
-  })
-
-  const entry = data?.entry ?? null
   // Held means someone *else* is responsible. Responsible is never empty — it
   // is you unless someone took it on — so the test is against you, and until
   // you are known nothing reads as held.
@@ -105,10 +91,12 @@ export function AssignmentBar({ task }: { task: Task }) {
   const send = async (event: Move, personId?: string) => {
     setBusy(true)
     try {
-      await apiClient.post(`/tasks/${task.id}/assignment`, {
-        event,
-        person_id: personId ?? null,
-      })
+      // No person for an answer: the server knows who was asked.
+      const r = await apiClient.post<{ docket_error: string | null }>(
+        `/tasks/${task.id}/assignment`,
+        { event, person_id: personId ?? null },
+      )
+      setMirrorError(r.docket_error)
       void qc.invalidateQueries()
     } finally {
       setBusy(false)
@@ -116,24 +104,11 @@ export function AssignmentBar({ task }: { task: Task }) {
     }
   }
 
-  // Docket being unreachable must never render as "unoffered". Silence is not a
-  // fact, and an empty bar would assert one — S39's rule, applied to a service
-  // rather than to a save.
-  if (data?.configured && !data.reachable) {
-    return (
-      <span className="text-xs text-amber-600">
-        can’t reach the register — who is holding this is unknown, not nobody
-      </span>
-    )
-  }
-
-  const moves = entry?.is_open ? (BY_STATE[entry.state] ?? []) : []
+  const moves = conv?.open ? (BY_STATE[conv.state] ?? []) : []
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      {entry?.is_open && (
-        <OpenState state={entry.state} delegate={entry.delegate} />
-      )}
+      {conv?.open && <OpenState state={conv.state} who={conv.with} />}
       {offering ? (
         <EntityCombobox
           intent="reference"
@@ -146,12 +121,12 @@ export function AssignmentBar({ task }: { task: Task }) {
         <>
           <button
             type="button"
-            disabled={busy || isLoading}
+            disabled={busy}
             onClick={() => setOffering(true)}
             className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-200 disabled:opacity-40"
           >
             <UserPlus size={12} />
-            {held || entry?.is_open ? "Offer to someone else" : "Offer"}
+            {held || conv?.open ? "Offer to someone else" : "Offer"}
           </button>
           {moves.map(([label, move, Icon, tone]) => (
             <button
@@ -168,36 +143,38 @@ export function AssignmentBar({ task }: { task: Task }) {
         </>
       )}
 
-      {entry && !entry.is_open && (
-        <span className="text-xs text-slate-400">{ENDED[entry.state] ?? entry.state}</span>
+      {conv && !conv.open && (
+        <span className="text-xs text-slate-400">{ENDED[conv.state] ?? conv.state}</span>
       )}
-      {entry?.is_open && entry.quiet_for_seconds != null && entry.quiet_for_seconds > 86_400 && (
+      {conv?.open && conv.quietFor != null && conv.quietFor > 86_400 && (
         // Three weeks of nothing is the failure S21 names, and it is only
         // visible if something says how long nothing has happened.
         <span className="text-xs text-amber-600">
-          quiet {Math.floor(entry.quiet_for_seconds / 86_400)}d
+          quiet {Math.floor(conv.quietFor / 86_400)}d
         </span>
       )}
       {/* The commitment is yours whoever is holding it, and the bar says so
           rather than leaving the reader to infer it from an empty field. */}
-      {!held && !entry && !offering && !isLoading && (
+      {!held && !conv && !offering && (
         <span className="text-xs text-slate-400">yours, unoffered</span>
+      )}
+      {/* Recorded here either way; the register not taking it is said, not
+          swallowed (S44). */}
+      {mirrorError && (
+        <span className="text-xs text-amber-600">
+          recorded here; docket didn’t take it — {mirrorError}
+        </span>
       )}
     </div>
   )
 }
 
-function OpenState({ state, delegate }: { state: string; delegate: string | null }) {
+function OpenState({ state, who }: { state: string; who: string | null }) {
   const [before, after] = OPEN[state] ?? ["", state]
-  const who = delegate?.startsWith(PERSON) ? (
-    <RefName kind="people" id={delegate.slice(PERSON.length)} />
-  ) : (
-    (delegate ?? "someone")
-  )
   return (
     <span className="text-xs text-slate-500">
       {before && `${before} `}
-      {who}
+      {who ? <RefName kind="people" id={who} /> : "someone"}
       {after && ` ${after}`}
     </span>
   )

@@ -13269,6 +13269,18 @@
             "title": "Accountable Owner Id",
             "type": "string"
           },
+          "asked_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked Of"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -13363,6 +13375,40 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "last_move": {
+            "anyOf": [
+              {
+                "enum": [
+                  "offer",
+                  "counter",
+                  "accept",
+                  "decline",
+                  "withdraw",
+                  "deliver",
+                  "settle",
+                  "return",
+                  "redirect"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Move"
+          },
+          "last_move_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Move At"
           },
           "not_before": {
             "anyOf": [
@@ -13527,7 +13573,10 @@
           "position",
           "ending",
           "ended_at",
-          "ended_by"
+          "ended_by",
+          "last_move",
+          "last_move_at",
+          "asked_of"
         ],
         "title": "TaskRead",
         "type": "object"
@@ -14849,7 +14898,7 @@
     },
     "/docket/entries/{entry_id}/moves": {
       "post": {
-        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nOne thing happens on this side, because it is about a task and tasks are\nours: **answering releases the work that was waiting for it** (S22). A task\nwaiting on somebody's answer (a `person` dependency, written by the offer)\nis not waiting any more once they have given it.",
+        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nWhen the conversation is about one of your tasks, the move is applied to\nthe task here as well: an answer releases the work that was waiting for it\n(S22), an accept moves who holds it, and the move is recorded as a moment\non it (S46).",
         "operationId": "docket_move",
         "parameters": [
           {

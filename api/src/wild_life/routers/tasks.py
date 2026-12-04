@@ -1,6 +1,6 @@
 """Task routes: personal/delegated queues and the acts that end a task."""
 
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Literal, get_args
 from uuid import UUID
 
@@ -13,7 +13,7 @@ from wild_life.authz import (
     assert_worker_task_fields,
     scope_task_create,
 )
-from wild_life import docket
+from wild_life import assignment, docket
 from wild_life.days import local_midnight
 from wild_life.db.session import get_session
 from wild_life.record_moments import (
@@ -21,14 +21,12 @@ from wild_life.record_moments import (
     forget_for,
     link_intention,
     reopen_task,
-    set_links,
-    upsert_moment,
 )
 from wild_life.hierarchy import tasks_rooted_at
 from wild_life.identity import Identity, current_identity
 from wild_life.models.moments import Moment
-from wild_life.models.owners import principal
 from wild_life.models.protocols import Protocol
+from wild_life.models.owners import principal
 from wild_life.models.tasks import Dependency, Task
 from wild_life.query import apply_query
 from wild_life.ranking import position_between, start_position
@@ -100,31 +98,6 @@ def _resolve_statuses(spec: str) -> ColumnElement[bool]:
 # as an API convenience: a client may post `effort_id`, and it is folded into the
 # single scope reference the model actually stores.
 _PARENT_FIELDS = ("effort_id", "area_id")
-
-
-async def wait_on_person(session: AsyncSession, task_id: UUID, person_id: UUID) -> None:
-    """Record that a task waits on a person's answer (one edge per person)."""
-    await session.execute(
-        pg_insert(Dependency)
-        .values(
-            dependent_type="task",
-            dependent_id=task_id,
-            blocker_type="person",
-            blocker_id=person_id,
-        )
-        .on_conflict_do_nothing(constraint="uq_dependencies_edge")
-    )
-
-
-async def stop_waiting_on_people(session: AsyncSession, task_id: UUID) -> None:
-    """The question is answered or withdrawn: the task no longer waits on anyone."""
-    await session.execute(
-        sa_delete(Dependency).where(
-            Dependency.dependent_type == "task",
-            Dependency.dependent_id == task_id,
-            Dependency.blocker_type == "person",
-        )
-    )
 
 
 _ROOT_PARAMS = frozenset(_PARENT_FIELDS)
@@ -621,6 +594,49 @@ async def remove_blocker(
 # --- assignment: its own lifecycle (A7) ------------------------------------
 
 
+#: Moves the person asked makes. `deliver` and `redirect` are made by whoever
+#: holds the work; the rest are the requester's, which a worker never is here.
+_ANSWERS = frozenset({"accept", "decline", "counter"})
+_HOLDER_MOVES = frozenset({"deliver", "redirect"})
+
+
+async def _assert_worker_may_move(
+    session: AsyncSession, task: Task, payload: AssignmentEvent, identity: Identity
+) -> None:
+    """A worker answers what it was asked and reports on what it holds.
+
+    Without this a worker could be offered work and have no way to say yes:
+    docket was the only place to answer, which made docket a requirement of
+    delegating to an agent at all.
+    """
+    me = identity.person_id
+    if me is None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Worker has no Person")
+    if payload.event in _ANSWERS:
+        asked = await session.scalar(
+            select(Dependency.id).where(
+                Dependency.dependent_type == "task",
+                Dependency.dependent_id == task.id,
+                Dependency.blocker_type == "person",
+                Dependency.blocker_id == me,
+            )
+        )
+        if asked is None:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, detail="This task was not offered to you"
+            )
+    elif payload.event in _HOLDER_MOVES:
+        if task.responsible_id != me:
+            raise HTTPException(
+                status.HTTP_403_FORBIDDEN, detail="You are not holding this task"
+            )
+    else:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            detail=f"`{payload.event}` is the requester's move; ask the principal",
+        )
+
+
 @router.post(
     "/{item_id}/assignment",
     response_model=AssignmentResult,
@@ -630,6 +646,7 @@ async def record_assignment(
     item_id: UUID,
     payload: AssignmentEvent,
     session: AsyncSession = Depends(get_session),
+    identity: Identity = Depends(current_identity),
 ) -> AssignmentResult:
     """Make one move in the conversation about who is discharging this.
 
@@ -647,52 +664,38 @@ async def record_assignment(
     task = await session.get(Task, item_id)
     if task is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Not found")
+    if identity.is_worker:
+        await _assert_worker_may_move(session, task, payload, identity)
+        payload.person_id = (
+            payload.person_id if payload.event == "redirect" else identity.person_id
+        )
+    elif payload.person_id is None and payload.event != "redirect":
+        # The other party is already known to the task: the person asked, or
+        # the person holding it. Saying it again is a chance to say it wrong.
+        payload.person_id = task.asked_of or (
+            task.responsible_id if task.responsible_id != principal() else None
+        )
+    if payload.event in ("offer", "accept", "redirect") and payload.person_id is None:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"`{payload.event}` needs person_id: who is being asked",
+        )
 
-    # Who is holding it. **An offer does not move responsibility** — you have
-    # asked, they have not agreed, and Winograd & Flores put it exactly there:
-    # the request does not transfer the obligation, the promise does.
-    #
-    # This was wrong on 2026-08-20 and the cost was immediate. Offering a brief
-    # to the Planner set `responsible_id`, which put the task in the agent's
-    # `/tasks/mine` queue, so it claimed the work and began it without ever
-    # having accepted — while docket still read `offered`. Two mechanisms
-    # disagreeing about one task, because asking was recorded as agreeing.
-    #
-    # `counter`, `deliver`, `settle` and `return` move the conversation without
-    # moving responsibility, so they leave this alone.
-    if payload.event in ("accept", "redirect"):
-        task.responsible_id = payload.person_id
-    elif payload.event in ("decline", "withdraw"):
-        # Back to the principal, not to no one: responsibility is never empty,
-        # and "they said no" leaves the work yours (S21, `models.owners`).
-        task.responsible_id = principal()
-
-    # Whether you are waiting on someone. An offer asks a person and the task
-    # waits on their answer; any answer — or taking the question back — ends
-    # the wait. Accepting turns it into the task being *held* (above), which
-    # `Task.unavailable_because` reads off `responsible_id`. This replaced the
-    # `waiting` status, which a person had to set and nothing reliably cleared.
-    if payload.event == "offer" and payload.person_id:
-        await wait_on_person(session, task.id, payload.person_id)
-    elif payload.event in ("accept", "decline", "withdraw", "redirect", "settle"):
-        await stop_waiting_on_people(session, task.id)
-
+    # Held until this transaction ends, so docket's echo of the move below waits
+    # for the id that marks it as already recorded (`assignment.lock_task`).
+    await assignment.lock_task(session, task.id)
     # The moment is written first and unconditionally. It is *your* record of
     # something you did and it is the half that survives docket being deleted.
-    mid = await upsert_moment(
+    applied = await assignment.apply_move(
         session,
-        f"task:{task.id}:assignment:{datetime.now(timezone.utc).isoformat()}",
-        kind="exchange",
-        started_at=datetime.now(timezone.utc),
-        title=f"{payload.event.capitalize()} — {task.title}"[:200],
-        body=payload.note or "",
+        task,
+        payload.event,
+        delegate_id=payload.person_id if payload.event != "redirect" else None,
+        participant_id=payload.person_id,
+        note=payload.note,
+        redirect_to=payload.person_id if payload.event == "redirect" else None,
+        actor_token_id=identity.token_id if identity.is_worker else None,
     )
-    edges: list[tuple[str, str, UUID]] = [("subject", "task", task.id)]
-    if payload.person_id:
-        edges.append(("participant", "person", payload.person_id))
-    await set_links(session, mid, edges)
-
-    await session.flush()
     await session.refresh(task)
 
     # Then the shared half, which another party can also read. Soft by design:
@@ -705,6 +708,7 @@ async def record_assignment(
         terms=payload.terms,
         note=payload.note,
     )
+    await assignment.link_docket_move(session, applied, entry, payload.event)
     return AssignmentResult(
         task=TaskRead.model_validate(task), entry=entry, docket_error=err
     )

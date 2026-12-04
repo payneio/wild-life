@@ -141,6 +141,10 @@ class Settings(BaseSettings):
     # which is what dev and the test suite run with.
     docket_url: str = ""
     docket_token: str = ""
+    # Follow docket's stream and apply moves made there to your tasks
+    # (`docket_follow`). Off in the test suite, which shares the live database
+    # with the running service and would otherwise follow the register twice.
+    docket_follow: bool = True
 
     model_config = {
         "env_prefix": "WILD_LIFE_",

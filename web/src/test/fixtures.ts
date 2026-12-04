@@ -58,6 +58,10 @@ export const TASK: Task = {
   ending: null,
   ended_at: null,
   ended_by: null,
+  // Delivered by whoever holds it, and awaiting your check (S57).
+  last_move: "deliver",
+  last_move_at: "2026-07-20T15:00:00Z" as Instant,
+  asked_of: null,
   protocol_id: null,
   scope_type: "effort" as const,
   scope_id: "33333333-3333-3333-3333-333333333333",

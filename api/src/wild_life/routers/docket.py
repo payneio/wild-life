@@ -1,15 +1,14 @@
 """What you are being asked, and what you are waiting on.
 
 A thin proxy. The browser never talks to docket directly — one bearer token, no
-CORS, one contract for the SPA — and wild-life holds no assignment state of its
-own, so there is nothing here but forwarding and the owner's party identity.
+CORS, one contract for the SPA. What a move does to one of your tasks — who
+holds it, whether it waits on an answer, the moment recording it — is core and
+is applied by `wild_life.assignment`, never stored here.
 
 Every route reports `reachable` separately from its contents, because an empty
 inbox and an unanswerable question are different facts and rendering them the
 same way is how a service outage comes to look like a quiet week.
 """
-
-import uuid
 
 from typing import Literal
 
@@ -17,9 +16,8 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from wild_life import docket
+from wild_life import assignment, docket
 from wild_life.db.session import get_session
-from wild_life.routers.tasks import stop_waiting_on_people
 
 router = APIRouter(prefix="/docket", tags=["docket"])
 
@@ -92,10 +90,10 @@ async def make_move(
     """Answer. Refusals come back as-is: docket decides what may be moved from
     where, and restating that rule here would let the two disagree.
 
-    One thing happens on this side, because it is about a task and tasks are
-    ours: **answering releases the work that was waiting for it** (S22). A task
-    waiting on somebody's answer (a `person` dependency, written by the offer)
-    is not waiting any more once they have given it.
+    When the conversation is about one of your tasks, the move is applied to
+    the task here as well: an answer releases the work that was waiting for it
+    (S22), an accept moves who holds it, and the move is recorded as a moment
+    on it (S46).
     """
     if not docket.enabled():
         raise HTTPException(
@@ -116,18 +114,10 @@ async def make_move(
     except Exception as exc:
         raise HTTPException(status.HTTP_502_BAD_GATEWAY, detail=str(exc)) from None
 
-    if entry.get("state") == "settled":
-        await _unblock(session, entry.get("subject") or "")
+    # The move is about one of your tasks: apply it to the core now, the same
+    # way the docket follower would when the echo arrives — whichever comes
+    # second finds the move already recorded (`assignment.apply_docket_event`).
+    event = assignment.event_from_entry(entry, payload.move)
+    if event is not None:
+        await assignment.apply_docket_event(session, event)
     return entry
-
-
-async def _unblock(session: AsyncSession, subject: str) -> None:
-    """A task waiting on an answer it has now had goes back to work."""
-    if not subject.startswith("wild-life:task:"):
-        return
-    try:
-        task_id = uuid.UUID(subject.removeprefix("wild-life:task:"))
-    except ValueError:
-        return
-    await stop_waiting_on_people(session, task_id)
-    await session.flush()
