@@ -280,6 +280,42 @@ outstanding with them — regardless of which surface produced each.
 *Guards:* attendee addresses conflated with people, which is what made this
 unanswerable before.
 
+**S58 · Hand it to the chief of staff.** Phone, between meetings, ten seconds. A
+task is technical, detailed, and not worth your attention: a dependency to bump,
+a report that renders wrong.
+*Must work:* give it to your chief of staff in one gesture from where you are
+looking at it, and then stop thinking about it. From then on the task says who
+answers to you for it, and which specialist is doing the work. You hear about it
+again only if it needs a decision only you can make, if it has stalled, or when
+it is done.
+*Guards:* delegation that costs the attention it was meant to save — a hand-off
+you have to follow up — and a hand-off with no record that you made it.
+2026-12-03: the chief of staff took work by convention, and the task said only
+that it was yours.
+
+**S59 · What it did while you were out.** The morning after, five minutes, laptop.
+Overnight your chief of staff closed eleven tasks, turned two back to a
+specialist, and left one waiting on you.
+*Must work:* see what was closed on your behalf, apart from what you closed, each
+beside the "done when" it was checked against, and reopen any of them in one
+act. See what is waiting on you, and why — a decision, an irreversible step, a
+stall — without reading the rest.
+*Guards:* an agent's acts recorded as yours, so that reviewing it means
+remembering what you did yourself. Until 2026-12 the chief of staff held your own
+credential here, and every task it wrote read as yours. And a review that is
+only possible by reading everything.
+
+**S60 · Speaking for you.** An agent you never gave authority to opens a
+conversation about one of your tasks, names you as accountable, and offers the
+work to a third agent.
+*Must work:* it cannot move your task. Only you grant authority to act on your
+behalf, and only an actor you granted it to can commit in your name. What the
+agent did is still on record as its own. Granting and revoking are acts you make
+on purpose, and revoking leaves the record of what was done intact.
+*Guards:* authority read off a claim. 2026-12-03: any credential that could open
+an entry could name anyone accountable, and nothing checked it. S47 asks whether
+the actor is who it says; this asks whether it may act for you at all.
+
 ---
 
 ## F · Body and health
@@ -511,7 +547,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Areas, Efforts | S9, S16, S20, S45, S49, S51 |
 | Outcomes, targets, means-end | S15, S16, S18, S19, S53 |
 | Reviews, review dashboard | S17, S18, S20, S45 |
-| Delegations, requests, assignment | S21, S22, S46 |
+| Delegations, requests, assignment | S21, S22, S46, S58 |
 | People, Organizations | S23, S24, S25 |
 | Merge, Duplicates | S24 |
 | Medications, Protocols, recipes, practices, doses, measurement steps | S9, S16, S26, S27, S29, S52, S53, S54, S55 |
@@ -524,7 +560,7 @@ either undefended or unnecessary; a scenario with no feature is the backlog.
 | Whiteboard (the scratch buffer) | S1, S2, S39 |
 | Search, the ⌘K launcher | S38, S49 |
 | History / change log | S40 |
-| Agents, API tokens | S41, S47, S48 |
+| Agents, API tokens, deputies | S41, S47, S48, S58, S59, S60 |
 | SSE stream | S42 |
 | Settings, preferences | S43 |
 | Scheduled jobs, the job ledger | S44 |

@@ -543,6 +543,56 @@ parties; anything that makes the act look like the delegate's own cannot.
 
 ---
 
+## Acting for the principal
+
+Three kinds of actor, told apart by what they may do in the principal's name.
+
+| | who | what they may do |
+|---|---|---|
+| **principal** | the person this system belongs to | everything, including granting authority |
+| **deputy** | an actor the principal has granted authority to act on their behalf | commit, delegate and declare satisfaction in the principal's name, within the grant |
+| **delegate** | an actor doing work it accepted | answer what it was offered, report, deliver, and hand on what it holds |
+
+**Commitment can be delegated; authority is granted only by the principal.** A
+deputy may offer work, accept it for you, settle it and end it, but no actor may
+create a deputy or widen a grant except the principal. Otherwise authority could
+be passed along a chain nobody chose (S48), and revoking it would not reach the
+end of the chain.
+
+**A deputy's act is recorded as the deputy's, on the principal's behalf.**
+Delegation is not impersonation. A record that says only "the principal did
+this" cannot be reviewed, and reviewing the deputy is the reason to have one at
+all (S59). This is the split OAuth 2.0 Token Exchange draws between impersonation
+and delegation: the token names the subject and, separately, the actor
+([RFC 8693 §4.1](https://www.rfc-editor.org/rfc/rfc8693#section-4.1)). FHIR's
+Provenance draws the same split as `agent.who` and `agent.onBehalfOf`
+([FHIR Provenance](https://hl7.org/fhir/R5/provenance.html)). A claim to act for
+the principal that no grant stands behind is not an act on their behalf, however
+it is worded (S60).
+
+**Accountable is the principal, for everything in the system.** It answers for
+the outcome and has no moves of its own. It is fixed when a commitment is made,
+and no hand-off moves it, however long the chain.
+
+**Responsible is relative to who asked.** On one of your commitments it names
+whoever answers *to you* for it: you, until someone accepts it from you. A
+delegate that hands part of the work on keeps answering to you. The hand-on is
+its own conversation, and who is doing the work now is read off that chain, not
+written on the commitment. RACI assigns R relative to an A, and this applies that
+at each step. It is also what keeps a chain of agents out of the principal's
+attention without hiding it (S58).
+
+**A deputy may declare satisfaction when the criteria were written before the
+work.** Ending a commitment as discharged is a judgement. A deputy may make it on
+the principal's behalf when the commitment's *done when* was written in advance
+and the result can be checked against it, because the judgement is then the
+principal's own, made earlier. Where there is no such criterion, or the result
+cannot be checked, the deputy delivers to the principal instead. Either way the
+ending is the deputy's act and can be reopened. A grant is the principal's choice
+of where this applies, and may cover every area.
+
+---
+
 ## The scenarios
 
 They live in **`docs/scenarios.md`**, at the repository root, and a change to this
