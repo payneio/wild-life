@@ -14928,7 +14928,7 @@
     },
     "/docket/entries/{entry_id}/moves": {
       "post": {
-        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nWhen the conversation is about one of your tasks, the move is applied to\nthe task here as well: an answer releases the work that was waiting for it\n(S22), an accept moves who holds it, and the move is recorded as a moment\non it (S46).",
+        "description": "Answer. Refusals come back as-is: docket decides what may be moved from\nwhere, and restating that rule here would let the two disagree.\n\nYours alone: the move is made in docket with your credential, so anyone\nelse calling this would be speaking as you. A deputy answers in docket\nwith its own.\n\nWhen the conversation is about one of your tasks, the move is applied to\nthe task here as well: an answer releases the work that was waiting for it\n(S22), an accept moves who holds it, and the move is recorded as a moment\non it (S46).",
         "operationId": "docket_move",
         "parameters": [
           {

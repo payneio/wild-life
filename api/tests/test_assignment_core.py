@@ -196,7 +196,8 @@ def test_a_redirect_is_an_offer_to_someone_new(
 def test_a_move_made_in_docket_reaches_the_task_once(
     client: TestClient, auth_headers: dict, require_db: None, monkeypatch
 ) -> None:
-    """S46: an agent accepting and delivering in docket shows on the task."""
+    """S46: an agent accepting and delivering in docket shows on the task —
+    when you, or a deputy you granted, started the conversation (S60)."""
     monkeypatch.setattr(settings, "docket_url", "")
     owner = auth_headers
     made: dict[str, list[str]] = {"tasks": [], "people": [], "tokens": []}
@@ -222,35 +223,150 @@ def test_a_move_made_in_docket_reaches_the_task_once(
                 "accountable": me,
             }
 
-        # cos asks coder on your behalf: you are accountable, so you are a party.
-        offer = ev("offer", _ref("person", cos["id"]), _ref("person", coder["id"]), 0)
+        # Naming you accountable is not authority: without a grant, cos asking
+        # on your behalf is cos's own conversation.
+        unauthorised = ev(
+            "offer", _ref("person", cos["id"]), _ref("person", coder["id"]), 0
+        )
+        assert not _apply(client, unauthorised)
+        assert _task(client, owner, task["id"])["asked_of"] is None
+
+        # Granted, it speaks for you: its offer and coder's answer reach the task.
+        tok = _post(
+            client,
+            owner,
+            "/admin/tokens",
+            label=MARK,
+            person_id=cos["id"],
+            role="deputy",
+        )
+        made["tokens"].append(tok["id"])
+        offer = ev("offer", _ref("person", cos["id"]), _ref("person", coder["id"]), 1)
         assert _apply(client, offer)
         assert not _apply(client, offer), "the same docket move was applied twice"
         assert _task(client, owner, task["id"])["asked_of"] == coder["id"]
 
-        accept = ev("accept", _ref("person", cos["id"]), _ref("person", coder["id"]), 1)
+        accept = ev("accept", _ref("person", cos["id"]), _ref("person", coder["id"]), 2)
         assert _apply(client, accept)
         assert _task(client, owner, task["id"])["responsible_id"] == coder["id"]
 
         # coder hands part of it on: that conversation is coder's, not yours.
         hand_on = ev(
-            "offer", _ref("person", coder["id"]), _ref("person", helper["id"]), 2
+            "offer", _ref("person", coder["id"]), _ref("person", helper["id"]), 3
         )
         assert not _apply(client, hand_on)
         t = _task(client, owner, task["id"])
         assert t["responsible_id"] == coder["id"] and t["asked_of"] is None
 
-        # A conversation you are no party to is not yours to record.
-        stranger = dict(accept, move_id=str(uuid.uuid4()), accountable="x:y:z")
-        assert not _apply(client, stranger)
-
         deliver = ev(
-            "deliver", _ref("person", cos["id"]), _ref("person", coder["id"]), 3
+            "deliver", _ref("person", cos["id"]), _ref("person", coder["id"]), 4
         )
         assert _apply(client, deliver)
         t = _task(client, owner, task["id"])
         assert t["last_move"] == "deliver"
         assert [m for m, _ in _moves(task["id"])] == ["offer", "accept", "deliver"]
+
+        # Revoked, it speaks for nobody again.
+        r = client.post(f"/admin/tokens/{tok['id']}/revoke", headers=owner)
+        assert r.status_code == 204, r.text
+        settle = ev("settle", _ref("person", cos["id"]), _ref("person", coder["id"]), 5)
+        assert not _apply(client, settle)
+    finally:
+        _sweep(**made)
+
+
+def test_what_cos_holds_stays_with_cos_when_it_hands_work_on(
+    client: TestClient, auth_headers: dict, require_db: None, monkeypatch
+) -> None:
+    """Responsible names whoever answers to you (`domain.md` -> *Acting for the
+    principal*): cos, once it accepts, however it splits the work (S58)."""
+    monkeypatch.setattr(settings, "docket_url", "")
+    owner = auth_headers
+    made: dict[str, list[str]] = {"tasks": [], "people": [], "tokens": []}
+    me = _ref("person", settings.self_person_id)
+    try:
+        cos = _post(client, owner, "/people", name=f"{MARK} cos")
+        coder = _post(client, owner, "/people", name=f"{MARK} coder")
+        made["people"] += [cos["id"], coder["id"]]
+        tok = _post(
+            client,
+            owner,
+            "/admin/tokens",
+            label=MARK,
+            person_id=cos["id"],
+            role="deputy",
+        )
+        made["tokens"].append(tok["id"])
+        task = _post(client, owner, "/tasks", title=f"{MARK} for cos")
+        made["tasks"].append(task["id"])
+        now = datetime.now(timezone.utc)
+
+        def ev(move: str, requester: str, delegate: str, minutes: int) -> dict:
+            return {
+                "move_id": str(uuid.uuid4()),
+                "move": move,
+                "at": (now + timedelta(minutes=minutes)).isoformat(),
+                "note": None,
+                "subject": _ref("task", task["id"]),
+                "requester": requester,
+                "delegate": delegate,
+                "accountable": me,
+            }
+
+        c, k = _ref("person", cos["id"]), _ref("person", coder["id"])
+        assert _apply(client, ev("offer", me, c, 0))
+        assert _apply(client, ev("accept", me, c, 1))
+        assert _task(client, owner, task["id"])["responsible_id"] == cos["id"]
+
+        for i, move in enumerate(("offer", "accept", "deliver", "settle")):
+            assert not _apply(client, ev(move, c, k, 2 + i)), move
+        t = _task(client, owner, task["id"])
+        assert t["responsible_id"] == cos["id"] and t["asked_of"] is None
+        assert [m for m, _ in _moves(task["id"])] == ["offer", "accept"]
+    finally:
+        _sweep(**made)
+
+
+def test_only_your_own_moves_are_mirrored_to_docket(
+    client: TestClient, auth_headers: dict, require_db: None, monkeypatch
+) -> None:
+    """Wild-life speaks to docket as you, so a deputy's move made here stays
+    here: mirroring it would record it in docket as yours."""
+    mirrored: list[str] = []
+
+    async def record(task_id, verb, **_kw):  # noqa: ANN001, ANN202
+        mirrored.append(verb)
+        return None, None
+
+    monkeypatch.setattr(assignment.docket, "record", record)
+    owner = auth_headers
+    made: dict[str, list[str]] = {"tasks": [], "people": [], "tokens": []}
+    try:
+        cos = _post(client, owner, "/people", name=f"{MARK} cos")
+        coder = _post(client, owner, "/people", name=f"{MARK} coder")
+        made["people"] += [cos["id"], coder["id"]]
+        tok = _post(
+            client,
+            owner,
+            "/admin/tokens",
+            label=MARK,
+            person_id=cos["id"],
+            role="deputy",
+        )
+        made["tokens"].append(tok["id"])
+        dh = {"Authorization": f"Bearer {tok['token']}"}
+        task = _post(client, owner, "/tasks", title=f"{MARK} mirrored")
+        made["tasks"].append(task["id"])
+
+        path = f"/tasks/{task['id']}/assignment"
+        _post(client, owner, path, event="offer", person_id=coder["id"])
+        _post(client, dh, path, event="withdraw")
+        assert mirrored == ["offer"]
+        assert [m for m, _ in _moves(task["id"])] == ["offer", "withdraw"]
+
+        # Nor may it move a docket entry through your credential.
+        r = client.post("/docket/entries/x/moves", headers=dh, json={"move": "settle"})
+        assert r.status_code == 403, r.text
     finally:
         _sweep(**made)
 

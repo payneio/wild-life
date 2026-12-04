@@ -28,6 +28,12 @@ There are three ways to act here, and the credential you hold decides which.
     deliver it to the principal;
   - you may not **drop** anything, and you may not mint or revoke credentials.
     Letting a commitment go, and granting authority, are the principal's.
+
+  Make assignment moves in docket, with your own docket credential: a
+  conversation you start there about the principal's task reaches it, and
+  who holds the task moves when someone accepts. Once you have accepted a
+  task yourself, handing parts of it on is your own conversation and leaves
+  you holding it.
 - **As yourself** (`role: worker`, the `/mcp-worker` server). You act on your
   own, under your own Person, and what you write is stamped as your doing. You
   may read everything; you may write only:
@@ -40,8 +46,8 @@ There are three ways to act here, and the credential you hold decides which.
     `scheduled_date`, `scheduled_time`
   - `POST /tasks/{id}/assignment` — answer what you were offered (`accept`,
     `decline`, `counter`), or, on a task you hold, `deliver` it or `redirect`
-    it to someone else. If you work through docket, make the move there
-    instead; it reaches the task either way.
+    it to someone else. If you work through docket, make the move there:
+    it reaches the task. A move made here is recorded here only.
 
   Everything else answers **403**: completing or dropping a task, editing a
   `title` or `plan`, touching anyone else's task, efforts, areas, outcomes, the

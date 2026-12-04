@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import assignment, docket
 from wild_life.db.session import get_session
+from wild_life.identity import Identity, require_owner
 
 router = APIRouter(prefix="/docket", tags=["docket"])
 
@@ -85,10 +86,17 @@ class MoveIn(BaseModel):
 
 @router.post("/entries/{entry_id}/moves", operation_id="docket_move")
 async def make_move(
-    entry_id: str, payload: MoveIn, session: AsyncSession = Depends(get_session)
+    entry_id: str,
+    payload: MoveIn,
+    session: AsyncSession = Depends(get_session),
+    _owner: Identity = Depends(require_owner),
 ) -> dict:
     """Answer. Refusals come back as-is: docket decides what may be moved from
     where, and restating that rule here would let the two disagree.
+
+    Yours alone: the move is made in docket with your credential, so anyone
+    else calling this would be speaking as you. A deputy answers in docket
+    with its own.
 
     When the conversation is about one of your tasks, the move is applied to
     the task here as well: an answer releases the work that was waiting for it

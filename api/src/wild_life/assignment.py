@@ -28,6 +28,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life import docket
+from wild_life.models.auth import ApiToken
 from wild_life.models.moments import (
     ASSIGNMENT_MOVES,
     Moment,
@@ -227,14 +228,16 @@ async def apply_docket_event(session: AsyncSession, ev: dict[str, Any]) -> bool:
     """Apply a move docket recorded, if it is one wild-life keeps. True if it
     changed anything.
 
-    Kept: a move in the conversation about one of your tasks that you are a
-    party to — as requester, delegate, or accountable for something asked on
-    your behalf. That is docket's own rule for who may read an entry, and the
-    README's rule that a moment is written only for moves you are a party to.
+    Kept: a move in a conversation about one of your tasks that you are in, as
+    requester or delegate, or that your deputy started on your behalf. Who is
+    a deputy is read off the credentials you granted, not off the entry:
+    docket's `accountable` is written by whoever opens the entry, so reading
+    authority from it would let any agent speak for you (S60).
 
-    Not kept: a delegate handing part of what it holds on to someone else (S48).
-    That conversation is the delegate's, it is in docket, and applying it here
-    would move responsibility for your task to someone you never asked.
+    Not kept: a delegate handing on part of what it holds (S48), the deputy
+    included. That conversation is the delegate's own and it is in docket;
+    applying it here would move responsibility to someone who does not answer
+    to you (`domain.md` -> *Acting for the principal*).
     """
     task_id = _task_id(ev.get("subject"))
     move = ev.get("move")
@@ -242,7 +245,7 @@ async def apply_docket_event(session: AsyncSession, ev: dict[str, Any]) -> bool:
     requester, delegate = ev.get("requester"), ev.get("delegate")
     if task_id is None or move not in ASSIGNMENT_MOVES or not me:
         return False
-    if me not in (requester, delegate, ev.get("accountable")):
+    if me not in (requester, delegate) and requester not in await deputies(session):
         return False
     move_id = uuid.UUID(str(ev["move_id"]))
 
@@ -272,6 +275,19 @@ async def apply_docket_event(session: AsyncSession, ev: dict[str, Any]) -> bool:
         docket_move_id=move_id,
     )
     return True
+
+
+async def deputies(session: AsyncSession) -> set[str]:
+    """Docket references of everyone holding an unrevoked deputy credential —
+    the actors the principal has granted authority to act on their behalf."""
+    rows = await session.scalars(
+        select(ApiToken.person_id).where(
+            ApiToken.role == "deputy",
+            ApiToken.revoked_at.is_(None),
+            ApiToken.person_id.is_not(None),
+        )
+    )
+    return {docket.person_ref(p) for p in rows if p is not None}
 
 
 async def _adopt_legacy(

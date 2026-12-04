@@ -223,6 +223,10 @@ export interface paths {
          * @description Answer. Refusals come back as-is: docket decides what may be moved from
          *     where, and restating that rule here would let the two disagree.
          *
+         *     Yours alone: the move is made in docket with your credential, so anyone
+         *     else calling this would be speaking as you. A deputy answers in docket
+         *     with its own.
+         *
          *     When the conversation is about one of your tasks, the move is applied to
          *     the task here as well: an answer releases the work that was waiting for it
          *     (S22), an accept moves who holds it, and the move is recorded as a moment

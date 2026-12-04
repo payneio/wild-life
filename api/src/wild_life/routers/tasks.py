@@ -699,15 +699,23 @@ async def record_assignment(
 
     # Then the shared half, which another party can also read. Soft by design:
     # docket being down must not cost you the moment above.
-    entry, err = await docket.record(
-        task.id,
-        payload.event,
-        person_id=payload.person_id,
-        label=task.title,
-        terms=payload.terms,
-        note=payload.note,
-    )
-    await assignment.link_docket_move(session, applied, entry, payload.event)
+    #
+    # Only your own moves are mirrored. Wild-life speaks to docket as you, so
+    # mirroring a deputy's or a worker's move would record it there as yours —
+    # impersonation, which is the one thing delegation must not be. An agent
+    # that works through docket makes its move there, with its own credential,
+    # and the follower brings it here.
+    entry, err = None, None
+    if identity.role == "full":
+        entry, err = await docket.record(
+            task.id,
+            payload.event,
+            person_id=payload.person_id,
+            label=task.title,
+            terms=payload.terms,
+            note=payload.note,
+        )
+        await assignment.link_docket_move(session, applied, entry, payload.event)
     return AssignmentResult(
         task=TaskRead.model_validate(task), entry=entry, docket_error=err
     )
