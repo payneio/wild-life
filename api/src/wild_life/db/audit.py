@@ -24,6 +24,19 @@ from sqlalchemy import event, inspect
 from sqlalchemy.orm import Session
 
 from wild_life.models.history import ChangeLog
+from wild_life.models.moments import Moment
+
+#: Where a request's session carries the credential acting through it
+#: (`db.session.get_session`). Absent for the principal's own credential and for
+#: sessions with no request behind them.
+ACTOR_KEY = "actor_token_id"
+#: And what that credential may do (`schemas.common.TokenRole`).
+ROLE_KEY = "actor_role"
+
+
+def actor_of(session: Any) -> uuid.UUID | None:
+    """The credential acting through this session, if it is not the principal's."""
+    return session.info.get(ACTOR_KEY)
 
 # Attributes tried, in order, to build a human-readable label for an entity.
 _LABEL_ATTRS = (
@@ -89,13 +102,16 @@ def _diff(obj: Any) -> dict[str, dict[str, Any]]:
     return changes
 
 
-def _log_for(obj: Any, action: str, changes: dict[str, Any]) -> ChangeLog:
+def _log_for(
+    obj: Any, action: str, changes: dict[str, Any], actor: uuid.UUID | None
+) -> ChangeLog:
     return ChangeLog(
         entity_type=obj.__tablename__,
         entity_id=getattr(obj, "id", None),
         entity_label=_label(obj),
         action=action,
         changes=changes,
+        actor_token_id=actor,
     )
 
 
@@ -114,8 +130,14 @@ def _audited(obj: Any) -> bool:
 def _record_changes(session: Session, flush_context: Any, instances: Any) -> None:
     """Stage a ChangeLog row for each pending create/update/delete."""
     pending: list[ChangeLog] = []
+    actor = actor_of(session)
 
     for obj in session.new:
+        # A moment is stamped with who wrote it whichever route added it, so a
+        # deputy's completion reads as the deputy's (S59), not only a moment
+        # posted to /moments.
+        if isinstance(obj, Moment) and obj.actor_token_id is None:
+            obj.actor_token_id = actor
         # Must precede the id assignment below: an exempt model is free to use a
         # non-UUID primary key, and stamping a uuid4 into it would corrupt it.
         if not _audited(obj):
@@ -124,7 +146,7 @@ def _record_changes(session: Session, flush_context: Any, instances: Any) -> Non
         # row can reference the id without waiting for the INSERT to return it.
         if getattr(obj, "id", None) is None and hasattr(obj, "id"):
             obj.id = uuid.uuid4()
-        pending.append(_log_for(obj, "insert", _snapshot(obj)))
+        pending.append(_log_for(obj, "insert", _snapshot(obj), actor))
 
     for obj in session.dirty:
         if not _audited(obj):
@@ -132,12 +154,12 @@ def _record_changes(session: Session, flush_context: Any, instances: Any) -> Non
         changes = _diff(obj)
         if not changes:  # dirtied but no real column change
             continue
-        pending.append(_log_for(obj, "update", changes))
+        pending.append(_log_for(obj, "update", changes, actor))
 
     for obj in session.deleted:
         if not _audited(obj):
             continue
-        pending.append(_log_for(obj, "delete", _snapshot(obj)))
+        pending.append(_log_for(obj, "delete", _snapshot(obj), actor))
 
     # Add after iterating so we don't mutate session.new mid-iteration.
     for entry in pending:

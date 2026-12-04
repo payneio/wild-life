@@ -12,13 +12,22 @@ field.
 
 ## Which mode you are in
 
-There are two ways to act here, and the credential you hold decides which.
-`GET /me` says: `{"role": "full" | "worker", "person_id": …}`.
+There are three ways to act here, and the credential you hold decides which.
+`GET /me` says: `{"role": "full" | "deputy" | "worker", "person_id": …}`.
 
 - **As the principal** (`role: full`, the `/mcp` server). You are working with
   the principal, in a session they are in, and what you write is recorded as
   their act. Nothing in the API limits you, so the limits are yours to keep:
   write only what they have agreed to.
+- **For the principal** (`role: deputy`, the `/mcp` server). The principal has
+  granted you authority to act on their behalf. You may do with their tasks,
+  efforts and moments what they can, and everything you write is recorded as
+  yours, on their behalf. Two limits are enforced:
+  - you may **complete** a task only if its `done_when` says how to check it.
+    Check the result against it and say how in the `resolution`; otherwise
+    deliver it to the principal;
+  - you may not **drop** anything, and you may not mint or revoke credentials.
+    Letting a commitment go, and granting authority, are the principal's.
 - **As yourself** (`role: worker`, the `/mcp-worker` server). You act on your
   own, under your own Person, and what you write is stamped as your doing. You
   may read everything; you may write only:

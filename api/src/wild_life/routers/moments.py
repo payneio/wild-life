@@ -274,12 +274,10 @@ async def create_moment(
     identity: Identity = Depends(current_identity),
 ) -> MomentRead:
     _assert_kind_fits_links(payload.kind, payload.links)
+    # S41: who wrote it is stamped from the session's credential at flush
+    # (`db.audit`), never taken from the payload — a writer that could name
+    # itself could name someone else.
     moment = Moment(**payload.model_dump(exclude={"links"}))
-    # S41. Taken from the credential, never from the payload: a writer that could
-    # name itself could name someone else, and the whole value of the column is
-    # that it cannot be claimed.
-    if identity.role != "full":
-        moment.actor_token_id = identity.token_id
     session.add(moment)
     await session.flush()
     await _reconcile_links(session, moment.id, payload.links)

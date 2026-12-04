@@ -35,7 +35,7 @@ def hash_token(raw: str) -> str:
 class Identity:
     """Who a request is acting as."""
 
-    role: str  # "full" | "worker" | "ingest"
+    role: str  # "full" | "deputy" | "worker" | "ingest"
     person_id: uuid.UUID | None
     token_hash: str | None = None
     # The credential's row id. Carried so a writer can stamp what it wrote
@@ -45,6 +45,10 @@ class Identity:
     @property
     def is_worker(self) -> bool:
         return self.role == "worker"
+
+    @property
+    def is_deputy(self) -> bool:
+        return self.role == "deputy"
 
 
 # A device posting observations. Minted by the auth middleware for a valid Basic
@@ -139,7 +143,11 @@ def current_identity(request: Request) -> Identity:
 
 
 def require_owner(request: Request) -> Identity:
-    """Dependency for owner-only routes (e.g. token administration)."""
+    """Dependency for owner-only routes (e.g. token administration).
+
+    A deputy is refused here by design: it may commit in the principal's name,
+    but authority is granted only by the principal (`domain.md` -> *Acting for
+    the principal*), and minting a credential is granting it."""
     identity = current_identity(request)
     if identity.role != "full":
         raise HTTPException(status.HTTP_403_FORBIDDEN, detail="Owner only")

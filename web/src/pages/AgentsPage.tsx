@@ -56,7 +56,7 @@ export function AgentsPage() {
   const agentIds = useMemo(() => {
     const ids = new Set<string>()
     for (const t of tokens ?? [])
-      if (t.role === "worker" && t.person_id && !t.revoked_at) ids.add(t.person_id)
+      if (t.role !== "full" && t.person_id && !t.revoked_at) ids.add(t.person_id)
     return ids
   }, [tokens])
 

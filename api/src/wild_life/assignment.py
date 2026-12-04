@@ -101,7 +101,6 @@ async def apply_move(
     at: datetime | None = None,
     docket_move_id: uuid.UUID | None = None,
     redirect_to: uuid.UUID | None = None,
-    actor_token_id: uuid.UUID | None = None,
 ) -> Applied:
     """Apply one move to the core and record it.
 
@@ -151,10 +150,6 @@ async def apply_move(
         title=f"{move.capitalize()} — {task.title}"[:200],
         body=note or "",
     )
-    if actor_token_id is not None:
-        await session.execute(
-            update(Moment).where(Moment.id == mid).values(actor_token_id=actor_token_id)
-        )
     edges: list[tuple[str, str, uuid.UUID]] = [("subject", "task", task.id)]
     if participant_id is not None:
         edges.append(("participant", "person", participant_id))

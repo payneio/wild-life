@@ -512,6 +512,7 @@
             "default": "worker",
             "enum": [
               "full",
+              "deputy",
               "worker"
             ],
             "title": "Role",
@@ -568,6 +569,7 @@
           "role": {
             "enum": [
               "full",
+              "deputy",
               "worker"
             ],
             "title": "Role",
@@ -637,6 +639,7 @@
           "role": {
             "enum": [
               "full",
+              "deputy",
               "worker"
             ],
             "title": "Role",
@@ -1251,6 +1254,30 @@
             "title": "Action",
             "type": "string"
           },
+          "actor_person_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Person Id"
+          },
+          "actor_token_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Token Id"
+          },
           "changes": {
             "additionalProperties": true,
             "title": "Changes",
@@ -1301,6 +1328,8 @@
           "entity_label",
           "action",
           "changes",
+          "actor_token_id",
+          "actor_person_id",
           "created_at"
         ],
         "title": "ChangeLogRead",
@@ -2528,6 +2557,7 @@
           "role": {
             "enum": [
               "full",
+              "deputy",
               "worker"
             ],
             "title": "Role",

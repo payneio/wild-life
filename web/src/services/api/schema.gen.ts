@@ -3285,7 +3285,7 @@ export interface components {
              * @default worker
              * @enum {string}
              */
-            role: "full" | "worker";
+            role: "full" | "deputy" | "worker";
         };
         /**
          * ApiTokenCreated
@@ -3312,7 +3312,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "full" | "worker";
+            role: "full" | "deputy" | "worker";
             /** Token */
             token: string;
             /**
@@ -3343,7 +3343,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "full" | "worker";
+            role: "full" | "deputy" | "worker";
             /**
              * Updated At
              * Format: date-time
@@ -3556,6 +3556,10 @@ export interface components {
         ChangeLogRead: {
             /** Action */
             action: string;
+            /** Actor Person Id */
+            actor_person_id: string | null;
+            /** Actor Token Id */
+            actor_token_id: string | null;
             /** Changes */
             changes: {
                 [key: string]: unknown;
@@ -3983,7 +3987,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "full" | "worker";
+            role: "full" | "deputy" | "worker";
         };
         /** ImportantDate */
         ImportantDate: {

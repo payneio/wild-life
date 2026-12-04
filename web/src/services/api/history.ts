@@ -2,19 +2,16 @@
 // out of the way of concurrent edits to those shared modules.
 import { useQuery } from "@tanstack/react-query"
 import { apiClient } from "@/services/api/client"
+import type { components } from "@/services/api/schema.gen"
 
 export type ChangeAction = "insert" | "update" | "delete"
 
-/** One recorded change from the audit log (source: change_log). */
-export interface ChangeLog {
-  id: string
-  entity_type: string // source table name, e.g. "tasks"
-  entity_id: string | null
-  entity_label: string | null
+/** One recorded change from the audit log (source: change_log). Generated, so
+ *  a field the API adds — who made it, `actor_person_id` — cannot be missed
+ *  here. `changes` is `{ field: { old, new } }` for an update and
+ *  `{ field: value }` for an insert or delete. */
+export type ChangeLog = Omit<components["schemas"]["ChangeLogRead"], "action"> & {
   action: ChangeAction
-  // update -> { field: { old, new } }; insert/delete -> { field: value }
-  changes: Record<string, unknown>
-  created_at: string
 }
 
 /** Most-recent-first change feed. */

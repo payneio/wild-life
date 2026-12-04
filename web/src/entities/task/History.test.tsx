@@ -4,20 +4,29 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { MemoryRouter } from "react-router-dom"
 import { describe, expect, it, vi } from "vitest"
 import { TASK } from "@/test/fixtures"
+import type { Instant } from "@/lib/date"
 import type { ChangeLog } from "@/services/api/history"
 import type { Task } from "@/services/api/types"
 
 /** S40, on the task: what changed and when — including a finish taken back,
  *  which the Log forgets when a task is reopened. */
 
-const at = (n: number) => `2026-11-0${n}T15:00:00Z`
-const change = (n: number, action: ChangeLog["action"], changes: ChangeLog["changes"]): ChangeLog => ({
+const at = (n: number) => `2026-11-0${n}T15:00:00Z` as Instant
+const COS = "c0c0c0c0-0000-4000-8000-000000000000"
+const change = (
+  n: number,
+  action: ChangeLog["action"],
+  changes: ChangeLog["changes"],
+  by: string | null = null,
+): ChangeLog => ({
   id: `c${n}`,
   entity_type: "tasks",
   entity_id: TASK.id,
   entity_label: null,
   action,
   changes,
+  actor_token_id: by && `token-${by}`,
+  actor_person_id: by,
   created_at: at(n),
 })
 
@@ -25,7 +34,8 @@ const LOG: ChangeLog[] = [
   change(1, "insert", { title: "Renew the passport" }),
   change(2, "update", { due_date: { old: null, new: "2026-11-20" }, updated_at: { old: "x", new: "y" } }),
   change(3, "update", { plan: { old: "Post it", new: "Photos first, then post it" } }),
-  change(4, "update", { ending: { old: null, new: "discharged" } }),
+  // Finished by the chief of staff, on your behalf (S59).
+  change(4, "update", { ending: { old: null, new: "discharged" } }, COS),
   change(5, "update", { ending: { old: "discharged", new: null } }),
   change(6, "update", { position: { old: 1024, new: -512 } }),
 ]
@@ -60,6 +70,8 @@ describe("a task's history", () => {
     expect(rows[0]).toMatch(/Reranked/)
     expect(rows[1]).toMatch(/Opened again/)
     expect(rows[2]).toMatch(/Completed/)
+    expect(rows[2]).toMatch(/by /)
+    expect(rows.filter((r) => /by /.test(r))).toHaveLength(1)
     expect(rows[3]).toMatch(/Plan rewritten/)
     expect(rows[4]).toMatch(/Due: none → /)
     expect(rows[4]).not.toMatch(/Updated/)

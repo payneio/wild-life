@@ -141,7 +141,11 @@ MomentRole = Literal["participant", "place", "subject", "mention"]
 # from pings), which is the property a rebuild must respect — see LocationVisit.
 MomentSource = Literal["authored", "derived", "imported"]
 
-TokenRole = Literal["full", "worker"]
+# What a credential may do in the principal's name (`domain.md` -> *Acting for
+# the principal*). `full` acts *as* the principal; `deputy` acts *for* them,
+# with every write recorded as its own, and may not grant authority; `worker`
+# acts as itself, on its own work.
+TokenRole = Literal["full", "deputy", "worker"]
 # Canonical cross-entity phase (see lifecycle.py) — one uniform "state of work".
 LifecyclePhase = Literal["backlog", "active", "blocked", "done", "cancelled"]
 ReviewType = Literal[

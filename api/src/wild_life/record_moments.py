@@ -33,6 +33,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.days import day_span
+from wild_life.authz import assert_deputy_may_end
+from wild_life.db.audit import actor_of
 from wild_life.models.history import ChangeLog
 from wild_life.models.intentions import ENDING_ROLES, IntentionMoment
 from wild_life.models.moments import Moment, MomentDose, MomentLink, MomentReading
@@ -97,6 +99,7 @@ async def _log_moment(
             entity_label=label,
             action=action,
             changes=changes or {},
+            actor_token_id=actor_of(session),
         )
     )
 
@@ -131,7 +134,9 @@ async def upsert_moment(
         "source": source,
         "source_ref": source_ref,
     }
-    ins = insert(Moment).values(**values)
+    # Who wrote it is set once, by the insert: re-recording the same act does
+    # not change whose act it was.
+    ins = insert(Moment).values(**values, actor_token_id=actor_of(session))
     changed = [k for k in values if k != "source_ref"]
     stmt = (
         ins.on_conflict_do_update(
@@ -323,6 +328,7 @@ async def end_intention(
     answer to "how did this end" — the latest — and the unique index on the edge
     would refuse a second.
     """
+    assert_deputy_may_end(session, kind, row, role)
     _, label = _ENDABLE[kind]
     was = getattr(row, "ending", None)
     await reopen_intention(session, kind, row, announce=False)

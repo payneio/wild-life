@@ -13,6 +13,7 @@ from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from wild_life.db.audit import ROLE_KEY
 from wild_life.identity import Identity
 from wild_life.hierarchy import efforts_in_area, efforts_under
 from wild_life.models.core import Area, Effort
@@ -150,3 +151,27 @@ def assert_worker_task_fields(values: dict, identity: Identity) -> None:
     illegal = set(values) - WORKER_TASK_FIELDS
     if illegal:
         raise _forbid(f"Workers may not modify: {', '.join(sorted(illegal))}")
+
+
+def assert_deputy_may_end(session: AsyncSession, kind: str, row: object, role: str) -> None:
+    """A deputy finishes what can be checked, and nothing else.
+
+    Ending a commitment as discharged is a judgement. A deputy may make it in
+    the principal's name only when the commitment's *done when* was written for
+    it to be checked against — then the judgement is the principal's own, made
+    earlier (`domain.md` -> *Acting for the principal*). Letting a commitment go
+    has no such criterion, so it stays the principal's. Checked here, at the one
+    writer of endings, so no route — completing, dropping, a moment discharging
+    a task, a course — can end something a deputy may not.
+    """
+    if session.info.get(ROLE_KEY) != "deputy":
+        return
+    if role != "discharges":
+        raise _forbid(
+            "Letting a commitment go is the principal's decision; deliver it to them"
+        )
+    if kind != "task" or not (getattr(row, "done_when", None) or "").strip():
+        raise _forbid(
+            "A deputy may finish only a task whose 'done when' says how to check "
+            "it; deliver this one to the principal"
+        )

@@ -16,8 +16,9 @@ import type { EndingCause, EntityType, Task } from "@/services/api/types"
  * made one is in the Log — reopening a task takes its completion back, so
  * "finished, then opened again" survives only here.
  *
- * Who made a change is not said, because the change log does not record it
- * (`api/docs/domain.md` → *Whose attention did a moment consume?*).
+ * Who made a change is said when it was not you: a deputy or an agent, read
+ * from the credential the change was made with (S59). Your own changes carry
+ * no actor, so they say nothing.
  */
 export function TaskHistory({ task }: { task: Task }) {
   const log = useEntityHistory(task.id).data ?? []
@@ -92,7 +93,14 @@ function Change({ change, task }: { change: ChangeLog; task: Task }) {
   return (
     <li className="flex gap-3 text-sm">
       <span className="w-36 shrink-0 text-xs leading-5 text-slate-400">{at}</span>
-      <div className="min-w-0 flex-1 space-y-0.5 text-slate-700">{lines}</div>
+      <div className="min-w-0 flex-1 space-y-0.5 text-slate-700">
+        {lines}
+        {change.actor_person_id && (
+          <div className="text-xs text-slate-400">
+            by <RefName kind="people" id={change.actor_person_id} />
+          </div>
+        )}
+      </div>
     </li>
   )
 }

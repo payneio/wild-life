@@ -32,5 +32,5 @@ class ApiToken(UUIDPrimaryKey, TimestampMixin, Base):
     )
     role: Mapped[str] = mapped_column(
         Text, server_default="worker", nullable=False
-    )  # full/worker
+    )  # full/deputy/worker — `schemas.common.TokenRole`
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

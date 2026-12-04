@@ -694,7 +694,6 @@ async def record_assignment(
         participant_id=payload.person_id,
         note=payload.note,
         redirect_to=payload.person_id if payload.event == "redirect" else None,
-        actor_token_id=identity.token_id if identity.is_worker else None,
     )
     await session.refresh(task)
 
