@@ -11,7 +11,9 @@ nothing says so.
 
 from typing import get_args
 
-from wild_life.query import SEARCH_FIELDS, TYPE_TO_MODEL
+from fastapi.testclient import TestClient
+
+from wild_life.query import SEARCH_FIELDS, TYPE_TO_MODEL, id_prefix
 from wild_life.schemas.common import EntityType
 
 
@@ -48,3 +50,76 @@ def test_every_label_column_exists() -> None:
         if label not in TYPE_TO_MODEL[t].__table__.columns
     ]
     assert missing == []
+
+
+class TestIdPrefix:
+    """``id_prefix`` gates the id-aware search lane — see `routers/search.py`."""
+
+    def test_a_full_uuid_is_an_id_prefix(self) -> None:
+        full = "a7422684-8452-4963-a3e6-18daf90ca80a"
+        assert id_prefix(full) == full.replace("-", "")
+
+    def test_an_eight_char_prefix_is_an_id_prefix(self) -> None:
+        assert id_prefix("a7422684") == "a7422684"
+
+    def test_case_is_normalized(self) -> None:
+        assert id_prefix("A7422684") == "a7422684"
+
+    def test_an_ordinary_word_is_not_an_id_prefix(self) -> None:
+        """Short and/or non-hex queries must not be read as naming a row."""
+        assert id_prefix("task") is None  # not hex
+        assert id_prefix("cab") is None  # hex, but too short to mean it
+
+
+class TestIdOwnerOutranksMention:
+    """The dec3d5 regression: an id query must return its owner, not an entity
+    that merely quotes the id in its body text."""
+
+    def test_id_query_returns_the_owner_first(
+        self, client: TestClient, auth_headers: dict[str, str], require_db: None
+    ) -> None:
+        task = client.post(
+            "/tasks", json={"title": "ZZ-search owner"}, headers=auth_headers
+        ).json()
+        task_id = task["id"]
+        mentioning_note = client.post(
+            "/moments",
+            json={
+                "kind": "reflection",
+                "body": f"ZZ-search about [@ZZ-search owner](task:{task_id})",
+            },
+            headers=auth_headers,
+        ).json()
+        try:
+            r = client.get("/search", params={"q": task_id}, headers=auth_headers)
+            assert r.status_code == 200, r.text
+            results = r.json()
+            assert results, "the id query returned nothing"
+            top = results[0]
+            assert (top["type"], top["id"]) == ("task", task_id), (
+                "the id's owner must be the top result, not the entity "
+                f"mentioning it; got {top!r}"
+            )
+            assert top["rank"] == -1
+        finally:
+            client.delete(f"/moments/{mentioning_note['id']}", headers=auth_headers)
+            client.delete(f"/tasks/{task_id}", headers=auth_headers)
+
+    def test_id_prefix_query_also_returns_the_owner_first(
+        self, client: TestClient, auth_headers: dict[str, str], require_db: None
+    ) -> None:
+        task = client.post(
+            "/tasks", json={"title": "ZZ-search owner prefix"}, headers=auth_headers
+        ).json()
+        task_id = task["id"]
+        try:
+            r = client.get(
+                "/search",
+                params={"q": task_id[:8], "types": "task"},
+                headers=auth_headers,
+            )
+            assert r.status_code == 200, r.text
+            ids = [row["id"] for row in r.json()]
+            assert task_id in ids
+        finally:
+            client.delete(f"/tasks/{task_id}", headers=auth_headers)
