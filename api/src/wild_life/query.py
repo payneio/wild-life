@@ -11,6 +11,7 @@ is unchanged.
 
 from __future__ import annotations
 
+import re
 import uuid as uuidmod
 from collections.abc import Mapping
 from datetime import date, datetime
@@ -27,6 +28,8 @@ from sqlalchemy import (
     String,
     Text,
     and_,
+    cast,
+    func,
     or_,
 )
 from sqlalchemy.dialects.postgresql import UUID
@@ -204,6 +207,37 @@ def q_clause(model: type[Any], q: str) -> Any | None:
         names = [c.name for c in cols if isinstance(c.type, (String, Text))]
     ors = [cols[n].ilike(f"%{q}%") for n in names if n in cols]
     return or_(*ors) if ors else None
+
+
+_ID_CHARS = re.compile(r"^[0-9a-f-]+$", re.IGNORECASE)
+
+
+def id_prefix(q: str) -> str | None:
+    """``q`` read as a bare-hex id prefix, or None if it doesn't plausibly name one.
+
+    Guards the id-aware search lane below: a query has to be hex-and-dashes and
+    long enough that an ordinary word ("cab", "face") doesn't get read as
+    naming a row. A full id is 32 hex characters, so 6 is a prefix, not a word.
+    """
+    stripped = q.strip().replace("-", "")
+    if len(stripped) < 6 or not _ID_CHARS.match(stripped):
+        return None
+    return stripped.lower()
+
+
+def id_clause(model: type[Any], q: str) -> Any | None:
+    """Prefix match against this model's own ``id`` — the id-*owner* lane.
+
+    Separate from ``q_clause``'s body-text search, which matches an id that
+    merely appears in another row's text (e.g. a note mentioning it). An id
+    lives on exactly one row, so a match here names the owner.
+    """
+    prefix = id_prefix(q)
+    if prefix is None:
+        return None
+    cols = model.__table__.columns
+    bare_id = func.replace(cast(cols["id"], String), "-", "")
+    return bare_id.ilike(f"{prefix}%")
 
 
 def apply_query(

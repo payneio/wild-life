@@ -10,11 +10,11 @@ from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from wild_life.db.session import get_session
-from wild_life.query import SEARCH_FIELDS, TYPE_TO_MODEL, q_clause
+from wild_life.query import SEARCH_FIELDS, TYPE_TO_MODEL, id_clause, id_prefix, q_clause
 
 router = APIRouter(prefix="/search", tags=["search"])
 
@@ -57,6 +57,7 @@ async def search(
         else list(SEARCH_FIELDS.keys())
     )
     ql = q.lower()
+    idq = id_prefix(q)
     results: list[dict[str, Any]] = []
 
     for t in wanted:
@@ -68,9 +69,12 @@ async def search(
         label_col, text_cols = SEARCH_FIELDS[t]
         cols = model.__table__.columns
         present = [c for c in text_cols if c in cols]
-        clause = q_clause(model, q)
-        if clause is None:
+        clauses = [
+            c for c in (q_clause(model, q), id_clause(model, q)) if c is not None
+        ]
+        if not clauses:
             continue
+        clause = clauses[0] if len(clauses) == 1 else or_(*clauses)
         sel = select(cols["id"], *[cols[c] for c in present]).where(clause).limit(25)
         for row in (await session.execute(sel)).all():
             d = row._mapping
@@ -78,7 +82,21 @@ async def search(
                 continue
             label_val = str(d.get(label_col) or "").strip()
             lv = label_val.lower()
-            rank = 0 if lv == ql else 1 if lv.startswith(ql) else 2 if ql in lv else 3
+            bare_id = str(d["id"]).replace("-", "").lower()
+            # An id-owner outranks every body/label match — it is never a
+            # masquerade, a free-text hit that merely quotes the id elsewhere.
+            is_id_owner = idq is not None and bare_id.startswith(idq)
+            rank = (
+                -1
+                if is_id_owner
+                else 0
+                if lv == ql
+                else 1
+                if lv.startswith(ql)
+                else 2
+                if ql in lv
+                else 3
+            )
             snippet = None
             for c in present:
                 if c == label_col:
